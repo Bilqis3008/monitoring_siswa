@@ -47,6 +47,9 @@
                         <a class="nav-link {{ Route::is('admin.rekap') ? 'active' : '' }}" href="{{ route('admin.rekap') }}">Rekap</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ Route::is('admin.absensi*') ? 'active' : '' }}" href="{{ route('admin.absensi') }}">Absensi</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ Route::is('admin.izin') ? 'active' : '' }}" href="{{ route('admin.izin') }}">Izin</a>
                     </li>
                     <li class="nav-item">
