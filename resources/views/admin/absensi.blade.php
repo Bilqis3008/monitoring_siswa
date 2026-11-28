@@ -24,6 +24,9 @@
             <h3 class="izin-title">Koreksi Absensi</h3>
             <p class="izin-subtitle">Pilih siswa dan bulan. Setiap perubahan wajib diberi alasan dan tercatat di riwayat.</p>
         </div>
+        <a href="{{ route('admin.kontakWa') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fab fa-whatsapp me-1"></i> Kontak & Notifikasi WA
+        </a>
     </div>
 
     <form method="GET" action="{{ route('admin.absensi') }}" class="izin-card mb-4">

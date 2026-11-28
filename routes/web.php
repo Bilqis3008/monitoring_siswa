@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminAbsensiController;
 use App\Http\Controllers\AdminIzinController;
+use App\Http\Controllers\AdminKontakWaController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\AdminPembimbingController;
@@ -64,6 +65,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
     Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
     Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
+    // Kontak WA orang tua & riwayat notifikasi WA
+    Route::get('/admin/kontak-wa', [AdminKontakWaController::class, 'index'])->name('admin.kontakWa');
+    Route::put('/admin/kontak-wa/{nisn}', [AdminKontakWaController::class, 'update'])->name('admin.kontakWa.update');
+    Route::post('/admin/notifikasi-wa/{notifikasi}/kirim-ulang', [AdminKontakWaController::class, 'kirimUlang'])->whereNumber('notifikasi')->name('admin.notifikasiWa.kirimUlang');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 
     // Pengajuan Lupa Absensi / Kegiatan
