@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbsensiFotoController;
+use App\Http\Controllers\AdminIzinController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\AdminPembimbingController;
@@ -54,6 +55,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/siswa/izin', [SiswaIzinController::class, 'index'])->name('siswa.izin');
     Route::post('/siswa/izin', [SiswaIzinController::class, 'store'])->name('siswa.izin.store');
     Route::get('/izin/{izin}/lampiran', [IzinLampiranController::class, 'show'])->whereNumber('izin')->name('izin.lampiran');
+    // Persetujuan izin oleh admin (cek admin di controller/policy)
+    Route::get('/admin/izin', [AdminIzinController::class, 'index'])->name('admin.izin');
+    Route::post('/admin/izin/{izin}/setujui', [AdminIzinController::class, 'setujui'])->whereNumber('izin')->name('admin.izin.setujui');
+    Route::post('/admin/izin/{izin}/tolak', [AdminIzinController::class, 'tolak'])->whereNumber('izin')->name('admin.izin.tolak');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 
     // Pengajuan Lupa Absensi / Kegiatan

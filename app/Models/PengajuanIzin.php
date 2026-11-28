@@ -23,6 +23,11 @@ class PengajuanIzin extends Model
         'lampiran',
     ];
 
+    // Sama dengan default kolom di database, supaya model baru langsung berstatus pending.
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
     protected function casts(): array
     {
         return [
