@@ -157,6 +157,11 @@ class SiswaKegiatanController extends SiswaBaseController
 
         $existing = $user->absensis()->whereDate('tanggal', $today)->first();
 
+        // Hari yang sudah tercatat izin/sakit (disetujui admin) tidak perlu absen.
+        if ($existing && in_array($existing->status, ['izin', 'sakit'], true)) {
+            return $this->gagal('Hari ini Anda tercatat '.$existing->status.', tidak perlu absen.');
+        }
+
         // ---------- ABSEN MASUK ----------
         if ($request->type === 'masuk') {
             if ($existing) {

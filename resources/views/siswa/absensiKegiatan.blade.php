@@ -117,6 +117,14 @@
                                             </div>
                                         </button>
                                     </form>
+                                @elseif (in_array($absensiHariIni->status, ['izin', 'sakit']))
+                                    <div class="bg-light p-4 rounded-4 text-center border">
+                                        <div class="text-warning mb-2">
+                                            <i class="fas fa-envelope-open-text fa-3x"></i>
+                                        </div>
+                                        <h6 class="fw-bold text-dark mb-1">Hari Ini Tercatat {{ ucfirst($absensiHariIni->status) }}</h6>
+                                        <p class="text-muted small mb-0">Pengajuan izin kamu untuk hari ini sudah disetujui admin.</p>
+                                    </div>
                                 @elseif(!$absensiHariIni->jam_pulang)
                                     <!-- Check Out Form -->
                                     <form id="formAbsensiPulang" enctype="multipart/form-data">
@@ -145,6 +153,12 @@
                                             ini.</p>
                                     </div>
                                 @endif
+
+                                @unless ($isFinished)
+                                    <a href="{{ route('siswa.izin') }}" class="btn btn-outline-secondary w-100 mt-3">
+                                        <i class="fas fa-file-medical me-1"></i> Ajukan Izin / Sakit
+                                    </a>
+                                @endunless
                             </div>
                         </div>
                     </div>
