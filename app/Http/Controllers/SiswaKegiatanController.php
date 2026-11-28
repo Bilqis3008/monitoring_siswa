@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Absensi;
 use App\Models\LokasiAbsensi;
 use App\Services\AturanAbsensi;
+use App\Services\NotifikasiAbsensi;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -182,7 +183,7 @@ class SiswaKegiatanController extends SiswaBaseController
             $path = $request->file('foto')->store('absensi/masuk', 'local');
 
             try {
-                $user->absensis()->create([
+                $absensi = $user->absensis()->create([
                     'tanggal' => $today,
                     'jam_masuk' => $now->toTimeString(),
                     'foto_masuk' => $path,
@@ -197,6 +198,9 @@ class SiswaKegiatanController extends SiswaBaseController
 
                 return $this->gagal('Anda sudah melakukan absen masuk hari ini.');
             }
+
+            // WA ke orang tua & guru (sesuai WA_MODE); gagal kirim tidak membatalkan absen.
+            app(NotifikasiAbsensi::class)->absenMasuk($user, $absensi);
 
             return response()->json([
                 'success' => true,
@@ -242,6 +246,8 @@ class SiswaKegiatanController extends SiswaBaseController
 
             return $this->gagal('Anda sudah melakukan absen pulang hari ini.');
         }
+
+        app(NotifikasiAbsensi::class)->absenPulang($user, $existing->refresh());
 
         return response()->json([
             'success' => true,

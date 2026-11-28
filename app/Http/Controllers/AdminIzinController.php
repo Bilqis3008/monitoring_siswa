@@ -6,6 +6,7 @@ use App\Contracts\HasRole;
 use App\Models\Absensi;
 use App\Models\PengajuanIzin;
 use App\Services\AturanAbsensi;
+use App\Services\NotifikasiAbsensi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,10 @@ class AdminIzinController extends Controller
 
         if ($hasil === null) {
             return back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
+        }
+
+        if ($hasil->siswa) {
+            app(NotifikasiAbsensi::class)->izinDisetujui($hasil->siswa, $hasil);
         }
 
         $pesan = "Izin {$hasil->siswa?->nama} disetujui.";
