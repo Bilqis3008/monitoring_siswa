@@ -42,4 +42,16 @@ return [
         'tutup' => env('ABSENSI_PULANG_TUTUP', '17:00'),
     ],
 
+    // Pengajuan izin/sakit (disetujui admin).
+    'izin' => [
+        // Boleh mengajukan untuk tanggal yang sudah lewat paling lama N hari (mis. sakit kemarin).
+        'mundur_maks_hari' => (int) env('ABSENSI_IZIN_MUNDUR_MAKS_HARI', 7),
+        // Boleh mengajukan untuk tanggal ke depan paling jauh N hari.
+        'maju_maks_hari' => (int) env('ABSENSI_IZIN_MAJU_MAKS_HARI', 30),
+        // Satu pengajuan paling lama N hari kalender.
+        'durasi_maks_hari' => (int) env('ABSENSI_IZIN_DURASI_MAKS_HARI', 14),
+        // Ukuran lampiran surat/foto (KB).
+        'lampiran_maks_kb' => 2048,
+    ],
+
 ];

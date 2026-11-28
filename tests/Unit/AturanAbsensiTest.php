@@ -23,6 +23,7 @@ class AturanAbsensiTest extends TestCase
             'hari_kerja' => [1, 2, 3, 4, 5],
             'masuk' => ['mulai' => '06:30', 'tepat_waktu' => '07:45', 'tutup' => '12:00'],
             'pulang' => ['mulai' => '16:00', 'tutup' => '17:00'],
+            'izin' => ['mundur_maks_hari' => 7, 'maju_maks_hari' => 30, 'durasi_maks_hari' => 14, 'lampiran_maks_kb' => 2048],
         ]);
     }
 
@@ -105,5 +106,59 @@ class AturanAbsensiTest extends TestCase
     {
         $this->assertSame('06:30 - 12:00', $this->aturan->jadwalMasuk());
         $this->assertSame('16:00 - 17:00', $this->aturan->jadwalPulang());
+    }
+
+    // ---------- Izin ----------
+
+    private function tgl(string $tanggal): Carbon
+    {
+        return Carbon::parse($tanggal, 'Asia/Jakarta');
+    }
+
+    public function test_hari_kerja_antara_melewati_sabtu_minggu(): void
+    {
+        // Jumat 27 Nov s.d. Selasa 1 Des 2026
+        $this->assertSame(
+            ['2026-11-27', '2026-11-30', '2026-12-01'],
+            $this->aturan->hariKerjaAntara($this->tgl('2026-11-27'), $this->tgl('2026-12-01'))
+        );
+    }
+
+    public function test_rentang_izin_valid(): void
+    {
+        $hasil = $this->aturan->cekRentangIzin($this->tgl('2026-11-30'), $this->tgl('2026-12-02'), $this->tgl('2026-11-28'));
+
+        $this->assertTrue($hasil['boleh']);
+    }
+
+    public function test_rentang_izin_terbalik_ditolak(): void
+    {
+        $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2026-12-02'), $this->tgl('2026-11-30'), $this->tgl('2026-11-28'))['boleh']);
+    }
+
+    public function test_izin_lampau_lebih_dari_7_hari_ditolak(): void
+    {
+        $hariIni = $this->tgl('2026-11-30');
+
+        $this->assertTrue($this->aturan->cekRentangIzin($this->tgl('2026-11-23'), $this->tgl('2026-11-23'), $hariIni)['boleh']);
+        $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2026-11-20'), $this->tgl('2026-11-20'), $hariIni)['boleh']);
+    }
+
+    public function test_izin_terlalu_jauh_ke_depan_ditolak(): void
+    {
+        $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2027-01-04'), $this->tgl('2027-01-04'), $this->tgl('2026-11-30'))['boleh']);
+    }
+
+    public function test_durasi_izin_maksimal_14_hari(): void
+    {
+        $hariIni = $this->tgl('2026-11-30');
+
+        $this->assertTrue($this->aturan->cekRentangIzin($this->tgl('2026-11-30'), $this->tgl('2026-12-13'), $hariIni)['boleh']);
+        $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2026-11-30'), $this->tgl('2026-12-14'), $hariIni)['boleh']);
+    }
+
+    public function test_izin_hanya_akhir_pekan_ditolak(): void
+    {
+        $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2026-12-05'), $this->tgl('2026-12-06'), $this->tgl('2026-11-30'))['boleh']);
     }
 }

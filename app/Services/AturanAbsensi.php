@@ -80,6 +80,61 @@ class AturanAbsensi
         return substr($jam, 0, 5) > $this->config['masuk']['tepat_waktu'] ? 'terlambat' : 'hadir';
     }
 
+    /**
+     * Daftar tanggal hari kerja (Y-m-d) dari $mulai sampai $selesai (inklusif).
+     *
+     * @return string[]
+     */
+    public function hariKerjaAntara(CarbonInterface $mulai, CarbonInterface $selesai): array
+    {
+        $hasil = [];
+        $tanggal = $mulai->copy()->startOfDay();
+        $akhir = $selesai->copy()->startOfDay();
+
+        while ($tanggal->lte($akhir)) {
+            if (in_array($tanggal->dayOfWeekIso, $this->config['hari_kerja'], true)) {
+                $hasil[] = $tanggal->toDateString();
+            }
+            $tanggal = $tanggal->addDay();
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Cek rentang tanggal pengajuan izin terhadap aturan di config absensi.izin.
+     * Hanya aturan tanggal; bentrok dengan data absensi/izin lain dicek di controller.
+     */
+    public function cekRentangIzin(CarbonInterface $mulai, CarbonInterface $selesai, CarbonInterface $hariIni): array
+    {
+        $izin = $this->config['izin'];
+        $mulai = $mulai->copy()->startOfDay();
+        $selesai = $selesai->copy()->startOfDay();
+        $hariIni = $hariIni->copy()->startOfDay();
+
+        if ($selesai->lt($mulai)) {
+            return $this->tolak('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+        }
+
+        if ($mulai->lt($hariIni->copy()->subDays($izin['mundur_maks_hari']))) {
+            return $this->tolak("Izin untuk tanggal lampau paling lama {$izin['mundur_maks_hari']} hari ke belakang.");
+        }
+
+        if ($selesai->gt($hariIni->copy()->addDays($izin['maju_maks_hari']))) {
+            return $this->tolak("Izin paling jauh diajukan {$izin['maju_maks_hari']} hari ke depan.");
+        }
+
+        if ((int) $mulai->diffInDays($selesai) + 1 > $izin['durasi_maks_hari']) {
+            return $this->tolak("Satu pengajuan izin paling lama {$izin['durasi_maks_hari']} hari.");
+        }
+
+        if ($this->hariKerjaAntara($mulai, $selesai) === []) {
+            return $this->tolak('Rentang tanggal tidak berisi hari kerja.');
+        }
+
+        return ['boleh' => true, 'status' => null, 'pesan' => ''];
+    }
+
     /** Teks jadwal untuk ditampilkan di halaman, mis. "06:30 - 12:00". */
     public function jadwalMasuk(): string
     {
