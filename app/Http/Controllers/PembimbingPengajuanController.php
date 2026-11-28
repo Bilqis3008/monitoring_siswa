@@ -57,10 +57,10 @@ class PembimbingPengajuanController extends PembimbingBaseController
             $pengajuan->status = 'valid';
 
             if ($pengajuan->jenis === 'absensi') {
-                $statusHadir = 'hadir';
-                if ($pengajuan->jam_masuk && substr($pengajuan->jam_masuk, 0, 5) > '08:00') {
-                    $statusHadir = 'terlambat';
-                }
+                // Batas terlambat mengikuti config/absensi.php (bukan angka tetap).
+                $statusHadir = $pengajuan->jam_masuk
+                    ? \App\Services\AturanAbsensi::dariConfig()->statusMasuk($pengajuan->jam_masuk)
+                    : 'hadir';
 
                 $existingAbsensi = Absensi::where('nisn', $pengajuan->nisn)
                     ->where('tanggal', $pengajuan->tanggal)

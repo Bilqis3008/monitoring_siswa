@@ -34,19 +34,6 @@ function showLocationBlockedAlert() {
     });
 }
 
-function togglePhotoLabel(val) {
-    const label = document.getElementById('photoLabel');
-    const help = document.getElementById('photoHelp');
-    if (!label || !help) return;
-    if (val === 'hadir') {
-        label.innerText = 'Foto Selfie di Lokasi';
-        help.innerText = 'Ambil foto Anda di lokasi magang.';
-    } else {
-        label.innerText = 'Foto Surat / Bukti Pendukung';
-        help.innerText = 'Unggah foto surat izin atau surat keterangan sakit.';
-    }
-}
-
 function updateClock() {
     const clockEl = document.getElementById('realtimeClock');
     const logbookClockEl = document.getElementById('logbookRealtimeClock');
@@ -225,9 +212,9 @@ async function prosesAbsensi(type) {
     const form = type === 'masuk' ? document.getElementById('formAbsensiMasuk') : document.getElementById('formAbsensiPulang');
     if (!form) return;
 
+    // GPS wajib: tanpa lokasi, absen tidak dikirim (server juga menolak).
     if (!navigator.geolocation) {
-        Swal.fire('Info', 'Browser ini tidak mendukung GPS, mencoba absen tanpa lokasi...', 'info');
-        submitAbsenData(form, type, config, null, null);
+        Swal.fire('GPS Tidak Didukung', 'Browser ini tidak mendukung GPS. Gunakan browser lain (Chrome/Firefox terbaru) untuk absen.', 'error');
         return;
     }
 
@@ -244,20 +231,16 @@ async function prosesAbsensi(type) {
         submitAbsenData(form, type, config, position.coords.latitude, position.coords.longitude);
     }, (error) => {
         console.warn('Geolocation Error:', error);
-        let msg = 'Gagal mengambil lokasi GPS (kemungkinan karena koneksi HTTP tidak aman).';
+        const pesanError = {
+            1: 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi.',
+            2: 'Lokasi tidak dapat ditentukan. Pastikan GPS perangkat aktif, lalu coba lagi.',
+            3: 'Waktu mengambil lokasi habis. Pastikan GPS aktif dan sinyal baik, lalu coba lagi.'
+        };
 
         Swal.fire({
-            icon: 'warning',
-            title: 'Lanjutkan Tanpa GPS?',
-            text: msg + ' Ingin tetap absen tanpa data koordinat lokasi?',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, Lanjutkan',
-            cancelButtonText: 'Batal',
-            reverseButtons: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                submitAbsenData(form, type, config, null, null);
-            }
+            icon: 'error',
+            title: 'Lokasi GPS Wajib',
+            text: pesanError[error.code] || 'Gagal mengambil lokasi GPS. Pastikan halaman dibuka lewat HTTPS dan GPS aktif.'
         });
     }, {
         enableHighAccuracy: true,
@@ -274,13 +257,8 @@ async function submitAbsenData(form, type, config, lat, lng) {
     });
 
     const formData = new FormData(form);
-    if (lat && lng) {
-        formData.append('latitude', lat);
-        formData.append('longitude', lng);
-    } else {
-        formData.append('latitude', '0');
-        formData.append('longitude', '0');
-    }
+    formData.append('latitude', lat);
+    formData.append('longitude', lng);
 
     try {
         const response = await fetch(config.absensiStoreRoute, {
@@ -342,11 +320,6 @@ document.addEventListener('DOMContentLoaded', () => {
         historyModal.addEventListener('shown.bs.modal', function() {
             fetchHistoryData();
         });
-    }
-
-    const statusPilihan = document.getElementById('statusPilihan');
-    if (statusPilihan) {
-        statusPilihan.addEventListener('change', function() { togglePhotoLabel(this.value); });
     }
 
     document.querySelectorAll('.btn-modal-tab').forEach(btn => {

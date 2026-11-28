@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Absensi;
 use App\Models\LokasiAbsensi;
+use App\Services\AturanAbsensi;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class SiswaKegiatanController extends SiswaBaseController
 {
@@ -16,13 +20,13 @@ class SiswaKegiatanController extends SiswaBaseController
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
-        
+
         // Fetch merged attendance data (including dynamic Alphas)
         // We limit to 5 records for the preview
         $absensis = $this->getFullAttendanceData($user)
             ->sortByDesc('tanggal')
             ->take(5);
-        
+
         // LIMIT: 5 entries for logbooks on main page
         $logbooks = $this->getFullLogbookData($user)
             ->sortByDesc('tanggal')
@@ -33,7 +37,12 @@ class SiswaKegiatanController extends SiswaBaseController
         $logbookHariIni = $user->logbooks()->whereDate('tanggal', $today)->first();
         $isFinished = $this->isMagangSelesai($user);
 
-        return view('siswa.absensiKegiatan', compact('user', 'absensis', 'logbooks', 'absensiHariIni', 'logbookHariIni', 'isFinished'));
+        // Teks jadwal di tombol absen diambil dari config/absensi.php
+        $aturan = AturanAbsensi::dariConfig();
+        $jadwalMasuk = $aturan->jadwalMasuk();
+        $jadwalPulang = $aturan->jadwalPulang();
+
+        return view('siswa.absensiKegiatan', compact('user', 'absensis', 'logbooks', 'absensiHariIni', 'logbookHariIni', 'isFinished', 'jadwalMasuk', 'jadwalPulang'));
     }
 
     /**
@@ -43,7 +52,7 @@ class SiswaKegiatanController extends SiswaBaseController
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
-        
+
         $perPage = 5;
         $page = $request->query('page', 1);
 
@@ -109,7 +118,10 @@ class SiswaKegiatanController extends SiswaBaseController
     }
 
     /**
-     * Simpan Absensi Siswa dengan Validasi Lokasi.
+     * Simpan Absensi Siswa (masuk / pulang) dengan validasi jam dan lokasi.
+     *
+     * Urutan cek: masa magang -> input -> data hari ini -> jam & hari kerja -> radius lokasi.
+     * Semua cek dilakukan di server; pengecekan di browser hanya untuk kenyamanan.
      */
     public function storeAbsensi(Request $request)
     {
@@ -117,156 +129,164 @@ class SiswaKegiatanController extends SiswaBaseController
         $user = Auth::user();
 
         if ($this->isMagangSelesai($user)) {
-            return response()->json(['success' => false, 'message' => 'Masa magang Anda telah berakhir. Anda tidak dapat melakukan absensi lagi.'], 403);
+            return $this->gagal('Masa magang Anda telah berakhir. Anda tidak dapat melakukan absensi lagi.', 403);
         }
 
-        $now = Carbon::now();
-        $today = $now->toDateString();
-        $currentTime = $now->format('H:i');
-
-        // Validasi input dasar
         $request->validate([
             'type' => 'required|in:masuk,pulang',
-            'latitude' => 'nullable',
-            'longitude' => 'nullable',
+            // GPS wajib: tanpa koordinat, radius tidak bisa dicek, jadi absen ditolak.
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
             'foto' => 'required|image|mimes:jpeg,png,jpg|max:8192',
+        ], [
+            'latitude.required' => 'Lokasi GPS wajib aktif untuk absen.',
+            'longitude.required' => 'Lokasi GPS wajib aktif untuk absen.',
+            'latitude.numeric' => 'Data lokasi GPS tidak valid.',
+            'latitude.between' => 'Data lokasi GPS tidak valid.',
+            'longitude.numeric' => 'Data lokasi GPS tidak valid.',
+            'longitude.between' => 'Data lokasi GPS tidak valid.',
         ]);
 
-        $lat = $request->latitude;
-        $lng = $request->longitude;
+        $aturan = AturanAbsensi::dariConfig();
+        $now = Carbon::now(config('absensi.timezone'));
+        $today = $now->toDateString();
+        $lat = (float) $request->latitude;
+        $lng = (float) $request->longitude;
 
-        // Ambil semua lokasi absensi yang aktif
-        $lokasis = LokasiAbsensi::where('is_active', true)->get();
-        
-        $isValidLocation = false;
-        $jarak = 0;
-        $namaLokasi = "Lokasi Magang";
-
-        if ($lokasis->isEmpty()) {
-            // Fallback jika belum ada data di database (BPS Muara Enim Default)
-            $targetLat = -3.6558;
-            $targetLng = 103.7744;
-            $maxRadius = 500;
-            $jarak = $this->calculateDistance($lat, $lng, $targetLat, $targetLng);
-            $isValidLocation = ($jarak <= $maxRadius);
-            $namaLokasi = "BPS Muara Enim";
-        } else {
-            $jarakTerdekat = null;
-            $lokasiTerdekat = null;
-
-            foreach ($lokasis as $lok) {
-                $d = $this->calculateDistance($lat, $lng, $lok->latitude, $lok->longitude);
-                
-                // Track lokasi terdekat untuk pesan error
-                if ($jarakTerdekat === null || $d < $jarakTerdekat) {
-                    $jarakTerdekat = $d;
-                    $lokasiTerdekat = $lok;
-                }
-
-                // Cek apakah di dalam radius salah satu lokasi
-                if ($d <= $lok->radius) {
-                    $isValidLocation = true;
-                    $jarak = $d;
-                    $namaLokasi = $lok->nama_lokasi;
-                    break;
-                }
-            }
-
-            if (!$isValidLocation) {
-                $jarak = $jarakTerdekat;
-                $namaLokasi = $lokasiTerdekat->nama_lokasi;
-            }
-        }
-
-        // Cek apakah sudah absen hari ini
         $existing = $user->absensis()->whereDate('tanggal', $today)->first();
 
+        // ---------- ABSEN MASUK ----------
         if ($request->type === 'masuk') {
             if ($existing) {
-                return response()->json(['success' => false, 'message' => 'Anda sudah melakukan absen masuk hari ini.'], 400);
+                return $this->gagal('Anda sudah melakukan absen masuk hari ini.');
             }
 
-            // Aturan Jam Masuk: 07:00 - 10:00 (Sesuai dengan ketentuan umum)
-            if ($currentTime < '00:01' || $currentTime > '23:59') {
-                return response()->json(['success' => false, 'message' => 'Maaf, absen masuk hanya diperbolehkan mulai pukul 07:00.'], 400);
+            $cekJam = $aturan->cekMasuk($now);
+            if (! $cekJam['boleh']) {
+                return $this->gagal($cekJam['pesan']);
             }
 
-            $pilihan = $request->status_pilihan ?? 'hadir';
-
-            // Pengecekan Radius hanya jika koordinat tersedia dan status 'hadir'
-            if ($pilihan === 'hadir' && ($lat != 0 && $lat != null) && !$isValidLocation) {
-                return response()->json([
-                    'success' => false, 
-                    'message' => "Anda berada di luar radius {$namaLokasi} (" . round($jarak) . "m). Silakan mendekat ke lokasi.",
-                    'distance' => round($jarak)
-                ], 403);
-            }
-
-            if ($pilihan === 'hadir') {
-                $status = ($currentTime <= '08:00') ? 'hadir' : 'terlambat';
-            } else {
-                $status = $pilihan; // izin atau sakit
+            $lokasi = $this->cekLokasi($lat, $lng);
+            if ($error = $this->errorLokasi($lokasi)) {
+                return $error;
             }
 
             $path = $request->file('foto')->store('absensi/masuk', 'public');
 
-            $user->absensis()->create([
-                'tanggal' => $today,
-                'jam_masuk' => $now->toTimeString(),
-                'foto_masuk' => $path,
-                'status' => $status,
-                'latitude' => $lat,
-                'longitude' => $lng,
-                'jarak_meter' => $jarak,
-            ]);
+            try {
+                $user->absensis()->create([
+                    'tanggal' => $today,
+                    'jam_masuk' => $now->toTimeString(),
+                    'foto_masuk' => $path,
+                    'status' => $cekJam['status'],
+                    'latitude' => $lat,
+                    'longitude' => $lng,
+                    'jarak_meter' => $lokasi['jarak'],
+                ]);
+            } catch (UniqueConstraintViolationException $e) {
+                // Klik ganda: request kedua ditahan oleh unique (nisn, tanggal) di database.
+                Storage::disk('public')->delete($path);
+
+                return $this->gagal('Anda sudah melakukan absen masuk hari ini.');
+            }
 
             return response()->json([
-                'success' => true, 
-                'message' => 'Absen berhasil dicatat sebagai ' . ucfirst($status) . '!',
-                'distance' => round($jarak)
-            ]);
-
-        } elseif ($request->type === 'pulang') {
-            if (!$existing) {
-                return response()->json(['success' => false, 'message' => 'Anda belum melakukan absen masuk hari ini.'], 400);
-            }
-            if ($existing->jam_pulang) {
-                return response()->json(['success' => false, 'message' => 'Anda sudah melakukan absen pulang hari ini.'], 400);
-            }
-
-            // Aturan Jam Pulang: 10:00 - 23:59
-            if ($currentTime < '00:00' || $currentTime > '23:59') {
-                return response()->json(['success' => false, 'message' => 'Maaf, absen pulang belum diperbolehkan.'], 400);
-            }
-
-            // Pengecekan Radius untuk Pulang jika koordinat tersedia
-            if (($lat != 0 && $lat != null) && !$isValidLocation) {
-                return response()->json([
-                    'success' => false, 
-                    'message' => "Anda berada di luar radius {$namaLokasi} (" . round($jarak) . "m). Silakan mendekat ke lokasi.",
-                    'distance' => round($jarak)
-                ], 403);
-            }
-
-            $path = $request->file('foto')->store('absensi/pulang', 'public');
-
-            /** @var \App\Models\Absensi $existing */
-            $existing->update([
-                'jam_pulang' => $now->toTimeString(),
-                'foto_pulang' => $path,
-                'latitude' => $lat,
-                'longitude' => $lng,
-                'jarak_meter' => $jarak,
-            ]);
-
-            return response()->json([
-                'success' => true, 
-                'message' => 'Absen pulang berhasil!',
-                'distance' => round($jarak)
+                'success' => true,
+                'message' => 'Absen berhasil dicatat sebagai '.ucfirst($cekJam['status']).'!',
+                'distance' => round($lokasi['jarak']),
             ]);
         }
 
-        return response()->json(['success' => false, 'message' => 'Tipe absensi tidak valid.'], 400);
+        // ---------- ABSEN PULANG ----------
+        if (! $existing) {
+            return $this->gagal('Anda belum melakukan absen masuk hari ini.');
+        }
+        if ($existing->jam_pulang) {
+            return $this->gagal('Anda sudah melakukan absen pulang hari ini.');
+        }
+
+        $cekJam = $aturan->cekPulang($now);
+        if (! $cekJam['boleh']) {
+            return $this->gagal($cekJam['pesan']);
+        }
+
+        $lokasi = $this->cekLokasi($lat, $lng);
+        if ($error = $this->errorLokasi($lokasi)) {
+            return $error;
+        }
+
+        $path = $request->file('foto')->store('absensi/pulang', 'public');
+
+        // whereNull('jam_pulang') memastikan klik ganda tidak menimpa absen pulang pertama.
+        // Lokasi pulang disimpan di kolom *_pulang supaya lokasi masuk tidak tertimpa.
+        $terupdate = Absensi::whereKey($existing->getKey())
+            ->whereNull('jam_pulang')
+            ->update([
+                'jam_pulang' => $now->toTimeString(),
+                'foto_pulang' => $path,
+                'latitude_pulang' => $lat,
+                'longitude_pulang' => $lng,
+                'jarak_meter_pulang' => $lokasi['jarak'],
+            ]);
+
+        if ($terupdate === 0) {
+            Storage::disk('public')->delete($path);
+
+            return $this->gagal('Anda sudah melakukan absen pulang hari ini.');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Absen pulang berhasil!',
+            'distance' => round($lokasi['jarak']),
+        ]);
+    }
+
+    /**
+     * Cari lokasi aktif terdekat dari koordinat siswa.
+     *
+     * @return array{valid: bool, jarak: float, nama: string}|null  null jika admin belum mengatur lokasi.
+     */
+    private function cekLokasi(float $lat, float $lng): ?array
+    {
+        $terdekat = null;
+
+        foreach (LokasiAbsensi::where('is_active', true)->get() as $lok) {
+            $jarak = $this->calculateDistance($lat, $lng, (float) $lok->latitude, (float) $lok->longitude);
+
+            if ($jarak <= $lok->radius) {
+                return ['valid' => true, 'jarak' => $jarak, 'nama' => $lok->nama_lokasi];
+            }
+
+            if ($terdekat === null || $jarak < $terdekat['jarak']) {
+                $terdekat = ['valid' => false, 'jarak' => $jarak, 'nama' => $lok->nama_lokasi];
+            }
+        }
+
+        return $terdekat;
+    }
+
+    /** Ubah hasil cekLokasi menjadi response error, atau null jika lokasi valid. */
+    private function errorLokasi(?array $lokasi)
+    {
+        if ($lokasi === null) {
+            return $this->gagal('Lokasi kantor belum diatur oleh admin. Silakan hubungi admin.', 422);
+        }
+
+        if (! $lokasi['valid']) {
+            return response()->json([
+                'success' => false,
+                'message' => "Anda berada di luar radius {$lokasi['nama']} (".round($lokasi['jarak']).'m). Silakan mendekat ke lokasi.',
+                'distance' => round($lokasi['jarak']),
+            ], 403);
+        }
+
+        return null;
+    }
+
+    private function gagal(string $pesan, int $status = 400)
+    {
+        return response()->json(['success' => false, 'message' => $pesan], $status);
     }
 
     /**
@@ -282,7 +302,7 @@ class SiswaKegiatanController extends SiswaBaseController
         }
 
         $todayString = Carbon::now()->toDateString();
-        
+
         // Check if already filled today
         $existing = $user->logbooks()->whereDate('tanggal', $todayString)->first();
         if ($existing) {

@@ -106,24 +106,13 @@
                                         <input type="hidden" name="type" value="masuk">
                                         <div class="form-group">
                                             <label class="form-label-custom">
-                                                Status Kehadiran
-                                            </label>
-                                            <select name="status_pilihan" id="statusPilihan" class="form-control-custom" required>
-                                                <option value="hadir" selected>Hadir (Sesuai Jadwal)</option>
-                                                <option value="izin">Izin</option>
-                                                <option value="sakit">Sakit</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label class="form-label-custom">
                                                 <span id="photoLabel">Foto Selfie di Lokasi</span>
                                             </label>
 
                                             <input type="file" name="foto" class="form-control-custom" required
                                                 accept="image/*" capture="camera">
                                             <small class="text-muted mt-2 d-block" id="photoHelp">
-                                                <i class="fas fa-info-circle me-1"></i> Ambil foto sesuai status kehadiran.
+                                                <i class="fas fa-info-circle me-1"></i> Ambil foto Anda di lokasi magang.
                                             </small>
                                         </div>
 
@@ -133,7 +122,7 @@
                                             </div>
                                             <div class="btn-text-content">
                                                 <span class="btn-title">ABSEN MASUK</span>
-                                                <span class="btn-subtitle">Jadwal: 07:00 - 10:00</span>
+                                                <span class="btn-subtitle">Jadwal: {{ $jadwalMasuk }}</span>
                                             </div>
                                         </button>
                                     </form>
@@ -160,7 +149,7 @@
                                             </div>
                                             <div class="btn-text-content">
                                                 <span class="btn-title">ABSEN PULANG</span>
-                                                <span class="btn-subtitle">Jadwal: 15:00 - 16:30</span>
+                                                <span class="btn-subtitle">Jadwal: {{ $jadwalPulang }}</span>
                                             </div>
                                         </button>
                                     </form>
