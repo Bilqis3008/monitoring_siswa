@@ -195,7 +195,7 @@
                                                         <span
                                                             class="time-val in">{{ $absen->jam_masuk ? \Carbon\Carbon::parse($absen->jam_masuk)->format('H:i') : '--:--' }}</span>
                                                         @if ($absen->foto_masuk)
-                                                            <a href="{{ asset('storage/' . $absen->foto_masuk) }}"
+                                                            <a href="{{ $absen->fotoUrl('masuk') }}"
                                                                 target="_blank" class="img-link">
                                                                 <i class="fas fa-eye"></i>
                                                             </a>
@@ -207,7 +207,7 @@
                                                         <span
                                                             class="time-val out">{{ $absen->jam_pulang ? \Carbon\Carbon::parse($absen->jam_pulang)->format('H:i') : '--:--' }}</span>
                                                         @if ($absen->foto_pulang)
-                                                            <a href="{{ asset('storage/' . $absen->foto_pulang) }}"
+                                                            <a href="{{ $absen->fotoUrl('pulang') }}"
                                                                 target="_blank" class="img-link">
                                                                 <i class="fas fa-eye"></i>
                                                             </a>

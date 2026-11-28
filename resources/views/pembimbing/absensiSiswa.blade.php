@@ -103,12 +103,12 @@
                                  <td>
                                     <div class="action-buttons">
                                         @if($a->foto_masuk)
-                                            <a href="{{ asset('storage/' . $a->foto_masuk) }}" target="_blank" class="attachment-badge" title="Foto Masuk">
+                                            <a href="{{ $a->fotoUrl('masuk') }}" target="_blank" class="attachment-badge" title="Foto Masuk">
                                                 <i class="fas fa-image"></i> Masuk
                                             </a>
                                         @endif
                                         @if($a->foto_pulang)
-                                            <a href="{{ asset('storage/' . $a->foto_pulang) }}" target="_blank" class="attachment-badge" title="Foto Pulang">
+                                            <a href="{{ $a->fotoUrl('pulang') }}" target="_blank" class="attachment-badge" title="Foto Pulang">
                                                 <i class="fas fa-image"></i> Pulang
                                             </a>
                                         @endif

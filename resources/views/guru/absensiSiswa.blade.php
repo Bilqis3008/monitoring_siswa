@@ -86,13 +86,13 @@
                                 <td class="text-end pe-4">
                                     <div class="photo-group justify-content-end">
                                         @if($a->foto_masuk)
-                                            <a href="{{ asset('storage/' . $a->foto_masuk) }}" target="_blank" title="Foto Masuk" class="photo-link">
-                                                <img src="{{ asset('storage/' . $a->foto_masuk) }}" class="photo-thumbnail rounded" style="width: 32px; height: 32px; object-fit: cover; border: 1px solid #eee;" alt="M">
+                                            <a href="{{ $a->fotoUrl('masuk') }}" target="_blank" title="Foto Masuk" class="photo-link">
+                                                <img src="{{ $a->fotoUrl('masuk') }}" class="photo-thumbnail rounded" style="width: 32px; height: 32px; object-fit: cover; border: 1px solid #eee;" alt="M">
                                             </a>
                                         @endif
                                         @if($a->foto_pulang)
-                                            <a href="{{ asset('storage/' . $a->foto_pulang) }}" target="_blank" title="Foto Pulang" class="photo-link">
-                                                <img src="{{ asset('storage/' . $a->foto_pulang) }}" class="photo-thumbnail rounded" style="width: 32px; height: 32px; object-fit: cover; border: 1px solid #eee;" alt="P">
+                                            <a href="{{ $a->fotoUrl('pulang') }}" target="_blank" title="Foto Pulang" class="photo-link">
+                                                <img src="{{ $a->fotoUrl('pulang') }}" class="photo-thumbnail rounded" style="width: 32px; height: 32px; object-fit: cover; border: 1px solid #eee;" alt="P">
                                             </a>
                                         @endif
                                         @if(!$a->foto_masuk && !$a->foto_pulang)

@@ -121,11 +121,11 @@ async function fetchHistoryData() {
                             <div class="arrival-time-stack">
                                 <span class="time-in">
                                     <i class="fas fa-sign-in-alt me-1"></i> ${item.jam_masuk || '--:--'}
-                                    ${item.foto_masuk ? `<a href="${config.storageUrl}/${item.foto_masuk}" target="_blank" class="ms-1 text-primary"><i class="fas fa-camera small"></i></a>` : ''}
+                                    ${item.foto_masuk ? `<a href="${item.foto_masuk}" target="_blank" class="ms-1 text-primary"><i class="fas fa-camera small"></i></a>` : ''}
                                 </span>
                                 <span class="time-out">
                                     <i class="fas fa-sign-out-alt me-1"></i> ${item.jam_pulang || '--:--'}
-                                    ${item.foto_pulang ? `<a href="${config.storageUrl}/${item.foto_pulang}" target="_blank" class="ms-1 text-primary"><i class="fas fa-camera small"></i></a>` : ''}
+                                    ${item.foto_pulang ? `<a href="${item.foto_pulang}" target="_blank" class="ms-1 text-primary"><i class="fas fa-camera small"></i></a>` : ''}
                                 </span>
                             </div>
                         </td>

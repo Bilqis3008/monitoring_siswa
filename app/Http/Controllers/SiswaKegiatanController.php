@@ -69,8 +69,9 @@ class SiswaKegiatanController extends SiswaBaseController
                     'jam_masuk' => $item->jam_masuk ? Carbon::parse($item->jam_masuk)->format('H:i') : '-',
                     'jam_pulang' => $item->jam_pulang ? Carbon::parse($item->jam_pulang)->format('H:i') : '-',
                     'status' => ucfirst($item->status ?? 'hadir'),
-                    'foto_masuk' => ($item->foto_masuk ?? null) ? $item->foto_masuk : null,
-                    'foto_pulang' => ($item->foto_pulang ?? null) ? $item->foto_pulang : null,
+                    // URL lewat route berotorisasi, bukan path file mentah
+                    'foto_masuk' => ! empty($item->foto_masuk) ? route('absensi.foto', [$item->id_absensi, 'masuk']) : null,
+                    'foto_pulang' => ! empty($item->foto_pulang) ? route('absensi.foto', [$item->id_absensi, 'pulang']) : null,
                     'verifikasi' => $item->verifikasi ?? 'verified',
                 ];
             })->values();
@@ -171,7 +172,8 @@ class SiswaKegiatanController extends SiswaBaseController
                 return $error;
             }
 
-            $path = $request->file('foto')->store('absensi/masuk', 'public');
+            // Disk "local" = storage/app/private, tidak bisa dibuka lewat URL publik.
+            $path = $request->file('foto')->store('absensi/masuk', 'local');
 
             try {
                 $user->absensis()->create([
@@ -185,7 +187,7 @@ class SiswaKegiatanController extends SiswaBaseController
                 ]);
             } catch (UniqueConstraintViolationException $e) {
                 // Klik ganda: request kedua ditahan oleh unique (nisn, tanggal) di database.
-                Storage::disk('public')->delete($path);
+                Storage::disk('local')->delete($path);
 
                 return $this->gagal('Anda sudah melakukan absen masuk hari ini.');
             }
@@ -215,7 +217,7 @@ class SiswaKegiatanController extends SiswaBaseController
             return $error;
         }
 
-        $path = $request->file('foto')->store('absensi/pulang', 'public');
+        $path = $request->file('foto')->store('absensi/pulang', 'local');
 
         // whereNull('jam_pulang') memastikan klik ganda tidak menimpa absen pulang pertama.
         // Lokasi pulang disimpan di kolom *_pulang supaya lokasi masuk tidak tertimpa.
@@ -230,7 +232,7 @@ class SiswaKegiatanController extends SiswaBaseController
             ]);
 
         if ($terupdate === 0) {
-            Storage::disk('public')->delete($path);
+            Storage::disk('local')->delete($path);
 
             return $this->gagal('Anda sudah melakukan absen pulang hari ini.');
         }

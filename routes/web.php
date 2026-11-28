@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminPembimbingController;
 use App\Http\Controllers\AdminSiswaController;
 use App\Http\Controllers\AuthController;
@@ -45,6 +46,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/siswa/absensi/detail', [SiswaKegiatanController::class, 'getAbsensiDetail'])->name('siswa.absensi.detail');
     Route::get('/siswa/logbook/detail', [SiswaKegiatanController::class, 'getLogbookDetail'])->name('siswa.logbook.detail');
     Route::post('/siswa/absensi', [SiswaKegiatanController::class, 'storeAbsensi'])->name('siswa.absensi.store');
+    // Foto absensi privat; hak akses dicek di AbsensiPolicy::lihatFoto
+    Route::get('/absensi/{absensi}/foto/{jenis}', [AbsensiFotoController::class, 'show'])->whereIn('jenis', ['masuk', 'pulang'])->name('absensi.foto');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 
     // Pengajuan Lupa Absensi / Kegiatan
