@@ -1,7 +1,7 @@
-// 0. Security & Secure Context Check (Required for Geolocation)
+// 0. Security & Secure Context Check (Required for Geolocation & Camera)
+// Kamera dan GPS hanya diizinkan browser di HTTPS atau localhost.
 function checkSecureContext() {
-    // Dimatikan sementara untuk pengembangan di jaringan lokal (HTTP)
-    return true; 
+    return window.isSecureContext === true;
 }
 
 // 1. Proactive Permission Check
@@ -212,44 +212,17 @@ async function prosesAbsensi(type) {
     const form = type === 'masuk' ? document.getElementById('formAbsensiMasuk') : document.getElementById('formAbsensiPulang');
     if (!form) return;
 
-    // GPS wajib: tanpa lokasi, absen tidak dikirim (server juga menolak).
-    if (!navigator.geolocation) {
-        Swal.fire('GPS Tidak Didukung', 'Browser ini tidak mendukung GPS. Gunakan browser lain (Chrome/Firefox terbaru) untuk absen.', 'error');
+    // Lokasi & foto disiapkan oleh absensi-kamera.js; tombol absen baru aktif jika keduanya siap.
+    const data = window.AbsensiKamera ? window.AbsensiKamera.ambilData() : null;
+    if (!data) {
+        Swal.fire({ icon: 'warning', title: 'Belum Siap', text: 'Tunggu sampai lokasi GPS dan foto siap.' });
         return;
     }
 
-    Swal.fire({
-        title: 'Meminta Akses Lokasi',
-        html: 'Sistem sedang menyiapkan GPS...<br><br>Jika muncul pop-up izin browser, harap pilih <b>"Allow" / "Izinkan"</b>.',
-        icon: 'info',
-        allowOutsideClick: false,
-        showConfirmButton: false,
-        didOpen: () => { Swal.showLoading(); }
-    });
-
-    navigator.geolocation.getCurrentPosition(async (position) => {
-        submitAbsenData(form, type, config, position.coords.latitude, position.coords.longitude);
-    }, (error) => {
-        console.warn('Geolocation Error:', error);
-        const pesanError = {
-            1: 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi.',
-            2: 'Lokasi tidak dapat ditentukan. Pastikan GPS perangkat aktif, lalu coba lagi.',
-            3: 'Waktu mengambil lokasi habis. Pastikan GPS aktif dan sinyal baik, lalu coba lagi.'
-        };
-
-        Swal.fire({
-            icon: 'error',
-            title: 'Lokasi GPS Wajib',
-            text: pesanError[error.code] || 'Gagal mengambil lokasi GPS. Pastikan halaman dibuka lewat HTTPS dan GPS aktif.'
-        });
-    }, {
-        enableHighAccuracy: true,
-        timeout: 8000,
-        maximumAge: 0
-    });
+    submitAbsenData(form, type, config, data);
 }
 
-async function submitAbsenData(form, type, config, lat, lng) {
+async function submitAbsenData(form, type, config, data) {
     Swal.fire({
         title: 'Mengirim Data...',
         allowOutsideClick: false,
@@ -257,8 +230,9 @@ async function submitAbsenData(form, type, config, lat, lng) {
     });
 
     const formData = new FormData(form);
-    formData.append('latitude', lat);
-    formData.append('longitude', lng);
+    formData.append('latitude', data.latitude);
+    formData.append('longitude', data.longitude);
+    formData.append('foto', data.foto, 'absen-' + type + '.jpg');
 
     try {
         const response = await fetch(config.absensiStoreRoute, {

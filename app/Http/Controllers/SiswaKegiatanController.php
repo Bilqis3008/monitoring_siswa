@@ -138,7 +138,8 @@ class SiswaKegiatanController extends SiswaBaseController
             // GPS wajib: tanpa koordinat, radius tidak bisa dicek, jadi absen ditolak.
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'foto' => 'required|image|mimes:jpeg,png,jpg|max:8192',
+            // Foto kamera sudah dikompres di browser (JPEG, ratusan KB); 2 MB batas aman.
+            'foto' => 'required|image|mimes:jpeg,jpg|max:2048',
         ], [
             'latitude.required' => 'Lokasi GPS wajib aktif untuk absen.',
             'longitude.required' => 'Lokasi GPS wajib aktif untuk absen.',

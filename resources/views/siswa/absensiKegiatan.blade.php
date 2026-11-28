@@ -9,6 +9,7 @@
 @endpush
 
 @push('scripts')
+    <script src="{{ asset('assets/js/siswa/absensi-kamera.js') }}"></script>
     <script src="{{ asset('assets/js/siswa/absensiKegiatan-siswa.js') }}"></script>
 @endpush
 
@@ -104,19 +105,9 @@
                                     <form id="formAbsensiMasuk" enctype="multipart/form-data">
                                         @csrf
                                         <input type="hidden" name="type" value="masuk">
-                                        <div class="form-group">
-                                            <label class="form-label-custom">
-                                                <span id="photoLabel">Foto Selfie di Lokasi</span>
-                                            </label>
+                                        @include('siswa.partials.absen-kamera', ['label' => 'Foto Selfie di Lokasi'])
 
-                                            <input type="file" name="foto" class="form-control-custom" required
-                                                accept="image/*" capture="camera">
-                                            <small class="text-muted mt-2 d-block" id="photoHelp">
-                                                <i class="fas fa-info-circle me-1"></i> Ambil foto Anda di lokasi magang.
-                                            </small>
-                                        </div>
-
-                                        <button class="btn-action-main btn-checkin" type="submit">
+                                        <button class="btn-action-main btn-checkin" type="submit" disabled>
                                             <div class="icon-box-white">
                                                 <i class="fas fa-fingerprint"></i>
                                             </div>
@@ -132,18 +123,9 @@
                                         @csrf
                                         <input type="hidden" name="type" value="pulang">
 
-                                        <div class="form-group">
-                                            <label class="form-label-custom">
-                                                Foto Bukti Pulang
-                                            </label>
-                                            <input type="file" name="foto" class="form-control-custom" required
-                                                accept="image/*" capture="camera">
-                                            <small class="text-muted mt-2 d-block">
-                                                <i class="fas fa-info-circle me-1"></i> Ambil foto bukti selesai kegiatan.
-                                            </small>
-                                        </div>
+                                        @include('siswa.partials.absen-kamera', ['label' => 'Foto Selfie Pulang'])
 
-                                        <button class="btn-action-main btn-checkout" type="submit">
+                                        <button class="btn-action-main btn-checkout" type="submit" disabled>
                                             <div class="icon-box-white">
                                                 <i class="fas fa-sign-out-alt"></i>
                                             </div>
