@@ -26,7 +26,8 @@ return [
     'timezone' => env('ABSENSI_TIMEZONE', 'Asia/Jakarta'),
 
     // Hari kerja dalam format ISO: 1 = Senin ... 7 = Minggu.
-    'hari_kerja' => [1, 2, 3, 4, 5],
+    // Bisa diubah lewat .env, mis. ABSENSI_HARI_KERJA=1,2,3,4,5,6 (Senin-Sabtu).
+    'hari_kerja' => array_map('intval', explode(',', env('ABSENSI_HARI_KERJA', '1,2,3,4,5'))),
 
     'masuk' => [
         // Sebelum jam ini absen masuk ditolak.

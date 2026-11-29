@@ -89,9 +89,14 @@
                                     <td data-label="Pulang">{{ $a?->jam_pulang ? substr($a->jam_pulang, 0, 5) : '-' }}</td>
                                     <td data-label="Keterangan" class="small" style="max-width: 240px;">{{ $a?->keterangan ?? '-' }}</td>
                                     <td data-label="Aksi" class="text-end">
-                                        <a href="{{ route('admin.absensi.edit', [$siswa->nisn, $h['tanggal']]) }}" class="btn btn-outline-primary btn-sm">
-                                            <i class="fas fa-pen me-1"></i> {{ $a ? 'Edit' : 'Isi' }}
-                                        </a>
+                                        {{-- Tanggal yang belum terjadi (mis. izin yang sudah disetujui) belum bisa dikoreksi --}}
+                                        @if ($h['tanggal'] <= now()->toDateString())
+                                            <a href="{{ route('admin.absensi.edit', [$siswa->nisn, $h['tanggal']]) }}" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-pen me-1"></i> {{ $a ? 'Edit' : 'Isi' }}
+                                            </a>
+                                        @else
+                                            <span class="text-muted small">Belum terjadi</span>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

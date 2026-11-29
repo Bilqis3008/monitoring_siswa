@@ -127,3 +127,15 @@
         font-weight: 600;
     }
 }
+
+/* Tab (nav-pills) di halaman kita: navbar.css memberi `.nav-link.active { color: #0d6efd !important }`
+   untuk SEMUA nav-link, sehingga teks tab aktif biru di atas latar biru (tidak terlihat).
+   Dibatasi ke .izin-wrapper supaya navbar tidak terpengaruh. */
+.izin-wrapper .nav-pills .nav-link {
+    color: #334155;
+}
+
+.izin-wrapper .nav-pills .nav-link.active {
+    color: #fff !important;
+    background-color: var(--bs-primary, #0d6efd);
+}
