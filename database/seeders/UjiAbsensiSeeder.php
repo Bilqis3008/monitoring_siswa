@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
  *   php artisan db:seed --class=UjiAbsensiSeeder
  *
  * Akun uji (password sama untuk semua, hanya untuk lokal):
- *   admin.uji@simagang.test, guru.uji@simagang.test, siswa.uji@simagang.test
+ *   admin.uji@simagang.test, guru.uji@simagang.test, siswa.uji@simagang.test, siswa2.uji@simagang.test
  */
 class UjiAbsensiSeeder extends Seeder
 {
@@ -47,18 +47,26 @@ class UjiAbsensiSeeder extends Seeder
             ]
         );
 
-        DB::table('siswa')->updateOrInsert(
-            ['nisn' => '9900000001'],
-            [
-                'nama' => 'Siswa Uji', 'email' => 'siswa.uji@simagang.test', 'password' => $password,
-                'kelas' => 'XII', 'jurusan' => 'RPL', 'sekolah' => 'SMK Uji', 'jenis_kelamin' => 'L',
-                'no_hp' => '081200000003', 'no_hp_ortu' => '6281200000001', 'id_guru' => 'UJI-GURU-01',
-                'perusahaan' => 'Kantor Uji', 'status' => 'aktif',
-                'tgl_mulai_magang' => $now->copy()->subMonth()->toDateString(),
-                'tgl_selesai_magang' => $now->copy()->addMonths(2)->toDateString(),
-                'created_at' => $now, 'updated_at' => $now,
-            ]
-        );
+        // Dua siswa uji: siswa kedua dipakai kalau data siswa pertama sudah "terpakai" (sudah absen/izin).
+        $siswaUji = [
+            ['nisn' => '9900000001', 'nama' => 'Siswa Uji', 'email' => 'siswa.uji@simagang.test', 'no_hp' => '081200000003', 'no_hp_ortu' => '6281200000001'],
+            ['nisn' => '9900000002', 'nama' => 'Siswa Uji Dua', 'email' => 'siswa2.uji@simagang.test', 'no_hp' => '081200000005', 'no_hp_ortu' => '6281200000004'],
+        ];
+
+        foreach ($siswaUji as $s) {
+            DB::table('siswa')->updateOrInsert(
+                ['nisn' => $s['nisn']],
+                [
+                    'nama' => $s['nama'], 'email' => $s['email'], 'password' => $password,
+                    'kelas' => 'XII', 'jurusan' => 'RPL', 'sekolah' => 'SMK Uji', 'jenis_kelamin' => 'L',
+                    'no_hp' => $s['no_hp'], 'no_hp_ortu' => $s['no_hp_ortu'], 'id_guru' => 'UJI-GURU-01',
+                    'perusahaan' => 'Kantor Uji', 'status' => 'aktif',
+                    'tgl_mulai_magang' => $now->copy()->subMonth()->toDateString(),
+                    'tgl_selesai_magang' => $now->copy()->addMonths(2)->toDateString(),
+                    'created_at' => $now, 'updated_at' => $now,
+                ]
+            );
+        }
 
         DB::table('lokasi_absensi')->updateOrInsert(
             ['nama_lokasi' => 'Kantor Uji (dummy)'],
