@@ -14,6 +14,7 @@ class ModulSoal extends Model
 
     protected $fillable = [
         'id_modul',
+        'id_sub_materi',
         'pertanyaan',
         'opsi_a',
         'opsi_b',
@@ -25,5 +26,10 @@ class ModulSoal extends Model
     public function modul()
     {
         return $this->belongsTo(ModulPembelajaran::class, 'id_modul', 'id_modul');
+    }
+
+    public function subMateri()
+    {
+        return $this->belongsTo(ModulSubMateri::class, 'id_sub_materi', 'id_sub_materi');
     }
 }

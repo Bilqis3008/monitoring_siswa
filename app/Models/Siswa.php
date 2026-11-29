@@ -39,6 +39,7 @@ class Siswa extends Authenticatable implements HasRole
         'tgl_mulai_magang',
         'tgl_selesai_magang',
         'tanda_pengenal',
+        'predikat_nilai',
     ];
 
     public function ketua()

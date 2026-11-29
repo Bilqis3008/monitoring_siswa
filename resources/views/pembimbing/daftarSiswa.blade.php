@@ -52,9 +52,10 @@
                                     <th width="4%" class="text-center">No</th>
                                     <th width="24%">Info Siswa</th>
                                     <th width="18%">Sekolah / Perusahaan</th>
-                                    <th width="28%">Modul Pembelajaran</th>
+                                    <th width="14%" class="text-center">Modul Pembelajaran</th>
                                     <th width="10%" class="text-center">Presensi</th>
-                                    <th width="16%" class="text-center">Aksi</th>
+                                    <th width="13%" class="text-center">Nilai Sertifikat</th>
+                                    <th width="17%" class="text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="activeTableBody">
@@ -82,53 +83,38 @@
                                         <td>
                                             <div class="d-flex flex-column gap-1">
                                                 <span class="badge-role bg-purple-light text-purple"><i class="fas fa-school me-1"></i> {{ $siswa->sekolah }}</span>
-                                                <span class="small text-muted"><i class="fas fa-building me-1"></i> {{ $siswa->perusahaan }}</span>
                                             </div>
                                         </td>
-                                        <td>
-                                            @if($siswa->modulSiswas && $siswa->modulSiswas->count() > 0)
-                                                <div class="d-flex flex-column gap-2">
-                                                    @foreach($siswa->modulSiswas as $ms)
-                                                        <div class="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
-                                                            <div>
-                                                                <div class="fw-bold text-dark small">{{ $ms->modul->judul ?? 'Modul' }}</div>
-                                                                <div class="text-muted" style="font-size: 0.72rem;">
-                                                                    <i class="fas fa-calendar-alt text-primary me-1"></i>
-                                                                    {{ $ms->tgl_mulai ? \Carbon\Carbon::parse($ms->tgl_mulai)->format('d/m/Y') : '-' }} s/d {{ $ms->tgl_selesai ? \Carbon\Carbon::parse($ms->tgl_selesai)->format('d/m/Y') : '-' }}
-                                                                </div>
-                                                                <div class="mt-1">
-                                                                    @if($ms->kuis_selesai)
-                                                                        <span class="badge bg-success" style="font-size: 0.65rem;"><i class="fas fa-check-circle me-1"></i> Selesai (Nilai: {{ number_format($ms->nilai_kuis, 0) }})</span>
-                                                                    @elseif($ms->video_selesai)
-                                                                        <span class="badge bg-warning text-dark" style="font-size: 0.65rem;"><i class="fas fa-pen-alt me-1"></i> Kuis</span>
-                                                                    @elseif($ms->pdf_selesai)
-                                                                        <span class="badge bg-info text-dark" style="font-size: 0.65rem;"><i class="fas fa-play me-1"></i> Video</span>
-                                                                    @else
-                                                                        <span class="badge bg-secondary" style="font-size: 0.65rem;"><i class="fas fa-book-open me-1"></i> Baca PDF</span>
-                                                                    @endif
-                                                                </div>
-                                                            </div>
-                                                            <div class="d-flex align-items-center gap-1">
-                                                                <button type="button" class="btn btn-xs btn-outline-warning rounded-pill px-2 py-1 btn-edit-modul-siswa"
-                                                                    data-bs-toggle="modal" data-bs-target="#modalEditModulSiswa"
-                                                                    data-id="{{ $ms->id_modul_siswa }}"
-                                                                    data-judul="{{ $ms->modul->judul ?? 'Modul' }}"
-                                                                    data-siswa="{{ $siswa->nama }}"
-                                                                    data-mulai="{{ $ms->tgl_mulai ? \Carbon\Carbon::parse($ms->tgl_mulai)->format('Y-m-d') : '' }}"
-                                                                    data-selesai="{{ $ms->tgl_selesai ? \Carbon\Carbon::parse($ms->tgl_selesai)->format('Y-m-d') : '' }}"
-                                                                    data-selesai-kuis="{{ $ms->kuis_selesai ? '1' : '0' }}"
-                                                                    data-nilai="{{ $ms->nilai_kuis ?? '-' }}"
-                                                                    data-update-action="{{ route('pembimbing.modulSiswa.update', $ms->id_modul_siswa) }}"
-                                                                    data-delete-action="{{ route('pembimbing.modulSiswa.delete', $ms->id_modul_siswa) }}"
-                                                                    title="Edit / Revisi Penugasan Modul">
-                                                                    <i class="fas fa-pencil-alt"></i> Revisi
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
+                                        <td class="text-center align-middle">
+                                            @php
+                                                $assignedIds = $siswa->modulSiswas ? $siswa->modulSiswas->pluck('id_modul')->toJson() : '[]';
+                                                $firstMulai = $siswa->modulSiswas && $siswa->modulSiswas->first() ? ($siswa->modulSiswas->first()->tgl_mulai ? \Carbon\Carbon::parse($siswa->modulSiswas->first()->tgl_mulai)->format('Y-m-d') : '') : '';
+                                                $firstSelesai = $siswa->modulSiswas && $siswa->modulSiswas->first() ? ($siswa->modulSiswas->first()->tgl_selesai ? \Carbon\Carbon::parse($siswa->modulSiswas->first()->tgl_selesai)->format('Y-m-d') : '') : '';
+                                                $modulCount = $siswa->modulSiswas ? $siswa->modulSiswas->count() : 0;
+                                            @endphp
+
+                                            @if($modulCount > 0)
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-bold btn-edit-modul-checklist" style="font-size: 0.82rem; cursor: pointer;"
+                                                    data-bs-toggle="modal" data-bs-target="#modalChecklistModul"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-assigned="{{ $assignedIds }}"
+                                                    data-first-mulai="{{ $firstMulai }}"
+                                                    data-first-selesai="{{ $firstSelesai }}"
+                                                    title="Klik untuk kelola modul siswa">
+                                                    <i class="fas fa-folder me-1"></i> {{ $modulCount }} Modul
+                                                </span>
                                             @else
-                                                <span class="badge bg-light text-muted border">Belum ada modul</span>
+                                                <span class="badge bg-light text-muted border rounded-pill px-3 py-2 fw-normal btn-edit-modul-checklist" style="font-size: 0.82rem; cursor: pointer;"
+                                                    data-bs-toggle="modal" data-bs-target="#modalChecklistModul"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-assigned="{{ $assignedIds }}"
+                                                    data-first-mulai="{{ $firstMulai }}"
+                                                    data-first-selesai="{{ $firstSelesai }}"
+                                                    title="Klik untuk memberikan modul ke siswa">
+                                                    <i class="fas fa-folder-open me-1"></i> 0 Modul
+                                                </span>
                                             @endif
                                         </td>
                                         <td class="text-center">
@@ -138,8 +124,45 @@
                                                 <span class="status-badge status-absen text-danger"><i class="fas fa-times-circle"></i> Belum Absen</span>
                                             @endif
                                         </td>
-                                        <td class="text-end pe-4">
-                                            <div class="d-flex justify-content-end gap-2">
+                                        <td class="text-center">
+                                            @if ($siswa->predikat_nilai)
+                                                <span class="badge {{ str_contains($siswa->predikat_nilai, 'A') ? 'bg-success' : (str_contains($siswa->predikat_nilai, 'B') ? 'bg-primary' : (str_contains($siswa->predikat_nilai, 'C') ? 'bg-warning text-dark' : 'bg-danger')) }} text-white px-2 py-1 rounded-pill mb-1 d-inline-block small fw-bold">
+                                                    <i class="fas fa-award me-1"></i> {{ $siswa->predikat_nilai }}
+                                                </span>
+                                                <div>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 btn-modal-nilai"
+                                                        data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
+                                                        data-nisn="{{ $siswa->nisn }}"
+                                                        data-nama="{{ $siswa->nama }}"
+                                                        data-nilai="{{ $siswa->predikat_nilai }}"
+                                                        title="Ubah Nilai Sertifikat">
+                                                        <i class="fas fa-edit"></i> Ubah
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-modal-nilai"
+                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-nilai=""
+                                                    title="Beri Nilai Sertifikat">
+                                                    <i class="fas fa-plus-circle me-1"></i> Beri Nilai
+                                                </button>
+                                            @endif
+                                        </td>
+                                        <td class="text-center align-middle pe-3">
+                                            <div class="d-flex justify-content-center align-items-center gap-2">
+                                                <button type="button" class="btn-small btn-preview-pdf btn-edit-modul-checklist"
+                                                    style="background: #eff6ff; color: #2563eb;"
+                                                    data-bs-toggle="modal" data-bs-target="#modalChecklistModul"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-assigned="{{ $assignedIds }}"
+                                                    data-first-mulai="{{ $firstMulai }}"
+                                                    data-first-selesai="{{ $firstSelesai }}"
+                                                    title="Berikan & Atur Jadwal Modul Siswa">
+                                                    <i class="fas fa-book-reader"></i>
+                                                </button>
                                                 <button class="btn-small btn-preview-pdf"
                                                     style="background: rgba(15, 23, 42, 0.04); color: #64748b;"
                                                     data-bs-toggle="modal" data-bs-target="#modalDetailSiswa"
@@ -177,22 +200,17 @@
                                                     title="Absensi">
                                                     <i class="fas fa-calendar-check"></i>
                                                 </a>
-                                                <button class="btn-small btn-preview-pdf btn-assign-modul"
-                                                    data-bs-toggle="modal" data-bs-target="#modalAssignModul"
-                                                    data-nisn="{{ $siswa->nisn }}"
-                                                    data-nama="{{ $siswa->nama }}"
-                                                    data-assigned="{{ $siswa->modulSiswas ? $siswa->modulSiswas->pluck('id_modul')->toJson() : '[]' }}"
-                                                    data-modul-dates="{{ $siswa->modulSiswas ? $siswa->modulSiswas->mapWithKeys(fn($ms) => [$ms->id_modul => ['tgl_mulai' => $ms->tgl_mulai, 'tgl_selesai' => $ms->tgl_selesai]])->toJson() : '{}' }}"
-                                                    style="background: #e0f2fe; color: #0369a1;"
-                                                    title="Tugaskan Modul Pembelajaran">
-                                                    <i class="fas fa-book-reader"></i>
-                                                </button>
+                                                <a href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}" class="btn-small btn-preview-pdf"
+                                                    style="background: #fef3c7; color: #b45309;"
+                                                    title="Beri Nilai Harian / Penilaian Pembimbing">
+                                                    <i class="fas fa-clipboard-check"></i>
+                                                </a>
                                             </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr class="empty-row">
-                                        <td colspan="6" class="text-center py-5">
+                                        <td colspan="7" class="text-center py-5">
                                             <div class="empty-state">
                                                 <i class="fas fa-users-slash empty-icon"></i>
                                                 <h4>Belum Ada Siswa</h4>
@@ -202,7 +220,7 @@
                                     </tr>
                                 @endforelse
                                 <tr id="noResultsActive" style="display: none;">
-                                    <td colspan="6" class="text-center py-5">
+                                    <td colspan="7" class="text-center py-5">
                                         <div class="empty-state">
                                             <i class="fas fa-search empty-icon"></i>
                                             <h4>Tidak Ditemukan</h4>
@@ -263,11 +281,12 @@
                         <table class="custom-table">
                             <thead>
                                 <tr>
-                                    <th width="5%" class="text-center">No</th>
-                                    <th width="28%">Info Siswa</th>
-                                    <th width="20%">Sekolah / Perusahaan</th>
-                                    <th width="17%" class="text-center">Periode Magang</th>
-                                    <th width="12%" class="text-center">Rata-rata Nilai</th>
+                                    <th width="4%" class="text-center">No</th>
+                                    <th width="24%">Info Siswa</th>
+                                    <th width="16%">Sekolah / Perusahaan</th>
+                                    <th width="14%" class="text-center">Periode Magang</th>
+                                    <th width="11%" class="text-center">Rata-rata Nilai</th>
+                                    <th width="13%" class="text-center">Nilai Sertifikat</th>
                                     <th width="18%" class="text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -325,6 +344,32 @@
                                                 <span class="text-muted">-</span>
                                             @endif
                                         </td>
+                                        <td class="text-center">
+                                            @if ($siswa->predikat_nilai)
+                                                <span class="badge {{ str_contains($siswa->predikat_nilai, 'A') ? 'bg-success' : (str_contains($siswa->predikat_nilai, 'B') ? 'bg-primary' : (str_contains($siswa->predikat_nilai, 'C') ? 'bg-warning text-dark' : 'bg-danger')) }} text-white px-2 py-1 rounded-pill mb-1 d-inline-block small fw-bold">
+                                                    <i class="fas fa-award me-1"></i> {{ $siswa->predikat_nilai }}
+                                                </span>
+                                                <div>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 btn-modal-nilai"
+                                                        data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
+                                                        data-nisn="{{ $siswa->nisn }}"
+                                                        data-nama="{{ $siswa->nama }}"
+                                                        data-nilai="{{ $siswa->predikat_nilai }}"
+                                                        title="Ubah Nilai Sertifikat">
+                                                        <i class="fas fa-edit"></i> Ubah
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-modal-nilai"
+                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-nilai=""
+                                                    title="Beri Nilai Sertifikat">
+                                                    <i class="fas fa-plus-circle me-1"></i> Beri Nilai
+                                                </button>
+                                            @endif
+                                        </td>
                                         <td class="text-end pe-4">
                                             <div class="d-flex justify-content-end gap-2 mb-1">
                                                 <button class="btn-small btn-preview-pdf"
@@ -371,6 +416,14 @@
                                                     data-url="{{ route('pembimbing.laporan.cetak', $siswa->nisn) }}">
                                                     <i class="fas fa-user-check"></i>
                                                 </button> --}}
+                                                <button class="btn-small btn-preview-pdf btn-modal-nilai" title="Beri / Ubah Nilai Sertifikat"
+                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
+                                                    data-nisn="{{ $siswa->nisn }}"
+                                                    data-nama="{{ $siswa->nama }}"
+                                                    data-nilai="{{ $siswa->predikat_nilai }}"
+                                                    style="background: #fef3c7; color: #b45309;">
+                                                    <i class="fas fa-award"></i>
+                                                </button>
                                                 <button class="btn-small btn-preview-pdf" title="Laporan Akhir Siswa"
                                                     data-url="{{ route('pembimbing.siswa.cetakLaporan', $siswa->nisn) }}">
                                                     <i class="fas fa-file-pdf"></i>
@@ -384,7 +437,7 @@
                                     </tr>
                                 @empty
                                     <tr class="empty-row">
-                                        <td colspan="6" class="text-center py-5">
+                                        <td colspan="7" class="text-center py-5">
                                             <div class="empty-state">
                                                 <i class="fas fa-history empty-icon"></i>
                                                 <h4>Belum Ada Riwayat</h4>
@@ -640,6 +693,104 @@
         </div>
     </div>
 
+    {{-- Modal Checklist Edit Modul Siswa --}}
+    <div class="modal fade" id="modalChecklistModul" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header bg-white border-bottom p-3 px-4" style="border-radius: 20px 20px 0 0;">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                            <i class="fas fa-book-reader"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bold mb-0 text-dark">Tugaskan & Berikan Modul Siswa</h6>
+                            <small class="text-muted">Pilih modul pembelajaran dan tentukan tanggal mulai serta selesai akses</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="formChecklistModul" method="POST">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="mb-3 p-3 bg-light rounded-4 border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="text-muted small d-block">Peserta Magang:</span>
+                                <h6 class="fw-bold text-dark mb-0" id="checklist_siswa_nama">-</h6>
+                            </div>
+                            <span class="badge bg-primary rounded-pill px-3 py-2 small fw-bold" id="checklist_count_badge">0 Modul Terpilih</span>
+                        </div>
+
+                        {{-- Tanggal Mulai dan Selesai Akses Modul --}}
+                        <div class="p-3 bg-light rounded-4 border mb-3">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="fas fa-calendar-alt text-primary fs-5"></i>
+                                <div>
+                                    <h6 class="fw-bold small text-dark mb-0">Jadwal Periode Akses Modul</h6>
+                                    <small class="text-muted">Tentukan tanggal mulai dan batas selesai siswa dapat mengakses materi & kuis.</small>
+                                </div>
+                            </div>
+                            <div class="row g-3 mt-1">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-dark mb-1">
+                                        <i class="fas fa-calendar-plus text-success me-1"></i> Tanggal Mulai Akses
+                                    </label>
+                                    <input type="date" name="tgl_mulai" id="checklist_tgl_mulai" class="form-control rounded-3 py-2">
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Siswa dapat membuka modul mulai tanggal ini.</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-dark mb-1">
+                                        <i class="fas fa-calendar-check text-danger me-1"></i> Tanggal Selesai Akses
+                                    </label>
+                                    <input type="date" name="tgl_selesai" id="checklist_tgl_selesai" class="form-control rounded-3 py-2">
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Batas akhir siswa mengakses modul & kuis.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                            <label class="form-label small fw-bold text-dark mb-0">
+                                <i class="fas fa-layer-group text-primary me-1"></i> Pilih Modul Pembelajaran yang Diberikan:
+                            </label>
+                            <small class="text-muted">Centang modul yang ingin diberikan</small>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2 mb-2" id="checklistModulList" style="max-height: 280px; overflow-y: auto;">
+                            @forelse($daftarModul as $mod)
+                                <label class="border p-3 rounded-4 d-flex align-items-center justify-content-between cursor-pointer checklist-item-label" 
+                                    data-modul-id="{{ $mod->id_modul }}" 
+                                    style="background: #f8fafc; transition: all 0.2s;">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <input type="checkbox" name="id_modul[]" value="{{ $mod->id_modul }}" class="form-check-input checklist-modul-cb" style="width: 22px; height: 22px; cursor: pointer;">
+                                        <div>
+                                            <div class="fw-bold text-dark modul-title d-flex align-items-center gap-2">
+                                                <i class="fas fa-folder text-primary"></i>
+                                                {{ $mod->judul }}
+                                            </div>
+                                            <small class="text-muted"><i class="fas fa-layer-group me-1"></i> {{ $mod->subMateris ? $mod->subMateris->count() : 0 }} Sub Materi</small>
+                                        </div>
+                                    </div>
+                                    <span class="badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary">
+                                        <i class="fas fa-minus-circle me-1"></i> Belum Diberikan
+                                    </span>
+                                </label>
+                            @empty
+                                <div class="alert alert-warning rounded-4 small mb-0">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Anda belum memiliki modul pembelajaran. Tambahkan modul baru pada menu Modul.
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-3 px-4 bg-light" style="border-radius: 0 0 20px 20px;">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold">
+                            <i class="fas fa-save me-1"></i> Simpan Penugasan Modul
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     {{-- Modal Edit / Revisi Penugasan Modul Siswa --}}
     <div class="modal fade" id="modalEditModulSiswa" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -742,7 +893,53 @@
                             <p>Gagal memuat file PDF.<br><small>Coba gunakan tombol Unduh.</small></p>
                         </div>
                     </div>
-                </div
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Beri / Ubah Nilai Sertifikat Magang --}}
+    <div class="modal fade" id="modalBeriNilaiSertifikat" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header text-white p-3 px-4" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 20px 20px 0 0;">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-award fs-5"></i>
+                        <h6 class="modal-title fw-bold mb-0">Nilai & Predikat Sertifikat Magang</h6>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="formNilaiSertifikat" method="POST">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="mb-3 p-3 rounded-4 bg-light border">
+                            <span class="text-muted small d-block">Peserta Magang:</span>
+                            <h6 class="fw-bold text-dark mb-1" id="nilai_siswa_nama">-</h6>
+                            <span class="badge bg-secondary-subtle text-secondary small" id="nilai_siswa_nisn">-</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Pilih Nilai / Predikat Sertifikat</label>
+                            <select name="predikat_nilai" id="select_predikat_nilai" class="form-select rounded-3 py-2" required>
+                                <option value="">-- Pilih Nilai --</option>
+                                <option value="A — Sangat Baik">A — Sangat Baik (90 - 100)</option>
+                                <option value="B — Baik">B — Baik (80 - 89)</option>
+                                <option value="C — Cukup">C — Cukup (70 - 79)</option>
+                                <option value="D — Kurang">D — Kurang (< 70)</option>
+                            </select>
+                            <small class="text-muted mt-2 d-block">
+                                <i class="fas fa-info-circle text-primary me-1"></i>
+                                Nilai dan predikat ini akan secara otomatis tercetak pada <strong>sertifikat magang resmi</strong> siswa yang bersangkutan.
+                            </small>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 p-3 px-4 bg-light" style="border-radius: 0 0 20px 20px;">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-sm">
+                            <i class="fas fa-save me-1"></i> Simpan Nilai
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -853,6 +1050,97 @@
             // Listener untuk setiap checkbox modul
             document.querySelectorAll('.modul-checkbox').forEach(cb => {
                 cb.addEventListener('change', toggleDateFields);
+            });
+
+            // Listener untuk tombol Edit Checklist Modul Siswa
+            document.querySelectorAll('.btn-edit-modul-checklist').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const nisn         = this.dataset.nisn;
+                    const nama         = this.dataset.nama;
+                    const assigned     = JSON.parse(this.dataset.assigned || '[]');
+                    const firstMulai   = this.dataset.firstMulai || '';
+                    const firstSelesai = this.dataset.firstSelesai || '';
+
+                    document.getElementById('checklist_siswa_nama').textContent = nama + ' (' + nisn + ')';
+                    document.getElementById('formChecklistModul').action = '/pembimbing/siswa/' + nisn + '/sync-modul';
+
+                    const tglMulaiEl   = document.getElementById('checklist_tgl_mulai');
+                    const tglSelesaiEl = document.getElementById('checklist_tgl_selesai');
+                    if (tglMulaiEl)   tglMulaiEl.value = firstMulai;
+                    if (tglSelesaiEl) tglSelesaiEl.value = firstSelesai;
+
+                    let givenCount = 0;
+                    document.querySelectorAll('.checklist-item-label').forEach(label => {
+                        const modId = parseInt(label.dataset.modulId);
+                        const cb = label.querySelector('.checklist-modul-cb');
+                        const badge = label.querySelector('.checklist-status-badge');
+
+                        if (assigned.includes(modId)) {
+                            cb.checked = true;
+                            givenCount++;
+                            badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-success-subtle text-success';
+                            badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Sudah Diberikan';
+                            label.style.background = '#f0fdf4';
+                            label.style.borderColor = '#86efac';
+                        } else {
+                            cb.checked = false;
+                            badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary';
+                            badge.innerHTML = '<i class="fas fa-minus-circle me-1"></i> Belum Diberikan';
+                            label.style.background = '#f8fafc';
+                            label.style.borderColor = '#e2e8f0';
+                        }
+                    });
+
+                    updateChecklistBadge(givenCount);
+                });
+            });
+
+            function updateChecklistBadge(count) {
+                const badge = document.getElementById('checklist_count_badge');
+                if (badge) {
+                    badge.textContent = count + ' Modul Terpilih (Diberikan)';
+                }
+            }
+
+            // Realtime update saat checkbox di modal checklist dicentang / di-uncheck
+            document.querySelectorAll('.checklist-modul-cb').forEach(cb => {
+                cb.addEventListener('change', function() {
+                    const label = this.closest('.checklist-item-label');
+                    const badge = label.querySelector('.checklist-status-badge');
+
+                    if (this.checked) {
+                        badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-success-subtle text-success';
+                        badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Sudah Diberikan';
+                        label.style.background = '#f0fdf4';
+                        label.style.borderColor = '#86efac';
+                    } else {
+                        badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary';
+                        badge.innerHTML = '<i class="fas fa-minus-circle me-1"></i> Belum Diberikan';
+                        label.style.background = '#f8fafc';
+                        label.style.borderColor = '#e2e8f0';
+                    }
+
+                    const checkedCount = document.querySelectorAll('.checklist-modul-cb:checked').length;
+                    updateChecklistBadge(checkedCount);
+                });
+            });
+
+            // Listener untuk tombol Nilai Sertifikat Siswa
+            document.querySelectorAll('.btn-modal-nilai').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const nisn = this.dataset.nisn;
+                    const nama = this.dataset.nama;
+                    const nilai = this.dataset.nilai;
+
+                    document.getElementById('nilai_siswa_nama').textContent = nama;
+                    document.getElementById('nilai_siswa_nisn').textContent = 'NISN: ' + nisn;
+                    document.getElementById('formNilaiSertifikat').action = '/pembimbing/siswa/' + nisn + '/nilai-sertifikat';
+                    
+                    const selectEl = document.getElementById('select_predikat_nilai');
+                    if (selectEl) {
+                        selectEl.value = nilai || '';
+                    }
+                });
             });
         </script>
     @endpush

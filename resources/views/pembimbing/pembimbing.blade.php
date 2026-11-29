@@ -6,85 +6,257 @@
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/dosen/style-dosen.css') }}">
     <style>
-        .progress-card-stat {
-            background: #ffffff;
-            border-radius: 18px;
-            padding: 22px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        .progress-card-stat:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
-        }
-        .progress-circle-wrapper {
-            position: relative;
-            width: 76px;
-            height: 76px;
-            border-radius: 50%;
+        /* Cohesive Typography & Card Styles matching BPS Section */
+        .section-icon-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(246, 194, 62, 0.15);
+            color: #d39e00;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f8fafc;
+            font-size: 1.2rem;
             flex-shrink: 0;
         }
+        .section-main-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 0.2rem;
+        }
+        .section-subtext {
+            color: var(--text-grey);
+            font-size: 0.9rem;
+            font-weight: 400;
+        }
+        .btn-modern-siswa {
+            background: #ffffff;
+            color: var(--primary-blue);
+            border: 1px solid #4e73df;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 18px;
+            border-radius: 50px;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+            box-shadow: 0 2px 6px rgba(78, 115, 223, 0.1);
+        }
+        .btn-modern-siswa:hover {
+            background: var(--primary-blue);
+            color: #ffffff;
+            border-color: var(--primary-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(78, 115, 223, 0.25);
+        }
+        .btn-modern-modul {
+            background: var(--primary-yellow);
+            color: #ffffff;
+            border: 1px solid var(--primary-yellow);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 18px;
+            border-radius: 50px;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+            box-shadow: 0 2px 6px rgba(246, 194, 62, 0.25);
+        }
+        .btn-modern-modul:hover {
+            background: #e0aa26;
+            color: #ffffff;
+            border-color: #e0aa26;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(246, 194, 62, 0.35);
+        }
+        .progress-card-stat {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 22px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .progress-card-stat:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+            border-color: var(--primary-yellow);
+        }
+        .kpi-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-grey);
+            margin-bottom: 6px;
+            display: block;
+        }
+        .kpi-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            line-height: 1.2;
+            margin: 0;
+        }
+        .kpi-subratio {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-grey);
+        }
+        .kpi-bottom-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-grey);
+            font-weight: 500;
+        }
+        .kpi-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        .kpi-badge-warning {
+            background: rgba(246, 194, 62, 0.12);
+            color: #b48006;
+            border: 1px solid rgba(246, 194, 62, 0.25);
+        }
+        .kpi-badge-danger {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fee2e2;
+        }
+        .kpi-badge-success {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #dcfce7;
+        }
         .radial-progress-circle {
-            width: 76px;
-            height: 76px;
+            width: 66px;
+            height: 66px;
             border-radius: 50%;
             display: grid;
             place-items: center;
+            position: relative;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+        .progress-card-stat:hover .radial-progress-circle {
+            transform: scale(1.05);
         }
         .radial-progress-inner {
-            width: 60px;
-            height: 60px;
+            width: 52px;
+            height: 52px;
             background: #ffffff;
             border-radius: 50%;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
-            font-weight: 800;
-            color: #1e293b;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 1.2rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        }
+        .kpi-icon-box {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+        .progress-card-stat:hover .kpi-icon-box {
+            transform: scale(1.06);
+        }
+        .kpi-icon-box.amber {
+            background: rgba(246, 194, 62, 0.15);
+            color: #d39e00;
+            border-radius: 14px;
+        }
+        .kpi-icon-box.blue {
+            background: rgba(78, 115, 223, 0.12);
+            color: #4e73df;
+            border-radius: 14px;
         }
         .bar-gradient-blue {
-            background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+            background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
         }
         .bar-gradient-green {
-            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            background: linear-gradient(90deg, #34d399 0%, #059669 100%);
         }
         .bar-gradient-amber {
-            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
-        }
-        .bar-gradient-purple {
-            background: linear-gradient(90deg, #8b5cf6 0%, #6d28d9 100%);
+            background: linear-gradient(90deg, #fbbf24 0%, #d97706 100%);
         }
         .student-progress-row {
             display: flex;
             align-items: center;
-            padding: 12px 16px;
+            padding: 14px 18px;
             background: #ffffff;
-            border: 1px solid #f1f5f9;
-            border-radius: 14px;
-            margin-bottom: 10px;
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            margin-bottom: 12px;
             transition: all 0.2s ease;
         }
         .student-progress-row:hover {
             background: #f8fafc;
-            border-color: #cbd5e1;
+            border-color: var(--primary-yellow);
+            transform: translateX(4px);
         }
         .chart-box-card {
-            background: #ffffff;
-            border-radius: 20px;
+            background: var(--card-bg);
+            border-radius: 16px;
             padding: 24px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.05);
             height: 100%;
+        }
+        /* BPS Banner Logo Aspect Ratio & Contain */
+        .fasilkom-banner .banner-icon-wrapper {
+            width: 160px;
+            height: 105px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: visible;
+        }
+        .fasilkom-banner .banner-icon-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
+        }
+        @media (max-width: 768px) {
+            .fasilkom-banner .banner-icon-wrapper {
+                width: 180px;
+                height: 110px;
+                margin: 0 auto 15px auto;
+            }
+        }
+        /* =============================================
+           UNIFIED TYPOGRAPHY & ICON PRESERVATION
+           Matches BPS Section & preserves Font Awesome
+           ============================================= */
+        body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span:not([class*="fa-"]), a {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .fa, .fas, .far, .fal, .fad, .fab, i[class*="fa-"], [class^="fa-"] {
+            font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome" !important;
         }
     </style>
 @endpush
@@ -212,19 +384,23 @@
 
             <!-- GRAFIS PROGRES & MONITORING BIMBINGAN -->
             <div class="mb-4">
-                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                    <div>
-                        <h4 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                            <i class="fas fa-chart-line text-warning"></i> Progres & Monitoring Siswa Bimbingan
-                        </h4>
-                        <p class="text-muted small mb-0">Pantau kemajuan magang, modul pembelajaran, dan aktivitas presensi siswa secara real-time.</p>
+                <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="section-icon-badge">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <h4 class="section-main-title mb-0">Progres & Monitoring Siswa Bimbingan</h4>
+                        </div>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a href="{{ route('pembimbing.siswa') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                            <i class="fas fa-users me-1"></i> Daftar Siswa
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{{ route('pembimbing.siswa') }}" class="btn-modern-siswa">
+                            <i class="fas fa-users"></i>
+                            <span>Daftar Siswa</span>
                         </a>
-                        <a href="{{ route('pembimbing.modul.index') }}" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-semibold shadow-sm">
-                            <i class="fas fa-book-reader me-1"></i> Kelola Modul
+                        <a href="{{ route('pembimbing.modul.index') }}" class="btn-modern-modul">
+                            <i class="fas fa-book-reader"></i>
+                            <span>Kelola Modul</span>
                         </a>
                     </div>
                 </div>
@@ -234,21 +410,21 @@
                     <!-- KPI 1: Rata-rata Progres Magang Siswa -->
                     <div class="col-xl-3 col-md-6">
                         <div class="progress-card-stat h-100">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-start justify-content-between mb-3">
                                 <div>
-                                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">Progres Magang</span>
-                                    <h2 class="fw-black mb-0 text-dark mt-1">{{ $stats['avg_progress'] }}%</h2>
+                                    <span class="kpi-title">Progres Magang</span>
+                                    <h2 class="kpi-number">{{ $stats['avg_progress'] }}%</h2>
                                 </div>
-                                <div class="radial-progress-circle" style="background: conic-gradient(#3b82f6 {{ $stats['avg_progress'] * 3.6 }}deg, #e2e8f0 0deg);">
+                                <div class="radial-progress-circle" style="background: conic-gradient(#3b82f6 {{ $stats['avg_progress'] * 3.6 }}deg, #f1f5f9 0deg);">
                                     <div class="radial-progress-inner">
                                         <i class="fas fa-user-graduate text-primary"></i>
                                     </div>
                                 </div>
                             </div>
-                            <div class="progress rounded-pill mb-2" style="height: 7px; background-color: #f1f5f9;">
+                            <div class="progress rounded-pill mb-3" style="height: 6px; background-color: #f1f5f9;">
                                 <div class="progress-bar bar-gradient-blue rounded-pill" role="progressbar" style="width: {{ $stats['avg_progress'] }}%;" aria-valuenow="{{ $stats['avg_progress'] }}" aria-valuemin="0" aria-valuemax="100"></div>
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="kpi-bottom-info">
                                 <span><strong class="text-dark">{{ $stats['siswa_aktif'] }}</strong> Siswa Aktif</span>
                                 <span><strong class="text-success">{{ $stats['siswa_selesai'] }}</strong> Selesai</span>
                             </div>
@@ -258,21 +434,21 @@
                     <!-- KPI 2: Modul & Kuis Pembelajaran -->
                     <div class="col-xl-3 col-md-6">
                         <div class="progress-card-stat h-100">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-start justify-content-between mb-3">
                                 <div>
-                                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">Modul & Kuis</span>
-                                    <h2 class="fw-black mb-0 text-dark mt-1">{{ $stats['modul_progress_rate'] }}%</h2>
+                                    <span class="kpi-title">Modul & Kuis</span>
+                                    <h2 class="kpi-number">{{ $stats['modul_progress_rate'] }}%</h2>
                                 </div>
-                                <div class="radial-progress-circle" style="background: conic-gradient(#10b981 {{ $stats['modul_progress_rate'] * 3.6 }}deg, #e2e8f0 0deg);">
+                                <div class="radial-progress-circle" style="background: conic-gradient(#10b981 {{ $stats['modul_progress_rate'] * 3.6 }}deg, #f1f5f9 0deg);">
                                     <div class="radial-progress-inner">
                                         <i class="fas fa-tasks text-success"></i>
                                     </div>
                                 </div>
                             </div>
-                            <div class="progress rounded-pill mb-2" style="height: 7px; background-color: #f1f5f9;">
+                            <div class="progress rounded-pill mb-3" style="height: 6px; background-color: #f1f5f9;">
                                 <div class="progress-bar bar-gradient-green rounded-pill" role="progressbar" style="width: {{ $stats['modul_progress_rate'] }}%;" aria-valuenow="{{ $stats['modul_progress_rate'] }}" aria-valuemin="0" aria-valuemax="100"></div>
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="kpi-bottom-info">
                                 <span><strong class="text-dark">{{ $stats['modul_selesai'] }}/{{ $stats['total_modul_ditugaskan'] }}</strong> Selesai</span>
                                 <span>Nilai: <strong class="text-primary">{{ $stats['avg_nilai_kuis'] }}</strong></span>
                             </div>
@@ -282,21 +458,21 @@
                     <!-- KPI 3: Validasi Logbook -->
                     <div class="col-xl-3 col-md-6">
                         <div class="progress-card-stat h-100">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-start justify-content-between mb-3">
                                 <div>
-                                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">Logbook Siswa</span>
-                                    <h2 class="fw-black mb-0 text-dark mt-1">{{ $stats['logbook_pending'] }}</h2>
+                                    <span class="kpi-title">Logbook Siswa</span>
+                                    <h2 class="kpi-number">{{ $stats['logbook_pending'] }}</h2>
                                 </div>
-                                <div class="icon-box-stat" style="width: 50px; height: 50px; border-radius: 14px; background: rgba(245, 158, 11, 0.12); display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 22px;">
+                                <div class="kpi-icon-box amber">
                                     <i class="fas fa-book-open"></i>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill small">
-                                    <i class="fas fa-clock me-1"></i> {{ $stats['logbook_pending'] }} Perlu Validasi
+                            <div class="d-flex align-items-center mb-3">
+                                <span class="kpi-badge kpi-badge-warning">
+                                    <i class="fas fa-clock"></i> {{ $stats['logbook_pending'] }} Perlu Validasi
                                 </span>
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="kpi-bottom-info">
                                 <span>Total Terverifikasi</span>
                                 <span class="fw-bold text-success">{{ $stats['logbook_verified'] }} Logbook</span>
                             </div>
@@ -306,27 +482,27 @@
                     <!-- KPI 4: Presensi Hari Ini -->
                     <div class="col-xl-3 col-md-6">
                         <div class="progress-card-stat h-100">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-start justify-content-between mb-3">
                                 <div>
-                                    <span class="text-muted fw-bold small text-uppercase letter-spacing-1">Presensi Hari Ini</span>
-                                    <h2 class="fw-black mb-0 text-dark mt-1">{{ $stats['hadir_hari_ini'] }} <span class="fs-6 fw-normal text-muted">/ {{ $stats['siswa_aktif'] }}</span></h2>
+                                    <span class="kpi-title">Presensi Hari Ini</span>
+                                    <h2 class="kpi-number">{{ $stats['hadir_hari_ini'] }} <span class="kpi-subratio">/ {{ $stats['siswa_aktif'] }}</span></h2>
                                 </div>
-                                <div class="icon-box-stat" style="width: 50px; height: 50px; border-radius: 14px; background: rgba(59, 130, 246, 0.12); display: flex; align-items: center; justify-content: center; color: #3b82f6; font-size: 22px;">
+                                <div class="kpi-icon-box blue">
                                     <i class="fas fa-user-check"></i>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="d-flex align-items-center mb-3">
                                 @if($stats['absensi_pending'] > 0)
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 rounded-pill small">
-                                        <i class="fas fa-exclamation-circle me-1"></i> {{ $stats['absensi_pending'] }} Menunggu Approval
+                                    <span class="kpi-badge kpi-badge-danger">
+                                        <i class="fas fa-exclamation-circle"></i> {{ $stats['absensi_pending'] }} Menunggu Approval
                                     </span>
                                 @else
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">
-                                        <i class="fas fa-check-circle me-1"></i> Seluruh Presensi Terverifikasi
+                                    <span class="kpi-badge kpi-badge-success">
+                                        <i class="fas fa-check-circle"></i> Seluruh Presensi Terverifikasi
                                     </span>
                                 @endif
                             </div>
-                            <div class="d-flex justify-content-between small text-muted">
+                            <div class="kpi-bottom-info">
                                 <span>Kehadiran Hari Ini</span>
                                 <span class="fw-bold text-primary">{{ $stats['siswa_aktif'] > 0 ? round(($stats['hadir_hari_ini'] / $stats['siswa_aktif']) * 100) : 0 }}%</span>
                             </div>

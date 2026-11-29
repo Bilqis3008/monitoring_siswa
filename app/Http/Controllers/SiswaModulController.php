@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\ModulPembelajaran;
+use App\Models\ModulSubMateri;
+use App\Models\ModulSubMateriFile;
+use App\Models\ModulSubMateriVideo;
 use App\Models\ModulSiswa;
 use App\Models\ModulSoal;
 use App\Models\Siswa;
@@ -47,35 +50,73 @@ class SiswaModulController extends Controller
     {
         $siswa = $this->authorizeSiswa();
         
-        // Ambil semua modul yang ditugaskan kepada siswa ini
-        $modulSiswas = ModulSiswa::with(['modul.pembimbing', 'modul.soals'])
-            ->where('nisn', $siswa->nisn)
-            ->orderBy('id_modul_siswa', 'desc')
-            ->get();
+        // Ambil semua modul yang ditugaskan kepada siswa ini beserta folder sub materinya
+        $modulSiswas = ModulSiswa::with([
+            'modul.pembimbing',
+            'modul.subMateris.files',
+            'modul.subMateris.videos',
+            'modul.subMateris.soals',
+            'modul.soals'
+        ])
+        ->where('nisn', $siswa->nisn)
+        ->orderBy('id_modul_siswa', 'desc')
+        ->get();
 
         return view('siswa.modul.index', compact('siswa', 'modulSiswas'));
     }
 
-    public function belajar($id_modul_siswa)
+    public function belajar(Request $request, $id_modul_siswa)
     {
         $siswa = $this->authorizeSiswa();
-        $modulSiswa = ModulSiswa::with(['modul.pembimbing', 'modul.soals'])
-            ->where('nisn', $siswa->nisn)
-            ->where('id_modul_siswa', $id_modul_siswa)
-            ->firstOrFail();
+        $modulSiswa = ModulSiswa::with([
+            'modul.pembimbing',
+            'modul.subMateris.files',
+            'modul.subMateris.videos',
+            'modul.subMateris.soals',
+            'modul.soals'
+        ])
+        ->where('nisn', $siswa->nisn)
+        ->where('id_modul_siswa', $id_modul_siswa)
+        ->firstOrFail();
 
         $dateError = $this->checkModulDateAccess($modulSiswa);
         if ($dateError && !$modulSiswa->kuis_selesai) {
             return redirect()->route('siswa.modul.index')->with('warning', $dateError);
         }
 
-        return view('siswa.modul.belajar', compact('siswa', 'modulSiswa'));
+        // Kumpulkan semua butir soal kuis di dalam modul ini
+        $allSoals = ModulSoal::where('id_modul', $modulSiswa->id_modul)
+            ->orWhereIn('id_sub_materi', $modulSiswa->modul->subMateris->pluck('id_sub_materi'))
+            ->get();
+
+        $hasQuiz = $allSoals->count() > 0;
+        $totalSoal = $allSoals->count();
+
+        $durasiMenit = $modulSiswa->modul->durasi_kuis ?? 15;
+        $maxDurasiSub = $modulSiswa->modul->subMateris->where('ada_kuis', true)->max('durasi_kuis');
+        if ($maxDurasiSub && $maxDurasiSub > $durasiMenit) {
+            $durasiMenit = $maxDurasiSub;
+        }
+
+        // Tentukan tahap yang aktif: 'pdf' atau 'video'
+        $step = $request->query('step');
+        if (!$step) {
+            if (!$modulSiswa->pdf_selesai) {
+                $step = 'pdf';
+            } else {
+                $step = 'video';
+            }
+        }
+
+        $showQuizModal = $request->query('modal_kuis') == 1 || session('show_quiz_modal');
+
+        return view('siswa.modul.belajar', compact('siswa', 'modulSiswa', 'allSoals', 'hasQuiz', 'totalSoal', 'durasiMenit', 'step', 'showQuizModal'));
     }
 
     public function viewPdf($id_modul_siswa)
     {
         $siswa = $this->authorizeSiswa();
-        $modulSiswa = ModulSiswa::with('modul')
+        $modulSiswa = ModulSiswa::with(['modul.subMateris.files'])
             ->where('nisn', $siswa->nisn)
             ->where('id_modul_siswa', $id_modul_siswa)
             ->firstOrFail();
@@ -85,8 +126,47 @@ class SiswaModulController extends Controller
             abort(403, $dateError);
         }
 
-        $path = storage_path('app/public/' . $modulSiswa->modul->file_pdf);
+        // Cek file_pdf di modul utama
+        if ($modulSiswa->modul->file_pdf) {
+            $path = storage_path('app/public/' . $modulSiswa->modul->file_pdf);
+            if (file_exists($path)) {
+                return response()->file($path, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="' . basename($path) . '"'
+                ]);
+            }
+        }
 
+        // Atau ambil file pertama dari sub materi
+        $firstFile = ModulSubMateriFile::whereHas('subMateri', fn($q) => $q->where('id_modul', $modulSiswa->id_modul))->first();
+        if ($firstFile) {
+            $path = storage_path('app/public/' . $firstFile->file_pdf);
+            if (file_exists($path)) {
+                return response()->file($path, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="' . basename($path) . '"'
+                ]);
+            }
+        }
+
+        abort(404, 'File PDF tidak ditemukan.');
+    }
+
+    public function viewPdfFile($id_file)
+    {
+        $siswa = $this->authorizeSiswa();
+        $file = ModulSubMateriFile::with('subMateri.modul')->findOrFail($id_file);
+
+        $modulSiswa = ModulSiswa::where('nisn', $siswa->nisn)
+            ->where('id_modul', $file->subMateri->id_modul)
+            ->firstOrFail();
+
+        $dateError = $this->checkModulDateAccess($modulSiswa);
+        if ($dateError && !$modulSiswa->kuis_selesai) {
+            abort(403, $dateError);
+        }
+
+        $path = storage_path('app/public/' . $file->file_pdf);
         if (!file_exists($path)) {
             abort(404, 'File PDF tidak ditemukan.');
         }
@@ -94,6 +174,33 @@ class SiswaModulController extends Controller
         return response()->file($path, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . basename($path) . '"'
+        ]);
+    }
+
+    public function streamVideo($id_video)
+    {
+        $siswa = $this->authorizeSiswa();
+        $video = ModulSubMateriVideo::with('subMateri.modul')->findOrFail($id_video);
+
+        $modulSiswa = ModulSiswa::where('nisn', $siswa->nisn)
+            ->where('id_modul', $video->subMateri->id_modul)
+            ->firstOrFail();
+
+        $dateError = $this->checkModulDateAccess($modulSiswa);
+        if ($dateError && !$modulSiswa->kuis_selesai) {
+            abort(403, $dateError);
+        }
+
+        $path = storage_path('app/public/' . $video->video_url);
+        if (!file_exists($path)) {
+            abort(404, 'File video tidak ditemukan.');
+        }
+
+        $mime = @mime_content_type($path) ?: 'video/mp4';
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Accept-Ranges' => 'bytes',
         ]);
     }
 
@@ -111,7 +218,8 @@ class SiswaModulController extends Controller
 
         $modulSiswa->update(['pdf_selesai' => true]);
 
-        return redirect()->route('siswa.modul.belajar', $id_modul_siswa)->with('success', 'Materi PDF telah diselesaikan! Silakan lanjutkan menonton Video Modul.');
+        return redirect()->route('siswa.modul.belajar', ['id' => $id_modul_siswa, 'step' => 'video'])
+            ->with('success', 'Materi dokumen PDF telah selesai dipelajari! Silakan lanjutkan menonton Video Pembelajaran.');
     }
 
     public function selesaikanVideo($id_modul_siswa)
@@ -128,13 +236,17 @@ class SiswaModulController extends Controller
 
         $modulSiswa->update(['video_selesai' => true]);
 
-        return redirect()->route('siswa.modul.belajar', $id_modul_siswa)->with('success', 'Video modul telah diselesaikan! Tahap terakhir adalah Kuis Pemahaman.');
+        return redirect()->route('siswa.modul.belajar', [
+            'id' => $id_modul_siswa,
+            'step' => 'video',
+            'modal_kuis' => 1
+        ])->with('success', 'Video pembelajaran telah selesai ditonton!');
     }
 
     public function kuis($id_modul_siswa)
     {
         $siswa = $this->authorizeSiswa();
-        $modulSiswa = ModulSiswa::with(['modul.soals'])
+        $modulSiswa = ModulSiswa::with(['modul.subMateris.soals', 'modul.soals'])
             ->where('nisn', $siswa->nisn)
             ->where('id_modul_siswa', $id_modul_siswa)
             ->firstOrFail();
@@ -144,9 +256,26 @@ class SiswaModulController extends Controller
             return redirect()->route('siswa.modul.index')->with('warning', $dateError);
         }
 
-        // Pastikan tahap PDF dan Video sudah selesai
+        // Syarat Wajib: Siswa harus sudah menandai PDF dan Video sebelum kuis bisa dikerjakan
         if (!$modulSiswa->pdf_selesai || !$modulSiswa->video_selesai) {
-            return redirect()->route('siswa.modul.belajar', $id_modul_siswa)->with('warning', 'Harap selesaikan materi PDF dan Video terlebih dahulu!');
+            return redirect()->route('siswa.modul.belajar', $id_modul_siswa)
+                ->with('warning', 'Kuis pemahaman hanya dapat dikerjakan setelah Anda mempelajari dokumen PDF dan menonton Video pembelajaran.');
+        }
+
+        // Ambil semua soal
+        $soals = ModulSoal::where('id_modul', $modulSiswa->id_modul)
+            ->orWhereIn('id_sub_materi', $modulSiswa->modul->subMateris->pluck('id_sub_materi'))
+            ->get();
+
+        if ($soals->isEmpty()) {
+            // Modul tidak memerlukan kuis
+            $modulSiswa->update([
+                'pdf_selesai' => true,
+                'video_selesai' => true,
+                'kuis_selesai' => true,
+                'nilai_kuis' => 100,
+            ]);
+            return redirect()->route('siswa.modul.belajar', $id_modul_siswa)->with('success', 'Modul ini tidak memiliki soal kuis. Pembelajaran telah diselesaikan dengan sukses!');
         }
 
         // Catat waktu mulai kuis jika belum pernah dicatat
@@ -155,24 +284,103 @@ class SiswaModulController extends Controller
         }
 
         $durasiMenit = $modulSiswa->modul->durasi_kuis ?? 15;
+        // Jika ada sub materi dengan durasi kuis, ambil yang terbesar
+        $maxDurasiSub = $modulSiswa->modul->subMateris->where('ada_kuis', true)->max('durasi_kuis');
+        if ($maxDurasiSub && $maxDurasiSub > $durasiMenit) {
+            $durasiMenit = $maxDurasiSub;
+        }
+
         $waktuMulai = Carbon::parse($modulSiswa->kuis_dimulai_pada);
         $waktuBerakhir = $waktuMulai->copy()->addMinutes($durasiMenit);
-        $sisaDetik = max(0, Carbon::now()->diffInSeconds($waktuBerakhir, false));
+        $now = Carbon::now();
+
+        // Cek apakah waktu pengerjaan telah habis
+        $isWaktuHabis = $now->gte($waktuBerakhir);
+        $sisaDetik = 0;
+        $sisaCooldown = 0;
+
+        if (!$isWaktuHabis) {
+            $sisaDetik = (int) max(0, $now->diffInSeconds($waktuBerakhir, false));
+        } else {
+            // Waktu telah habis. Hitung jeda 1 menit (60 detik) untuk dapat mengulang kuis
+            $detikLewat = (int) $now->diffInSeconds($waktuBerakhir, true);
+            $sisaCooldown = (int) max(0, 60 - $detikLewat);
+        }
 
         // Jika kuis sudah selesai, redirect ke halaman hasil
         if ($modulSiswa->kuis_selesai) {
             return redirect()->route('siswa.modul.hasil', $id_modul_siswa);
         }
 
-        $soals = $modulSiswa->modul->soals;
+        return view('siswa.modul.kuis', compact('siswa', 'modulSiswa', 'soals', 'sisaDetik', 'durasiMenit', 'isWaktuHabis', 'sisaCooldown'));
+    }
 
-        return view('siswa.modul.kuis', compact('siswa', 'modulSiswa', 'soals', 'sisaDetik', 'durasiMenit'));
+    public function ulangKuis($id_modul_siswa)
+    {
+        $siswa = $this->authorizeSiswa();
+        $modulSiswa = ModulSiswa::with(['modul.subMateris', 'modul.soals'])
+            ->where('nisn', $siswa->nisn)
+            ->where('id_modul_siswa', $id_modul_siswa)
+            ->firstOrFail();
+
+        $dateError = $this->checkModulDateAccess($modulSiswa);
+        if ($dateError) {
+            return redirect()->route('siswa.modul.index')->with('warning', $dateError);
+        }
+
+        // Jika kuis sudah pernah diselesaikan, beri aturan jeda 1 menit sejak selesai
+        if ($modulSiswa->kuis_selesai) {
+            if ($modulSiswa->kuis_selesai_pada) {
+                $selesaiPada = Carbon::parse($modulSiswa->kuis_selesai_pada);
+                $detikLewat = (int) Carbon::now()->diffInSeconds($selesaiPada, true);
+                if ($detikLewat < 60) {
+                    $sisaTunggu = 60 - $detikLewat;
+                    return redirect()->route('siswa.modul.hasil', $id_modul_siswa)
+                        ->with('warning', "Harap menunggu jeda {$sisaTunggu} detik lagi sebelum dapat mengulang kuis.");
+                }
+            }
+        } else {
+            $durasiMenit = $modulSiswa->modul->durasi_kuis ?? 15;
+            $maxDurasiSub = $modulSiswa->modul->subMateris->where('ada_kuis', true)->max('durasi_kuis');
+            if ($maxDurasiSub && $maxDurasiSub > $durasiMenit) {
+                $durasiMenit = $maxDurasiSub;
+            }
+
+            if ($modulSiswa->kuis_dimulai_pada) {
+                $waktuMulai = Carbon::parse($modulSiswa->kuis_dimulai_pada);
+                $waktuBerakhir = $waktuMulai->copy()->addMinutes($durasiMenit);
+                $now = Carbon::now();
+
+                if ($now->lt($waktuBerakhir)) {
+                    // Waktu kuis belum habis, lanjutkan yang sedang berjalan
+                    return redirect()->route('siswa.modul.kuis', $id_modul_siswa);
+                }
+
+                $detikLewat = (int) $now->diffInSeconds($waktuBerakhir, true);
+                if ($detikLewat < 60) {
+                    $sisaTunggu = 60 - $detikLewat;
+                    return redirect()->route('siswa.modul.kuis', $id_modul_siswa)
+                        ->with('warning', "Harap menunggu jeda {$sisaTunggu} detik lagi sebelum dapat mengulang kuis.");
+                }
+            }
+        }
+
+        // Reset waktu mulai kuis ke saat ini
+        $modulSiswa->update([
+            'kuis_dimulai_pada' => Carbon::now(),
+            'kuis_selesai' => false,
+            'nilai_kuis' => null,
+            'kuis_selesai_pada' => null,
+        ]);
+
+        return redirect()->route('siswa.modul.kuis', $id_modul_siswa)
+            ->with('success', 'Kuis berhasil diulang! Waktu pengerjaan baru telah dimulai.');
     }
 
     public function submitKuis(Request $request, $id_modul_siswa)
     {
         $siswa = $this->authorizeSiswa();
-        $modulSiswa = ModulSiswa::with(['modul.soals'])
+        $modulSiswa = ModulSiswa::with(['modul.subMateris.soals', 'modul.soals'])
             ->where('nisn', $siswa->nisn)
             ->where('id_modul_siswa', $id_modul_siswa)
             ->firstOrFail();
@@ -182,11 +390,35 @@ class SiswaModulController extends Controller
             return redirect()->route('siswa.modul.index')->with('warning', $dateError);
         }
 
+        // Syarat Wajib: Harus menyelesaikan PDF dan Video
+        if (!$modulSiswa->pdf_selesai || !$modulSiswa->video_selesai) {
+            return redirect()->route('siswa.modul.belajar', $id_modul_siswa)
+                ->with('warning', 'Anda belum menyelesaikan materi PDF dan Video pembelajaran.');
+        }
+
         if ($modulSiswa->kuis_selesai) {
             return redirect()->route('siswa.modul.hasil', $id_modul_siswa);
         }
 
-        $soals = $modulSiswa->modul->soals;
+        $durasiMenit = $modulSiswa->modul->durasi_kuis ?? 15;
+        $maxDurasiSub = $modulSiswa->modul->subMateris->where('ada_kuis', true)->max('durasi_kuis');
+        if ($maxDurasiSub && $maxDurasiSub > $durasiMenit) {
+            $durasiMenit = $maxDurasiSub;
+        }
+
+        $waktuMulai = Carbon::parse($modulSiswa->kuis_dimulai_pada);
+        $waktuBerakhir = $waktuMulai->copy()->addMinutes($durasiMenit);
+
+        // Jika waktu sudah habis (dengan toleransi 10 detik grace period untuk submit lag)
+        if (Carbon::now()->gt($waktuBerakhir->copy()->addSeconds(10))) {
+            return redirect()->route('siswa.modul.kuis', $id_modul_siswa)
+                ->with('warning', 'Waktu pengerjaan kuis telah habis sebelum jawaban berhasil dikirim. Anda dapat mengulang kuis setelah jeda 1 menit.');
+        }
+
+        $soals = ModulSoal::where('id_modul', $modulSiswa->id_modul)
+            ->orWhereIn('id_sub_materi', $modulSiswa->modul->subMateris->pluck('id_sub_materi'))
+            ->get();
+
         $totalSoal = $soals->count();
         $jawabanUser = $request->input('jawaban', []); // [id_soal => 'a']
 
@@ -198,11 +430,11 @@ class SiswaModulController extends Controller
             }
         }
 
-        $skor = $totalSoal > 0 ? round(($benar / $totalSoal) * 100, 2) : 100;
+        $nilai = $totalSoal > 0 ? round(($benar / $totalSoal) * 100, 2) : 100;
 
         $modulSiswa->update([
             'kuis_selesai' => true,
-            'nilai_kuis' => $skor,
+            'nilai_kuis' => $nilai,
             'kuis_selesai_pada' => Carbon::now(),
         ]);
 
@@ -212,11 +444,19 @@ class SiswaModulController extends Controller
     public function hasilKuis($id_modul_siswa)
     {
         $siswa = $this->authorizeSiswa();
-        $modulSiswa = ModulSiswa::with(['modul.soals'])
+        $modulSiswa = ModulSiswa::with(['modul.subMateris.soals', 'modul.soals'])
             ->where('nisn', $siswa->nisn)
             ->where('id_modul_siswa', $id_modul_siswa)
             ->firstOrFail();
 
-        return view('siswa.modul.hasil', compact('siswa', 'modulSiswa'));
+        if (!$modulSiswa->kuis_selesai) {
+            return redirect()->route('siswa.modul.belajar', $id_modul_siswa);
+        }
+
+        $soals = ModulSoal::where('id_modul', $modulSiswa->id_modul)
+            ->orWhereIn('id_sub_materi', $modulSiswa->modul->subMateris->pluck('id_sub_materi'))
+            ->get();
+
+        return view('siswa.modul.hasil', compact('siswa', 'modulSiswa', 'soals'));
     }
 }

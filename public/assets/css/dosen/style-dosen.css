@@ -112,24 +112,43 @@
     transform: translateY(-2px);
 }
 
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-dark);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure Font Awesome icons always retain their icon font */
+.fa, .fas, .far, .fal, .fad, .fab, i[class*="fa-"], [class^="fa-"] {
+    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free", "FontAwesome" !important;
+}
+
+/* Base typography matching BPS Section */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-dark);
+}
+
+p, span:not([class*="fa-"]), a, label, input, button, select, textarea {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
 .banner-icon-wrapper {
-    width: 110px;
-    height: 110px;
-    /* border-radius: 50%; */
-    /* display: flex; */
+    width: 155px;
+    height: 105px;
+    display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    overflow: hidden;
-    /* background: #f8f9fc; */
-    /* border: 2px solid #e3e6f0; */
+    overflow: visible;
 }
 
 .banner-icon-wrapper img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    /* border-radius: 50%; */
+    object-fit: contain;
+    object-position: center;
 }
 
 .banner-content {
@@ -607,14 +626,14 @@
     }
 
     .banner-icon-wrapper {
-        width: 150px;
-        height: 150px;
+        width: 170px;
+        height: 110px;
+        margin: 0 auto 15px auto;
     }
 
     .banner-icon-wrapper img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
-        /* border-radius: 50%; */
+        object-fit: contain;
     }
 }

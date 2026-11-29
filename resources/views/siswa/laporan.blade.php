@@ -196,24 +196,39 @@
                         <h5 class="page-title mb-1-5">Rekap Penilaian Siswa</h5>
                         
                         @php
-                            $hasPembimbingPenilaian = $penilaians->contains('pemberi_nilai', 'Dosen Pembimbing');
+                            $hasPembimbingPenilaian = $penilaians->contains('pemberi_nilai', 'Dosen Pembimbing') || !empty($user->predikat_nilai);
+                            $canDownloadCert = ($user->status == 'selesai' && $hasPembimbingPenilaian)
+                                || !empty($user->predikat_nilai)
+                                || ($user->tgl_selesai_magang && \Carbon\Carbon::parse($user->tgl_selesai_magang)->isPast() && $hasPembimbingPenilaian);
                         @endphp
 
-                        @if($user->status == 'selesai' && $hasPembimbingPenilaian)
+                        @if($canDownloadCert)
                             <div class="ui-alert ui-alert-success mb-4 alert-premium">
                                 <div class="d-flex align-center gap-1-5">
                                     <div class="icon-box-primary">
                                         <i class="fas fa-award"></i>
                                     </div>
                                     <div class="flex-grow-1">
-                                        <h5 class="m-0 fw-800">Selamat, Magang Telah Selesai!</h5>
-                                        <p class="m-0 opacity-75">Kamu telah menyelesaikan seluruh rangkaian kegiatan magang. Silakan unduh sertifikat kamu di bawah ini.</p>
+                                        <h5 class="m-0 fw-800">Selamat, Sertifikat Magang Tersedia!</h5>
+                                        <p class="m-0 opacity-75">
+                                            @if(!empty($user->predikat_nilai))
+                                                Predikat Nilai Kamu: <strong>{{ $user->predikat_nilai }}</strong>. 
+                                            @endif
+                                            Kamu dapat melihat dan mengunduh sertifikat magang resmi kamu di bawah ini.
+                                        </p>
                                     </div>
                                     <a href="javascript:void(0)" data-url="{{ route('siswa.sertifikat.cetak') }}" class="btn-unduh-sm btn-preview-pdf text-white bg-primary p-3">
                                         <i class="fas fa-award"></i>
                                         <span>Cetak Sertifikat</span>
                                     </a>
-
+                                </div>
+                            </div>
+                        @else
+                            <div class="alert alert-light border rounded-4 mb-4 d-flex align-items-center gap-3" style="background: #f8fafc;">
+                                <i class="fas fa-info-circle text-primary fs-4"></i>
+                                <div>
+                                    <div class="fw-bold text-dark">Informasi Sertifikat Magang</div>
+                                    <small class="text-muted">Sertifikat magang akan muncul di sini secara otomatis setelah pembimbing memberikan nilai / predikat kelulusan atau masa magang Anda telah selesai.</small>
                                 </div>
                             </div>
                         @endif

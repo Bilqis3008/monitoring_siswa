@@ -8,141 +8,197 @@
             size: A4 landscape;
             margin: 0;
         }
-        body {
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
             margin: 0;
             padding: 0;
-            font-family: 'Times New Roman', Times, serif;
-            background-color: #fff;
-        }
-        .cert-container {
             width: 297mm;
-            height: 209mm;
-            position: relative;
-            background-color: <?php echo e($konfigurasi->background_color ?? '#fdfaf2'); ?>;
+            height: 210mm;
             overflow: hidden;
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #ffffff;
         }
-
-        /* Decorative Shapes */
-        .shape { position: absolute; z-index: 1; }
-        .shape-tl { top: -110px; left: -110px; width: 300px; height: 300px; background-color: <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>; transform: rotate(45deg); }
-        .shape-tl-accent { top: 30px; left: -130px; width: 240px; height: 50px; background-color: <?php echo e($konfigurasi->color_secondary ?? '#fbc02d'); ?>; transform: rotate(45deg); z-index: 2; }
-        .shape-br { bottom: -110px; right: -110px; width: 300px; height: 300px; background-color: <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>; transform: rotate(45deg); }
-        .shape-br-accent { bottom: 30px; right: -130px; width: 240px; height: 50px; background-color: <?php echo e($konfigurasi->color_secondary ?? '#fbc02d'); ?>; transform: rotate(45deg); z-index: 2; }
-
-        .frame {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            right: 20px;
-            bottom: 20px;
-            border: 3px solid <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>;
-            z-index: 5;
-        }
-
-        .content {
+        .cert-page {
             position: relative;
+            width: 297mm;
+            height: 210mm;
+            overflow: hidden;
+            page-break-inside: avoid;
+            page-break-after: avoid;
+        }
+        .bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 297mm;
+            height: 210mm;
+            z-index: 1;
+        }
+        .content-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 297mm;
+            height: 210mm;
             z-index: 10;
-            padding: 40px 100px;
+            padding-top: 205px;
             text-align: center;
         }
 
-        .header-table { width: 100%; margin-bottom: 5px; }
-        .logo-box { width: 100px; }
-        
-        .header-text h1 { margin: 0; font-size: 20px; font-weight: bold; color: #000; text-transform: uppercase; }
-        .header-text h2 { margin: 2px 0; font-size: 24px; font-weight: 900; color: #000; }
-        .header-text p { margin: 0; font-size: 14px; color: #333; }
-
-        .divider { width: 85%; height: 2px; background-color: <?php echo e($konfigurasi->color_secondary ?? '#fbc02d'); ?>; margin: 10px auto; }
-
-        .main-title { font-size: 54px; font-weight: 900; margin: 15px 0 5px 0; color: #000; letter-spacing: 5px; }
-
-        .cert-number { background-color: <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>; color: #fff; padding: 4px 20px; font-size: 14px; display: inline-block; margin-bottom: 20px; font-weight: bold; }
-
-        .given-text { font-size: 19px; font-style: italic; margin-bottom: 8px; }
-
-        .student-name { font-size: 40px; font-weight: bold; color: #000; margin: 10px 0; display: inline-block; border-bottom: 2px dotted #000; padding-bottom: 5px; min-width: 500px; text-transform: uppercase; }
-
-        .description { font-size: 17px; line-height: 1.6; margin: 15px auto; max-width: 850px; color: #111; }
-
-        .footer { margin-top: 30px; text-align: center; }
-        .signature-block { display: inline-block; text-align: center; }
-        .date-location { font-size: 16px; margin-bottom: 10px; }
-        .signer-name { font-size: 19px; font-weight: bold; text-decoration: underline; }
-        .signer-nip { font-size: 15px; margin-top: 2px; }
-
-        .tutwuri{
-            padding-right: 80px;
+        .main-title {
+            font-size: 60px;
+            font-weight: bold;
+            color: #8c5e1b;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin: 0;
+            display: inline-block;
+            border-bottom: 3px double #8c5e1b;
+            padding-bottom: 3px;
+            line-height: 1.1;
         }
-        .unsri{
-            padding-left: 80px;
+
+        .given-text {
+            font-size: 31px;
+            font-style: italic;
+            color: #222222;
+            margin-top: 10px;
+            margin-bottom: 10px;
         }
-        .watermark { position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%); width: 400px; opacity: 0.1; z-index: 0; }
+
+        .name-wrapper {
+            margin-bottom: 18px;
+        }
+
+        .student-name {
+            font-size: 48px;
+            font-weight: bold;
+            font-style: italic;
+            color: #8c5e1b;
+            text-transform: uppercase;
+            display: inline-block;
+            border-bottom: 2px solid #8c5e1b;
+            padding-bottom: 4px;
+            min-width: 460px;
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+
+        .predikat-wrapper {
+            font-size: 23px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+
+        .predikat-val {
+            color: #8c5e1b;
+            font-style: italic;
+        }
+
+        .description-text {
+            font-size: 20px;
+            font-style: italic;
+            line-height: 1.65;
+            color: #1a1a1a;
+            max-width: 820px;
+            margin: 0 auto;
+        }
+
+        .signature-wrapper {
+            margin-top: 10mm;
+            padding-right: 55mm;
+            text-align: right;
+        }
+        .signature-inner {
+            display: inline-block;
+            text-align: left;
+            min-width: 220px;
+        }
+        .sig-date {
+            font-size: 20px;
+            font-style: italic;
+            color: #111111;
+            margin-bottom: 2px;
+        }
+        .sig-role {
+            font-size: 20px;
+            font-style: italic;
+            color: #111111;
+            margin-bottom: 75px;
+        }
+        .sig-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #111111;
+            border-top: 1.5px solid #333333;
+            padding-top: 15px;
+            min-width: 200px;
+        }
     </style>
 </head>
 <body>
-    <div class="cert-container">
-        <div class="shape shape-tl"></div>
-        <div class="shape shape-tl-accent"></div>
-        <div class="shape shape-br"></div>
-        <div class="shape shape-br-accent"></div>
-        <div class="frame"></div>
-        <?php $bpsLogo = public_path('images/loogo.png'); ?>
-        <?php if(file_exists($bpsLogo)): ?>
-            <img src="<?php echo e($bpsLogo); ?>" class="watermark">
-        <?php endif; ?>
-        <div class="content">
-            <table class="header-table">
-                <tr>
-                    <td class="logo-box unsri"><?php if(file_exists($bpsLogo)): ?> <img src="<?php echo e($bpsLogo); ?>" width="100"> <?php endif; ?></td>
-                    <td class="header-text" align="center">
-                        <h1>BADAN PUSAT STATISTIK</h1>
-                        <h2>KABUPATEN MUARA ENIM</h2>
-                        <p>muaraenimkab.bps.go.id</p>
-                    </td>
-                    <td class="logo-box tutwuri" align="right">
-                        <?php $tutWuriLogo = public_path('images/logo-tutwuri.png'); ?>
-                        <?php if(file_exists($tutWuriLogo)): ?> <img src="<?php echo e($tutWuriLogo); ?>" width="100"> <?php endif; ?>
-                    </td>
-                </tr>
-            </table>
-            <div class="divider"></div>
-            <h1 class="main-title"><?php echo e($konfigurasi->header_1 ?? 'SERTIFIKAT'); ?></h1>
-            <div class="given-text"><?php echo e($konfigurasi->header_2 ?? 'DIBERIKAN KEPADA :'); ?></div>
-            <div class="student-name"><?php echo e($user->nama); ?></div>
-            <?php if(!empty($konfigurasi->predikat_nilai)): ?>
-                <div style="margin: 8px auto 4px auto;">
-                    <span style="display: inline-block; padding: 4px 18px; border: 1.5px solid <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>; border-radius: 15px; background-color: #ffffff; color: <?php echo e($konfigurasi->color_primary ?? '#1a5fb4'); ?>; font-weight: bold; font-size: 15px; letter-spacing: 0.5px;">
-                        Predikat: <?php echo e($konfigurasi->predikat_nilai); ?>
+    <?php
+        $bgPath = public_path('images/template-sertifikat-bg.jpg');
 
-                    </span>
+        $tglMulaiFormatted = $user->tgl_mulai_magang 
+            ? \Carbon\Carbon::parse($user->tgl_mulai_magang)->translatedFormat('d F Y') 
+            : '28 Juli 2025';
+        $tglSelesaiFormatted = $user->tgl_selesai_magang 
+            ? \Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y') 
+            : '17 Oktober 2025';
+
+        $tglTtd = $user->tgl_selesai_magang 
+            ? \Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y') 
+            : \Carbon\Carbon::today()->translatedFormat('d F Y');
+
+        $finalPredikat = $user->predikat_nilai ?: ($konfigurasi->predikat_nilai ?? 'A — Sangat Baik');
+
+        $kepalaName = !empty($konfigurasi->header_4) && !str_contains($konfigurasi->header_4, 'Erwin') 
+            ? $konfigurasi->header_4 
+            : 'Mukti Riadi, SST., M.Si';
+        $jabatanKepala = !empty($konfigurasi->header_3) && !str_contains($konfigurasi->header_3, 'Dekan') 
+            ? $konfigurasi->header_3 
+            : 'Kepala';
+    ?>
+
+    <div class="cert-page">
+        
+        <img src="<?php echo e($bgPath); ?>" class="bg-layer" alt="Background Sertifikat">
+        
+        
+        <div class="content-layer">
+            <div>
+                <h1 class="main-title">SERTIFIKAT</h1>
+            </div>
+
+            <div class="given-text">Diberikan kepada</div>
+
+            <div class="name-wrapper">
+                <div class="student-name"><?php echo e(strtoupper($user->nama)); ?></div>
+            </div>
+
+            
+            <?php if(!empty($finalPredikat)): ?>
+                <div class="predikat-wrapper">
+                    Dengan Predikat : <span class="predikat-val"><?php echo e($finalPredikat); ?></span>
                 </div>
             <?php endif; ?>
-            <div class="description">
-                <?php if(isset($konfigurasi->template_isi)): ?>
-                    <?php
-                        $tglMulai = \Carbon\Carbon::parse($user->tgl_mulai_magang)->translatedFormat('d F Y');
-                        $tglSelesai = \Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y');
-                        $desc = str_replace('{tgl_mulai}', $tglMulai, $konfigurasi->template_isi);
-                        $desc = str_replace('{tgl_selesai}', $tglSelesai, $desc);
-                        $desc = str_replace('{predikat}', $konfigurasi->predikat_nilai ?? 'A — Sangat Baik', $desc);
-                        $desc = str_replace('{nilai}', $konfigurasi->predikat_nilai ?? 'A — Sangat Baik', $desc);
-                        echo $desc;
-                    ?>
-                <?php else: ?>
-                    Atas partisipasinya sebagai Peserta Magang di Badan Pusat Statistik (BPS) Kabupaten Muara Enim selama periode&nbsp; 
-                    <strong><?php echo e(\Carbon\Carbon::parse($user->tgl_mulai_magang)->translatedFormat('d F Y')); ?></strong> sampai dengan 
-                    <strong><?php echo e(\Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y')); ?></strong>, 
-                    serta telah menyelesaikan kegiatan magang dengan baik dan menunjukkan kinerja yang disiplin dan bertanggung jawab.
-                <?php endif; ?>
+
+            
+            <div class="description-text">
+                <div>Yang telah melaksanakan Magang/Job Training di Badan Pusat Statistik Kabupaten Muara Enim</div>
+                <div>Pada tanggal <?php echo e($tglMulaiFormatted); ?> – <?php echo e($tglSelesaiFormatted); ?></div>
             </div>
-            <div class="footer">
-                <div class="signature-block">
-                    <div class="date-location">Muara Enim, <?php echo e(\Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y')); ?></div>
-                    <div style="font-size: 16px;"><?php echo e($konfigurasi->header_3 ?? 'Kepala BPS Kabupaten Muara Enim,'); ?></div>
-                    <br><br><br><br><br>
-                    <div class="signer-name"><?php echo e($konfigurasi->header_4 ?? 'Prof. Dr. Erwin, S.Si., M.Si.'); ?></div>
-                    <div class="signer-nip"><?php echo e($konfigurasi->header_5 ?? 'NIP. 197412122000031002'); ?></div>
+
+            
+            <div class="signature-wrapper">
+                <div class="signature-inner">
+                    <div class="sig-date">Muara Enim, <?php echo e($tglTtd); ?></div>
+                    <div class="sig-role"><?php echo e($jabatanKepala); ?></div>
+                    <div class="sig-name"><?php echo e($kepalaName); ?></div>
                 </div>
             </div>
         </div>

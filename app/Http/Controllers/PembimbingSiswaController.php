@@ -61,7 +61,7 @@ class PembimbingSiswaController extends PembimbingBaseController
         $periodeOptions = TahunAjaran::whereHas('siswas', fn($q) => $q->where('id_pembimbing', $pembimbing->id_pembimbing))
             ->orderBy('tgl_mulai', 'desc')->get();
 
-        $daftarModul = \App\Models\ModulPembelajaran::where('id_pembimbing', $pembimbing->id_pembimbing)->get();
+        $daftarModul = \App\Models\ModulPembelajaran::with(['subMateris', 'soals'])->where('id_pembimbing', $pembimbing->id_pembimbing)->get();
 
         return view('pembimbing.daftarSiswa', compact(
             'pembimbing', 'siswasActive', 'siswasHistory', 'search', 'periodeId', 'periodeOptions', 'daftarModul'
@@ -105,6 +105,58 @@ class PembimbingSiswaController extends PembimbingBaseController
         }
 
         return back()->with('success', "Modul pembelajaran berhasil ditugaskan untuk siswa {$siswa->nama}.");
+    }
+
+    /**
+     * Sinkronisasi checklist modul pembelajaran siswa (tambah modul baru dicentang, hapus yang di-uncheck).
+     */
+    public function syncModulSiswa(Request $request, $nisn)
+    {
+        /** @var \App\Models\Pembimbing $pembimbing */
+        $pembimbing = Auth::user();
+        $siswa = Siswa::where('id_pembimbing', $pembimbing->id_pembimbing)->where('nisn', $nisn)->firstOrFail();
+
+        $selectedModulIds = $request->input('id_modul', []); // Array of checked modul IDs
+        $tglMulai = $request->input('tgl_mulai');
+        $tglSelesai = $request->input('tgl_selesai');
+
+        // Modul-modul yang saat ini sudah ditugaskan ke siswa ini
+        $currentModulSiswas = \App\Models\ModulSiswa::where('nisn', $siswa->nisn)->get();
+        $currentModulIds = $currentModulSiswas->pluck('id_modul')->map(fn($id) => (int)$id)->toArray();
+
+        // 1. Modul yang di-uncheck: Hapus dari siswa
+        $toRemove = array_diff($currentModulIds, array_map('intval', $selectedModulIds));
+        if (!empty($toRemove)) {
+            \App\Models\ModulSiswa::where('nisn', $siswa->nisn)->whereIn('id_modul', $toRemove)->delete();
+        }
+
+        // 2. Modul yang baru dicentang: Tambahkan ke siswa
+        $toAdd = array_diff(array_map('intval', $selectedModulIds), $currentModulIds);
+        foreach ($toAdd as $mId) {
+            \App\Models\ModulSiswa::create([
+                'nisn' => $siswa->nisn,
+                'id_modul' => $mId,
+                'id_pembimbing' => $pembimbing->id_pembimbing,
+                'tgl_mulai' => $tglMulai,
+                'tgl_selesai' => $tglSelesai,
+            ]);
+        }
+
+        // 3. Modul yang tetap tercentang: Update tanggal jika ada input tanggal baru
+        $toKeep = array_intersect(array_map('intval', $selectedModulIds), $currentModulIds);
+        if ($tglMulai || $tglSelesai) {
+            foreach ($toKeep as $mId) {
+                $existing = $currentModulSiswas->firstWhere('id_modul', $mId);
+                if ($existing) {
+                    $existing->update([
+                        'tgl_mulai' => $tglMulai ?: $existing->tgl_mulai,
+                        'tgl_selesai' => $tglSelesai ?: $existing->tgl_selesai,
+                    ]);
+                }
+            }
+        }
+
+        return back()->with('success', "Penugasan modul pembelajaran untuk siswa {$siswa->nama} berhasil diperbarui.");
     }
 
     /**
@@ -425,5 +477,27 @@ class PembimbingSiswaController extends PembimbingBaseController
         }
 
         return redirect()->back()->with('info', 'Tidak ada logbook dengan status pending untuk divalidasi.');
+    }
+
+    /**
+     * Menyimpan / memperbarui nilai atau predikat sertifikat siswa oleh pembimbing
+     */
+    public function updateNilaiSertifikat(Request $request, $nisn)
+    {
+        /** @var \App\Models\Pembimbing $pembimbing */
+        $pembimbing = Auth::user();
+        $siswa = Siswa::where('id_pembimbing', $pembimbing->id_pembimbing)
+            ->where('nisn', $nisn)
+            ->firstOrFail();
+
+        $request->validate([
+            'predikat_nilai' => 'required|in:A — Sangat Baik,B — Baik,C — Cukup,D — Kurang',
+        ]);
+
+        $siswa->update([
+            'predikat_nilai' => $request->predikat_nilai,
+        ]);
+
+        return back()->with('success', "Nilai sertifikat untuk {$siswa->nama} berhasil disimpan ({$request->predikat_nilai}).");
     }
 }

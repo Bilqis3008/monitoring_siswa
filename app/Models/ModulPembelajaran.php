@@ -16,6 +16,7 @@ class ModulPembelajaran extends Model
         'id_pembimbing',
         'judul',
         'deskripsi',
+        'warna_folder',
         'file_pdf',
         'tipe_video',
         'video_url',
@@ -27,6 +28,12 @@ class ModulPembelajaran extends Model
         return $this->belongsTo(Pembimbing::class, 'id_pembimbing', 'id_pembimbing');
     }
 
+    public function subMateris()
+    {
+        return $this->hasMany(ModulSubMateri::class, 'id_modul', 'id_modul')->orderBy('urutan', 'asc');
+    }
+
+    // Direct / legacy relation to soals
     public function soals()
     {
         return $this->hasMany(ModulSoal::class, 'id_modul', 'id_modul');
@@ -35,5 +42,29 @@ class ModulPembelajaran extends Model
     public function modulSiswas()
     {
         return $this->hasMany(ModulSiswa::class, 'id_modul', 'id_modul');
+    }
+
+    // Helper to get total files count across all sub-materis
+    public function getTotalFilesAttribute()
+    {
+        return $this->subMateris->sum(function ($sm) {
+            return $sm->files->count();
+        });
+    }
+
+    // Helper to get total videos count across all sub-materis
+    public function getTotalVideosAttribute()
+    {
+        return $this->subMateris->sum(function ($sm) {
+            return $sm->videos->count();
+        });
+    }
+
+    // Helper to get total quiz questions across all sub-materis
+    public function getTotalSoalsAttribute()
+    {
+        return $this->subMateris->sum(function ($sm) {
+            return $sm->soals->count();
+        }) + $this->soals()->whereNull('id_sub_materi')->count();
     }
 }

@@ -39,10 +39,16 @@
             <div><i class="fas fa-check-circle text-success me-1"></i> Total Soal: <strong>{{ $modulSiswa->modul->soals->count() }} Butir</strong></div>
         </div>
 
-        <div class="d-flex justify-content-center gap-3">
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
             <a href="{{ route('siswa.modul.belajar', $modulSiswa->id_modul_siswa) }}" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold">
                 <i class="fas fa-book-reader me-1"></i> Baca Kembali Modul
             </a>
+            <form action="{{ route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa) }}" method="POST" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-warning text-dark rounded-pill px-4 py-2 fw-bold">
+                    <i class="fas fa-redo me-1"></i> Ulangi Kuis
+                </button>
+            </form>
             <a href="{{ route('siswa.modul.index') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
                 <i class="fas fa-th-large me-1"></i> Lihat Modul Lainnya
             </a>

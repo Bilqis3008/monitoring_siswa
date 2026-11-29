@@ -70,15 +70,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/siswa/modul', [\App\Http\Controllers\SiswaModulController::class, 'index'])->name('siswa.modul.index');
     Route::get('/siswa/modul/{id}', [\App\Http\Controllers\SiswaModulController::class, 'belajar'])->name('siswa.modul.belajar');
     Route::get('/siswa/modul/{id}/pdf', [\App\Http\Controllers\SiswaModulController::class, 'viewPdf'])->name('siswa.modul.viewPdf');
+    Route::get('/siswa/modul/file/{id}/view', [\App\Http\Controllers\SiswaModulController::class, 'viewPdfFile'])->name('siswa.modul.file.view');
+    Route::get('/siswa/modul/video/{id}/stream', [\App\Http\Controllers\SiswaModulController::class, 'streamVideo'])->name('siswa.modul.video.stream');
     Route::post('/siswa/modul/{id}/selesai-pdf', [\App\Http\Controllers\SiswaModulController::class, 'selesaikanPdf'])->name('siswa.modul.selesaiPdf');
     Route::post('/siswa/modul/{id}/selesai-video', [\App\Http\Controllers\SiswaModulController::class, 'selesaikanVideo'])->name('siswa.modul.selesaiVideo');
     Route::get('/siswa/modul/{id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'kuis'])->name('siswa.modul.kuis');
     Route::post('/siswa/modul/{id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'submitKuis'])->name('siswa.modul.submitKuis');
+    Route::post('/siswa/modul/{id}/ulang-kuis', [\App\Http\Controllers\SiswaModulController::class, 'ulangKuis'])->name('siswa.modul.ulangKuis');
+    Route::get('/siswa/modul/{id}/sub-materi/{sub_id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'kuisSubMateri'])->name('siswa.modul.subMateri.kuis');
+    Route::post('/siswa/modul/{id}/sub-materi/{sub_id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'submitKuisSubMateri'])->name('siswa.modul.subMateri.submitKuis');
     Route::get('/siswa/modul/{id}/hasil', [\App\Http\Controllers\SiswaModulController::class, 'hasilKuis'])->name('siswa.modul.hasil');
 
     Route::get('/pembimbing/pembimbing', [AuthController::class, 'pembimbing'])->name('pembimbing.pembimbing');
     Route::get('/pembimbing/siswa', [PembimbingSiswaController::class, 'daftarSiswa'])->name('pembimbing.siswa');
     Route::post('/pembimbing/siswa/{nisn}/assign-modul', [PembimbingSiswaController::class, 'assignModul'])->name('pembimbing.siswa.assignModul');
+    Route::post('/pembimbing/siswa/{nisn}/sync-modul', [PembimbingSiswaController::class, 'syncModulSiswa'])->name('pembimbing.siswa.syncModul');
+    Route::post('/pembimbing/siswa/{nisn}/nilai-sertifikat', [PembimbingSiswaController::class, 'updateNilaiSertifikat'])->name('pembimbing.siswa.nilaiSertifikat');
     Route::put('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'updateModulSiswa'])->name('pembimbing.modulSiswa.update');
     Route::delete('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'deleteModulSiswa'])->name('pembimbing.modulSiswa.delete');
     Route::get('/pembimbing/siswa/{nisn}/absensi', [PembimbingSiswaController::class, 'absensiSiswa'])->name('pembimbing.absensi');
@@ -99,6 +106,16 @@ Route::middleware('auth')->group(function () {
     Route::put('/pembimbing/modul/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'update'])->name('pembimbing.modul.update');
     Route::get('/pembimbing/modul/{id}/pdf', [\App\Http\Controllers\PembimbingModulController::class, 'viewPdf'])->name('pembimbing.modul.viewPdf');
     Route::delete('/pembimbing/modul/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'destroy'])->name('pembimbing.modul.destroy');
+    
+    // Sub Materi Pembimbing
+    Route::post('/pembimbing/modul/{id}/sub-materi', [\App\Http\Controllers\PembimbingModulController::class, 'storeSubMateri'])->name('pembimbing.modul.subMateri.store');
+    Route::put('/pembimbing/sub-materi/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'updateSubMateri'])->name('pembimbing.modul.subMateri.update');
+    Route::delete('/pembimbing/sub-materi/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'destroySubMateri'])->name('pembimbing.modul.subMateri.destroy');
+    Route::get('/pembimbing/modul/file/{id}/view', [\App\Http\Controllers\PembimbingModulController::class, 'viewPdfFile'])->name('pembimbing.modul.file.view');
+    Route::get('/pembimbing/modul/video/{id}/stream', [\App\Http\Controllers\PembimbingModulController::class, 'streamVideo'])->name('pembimbing.modul.video.stream');
+    Route::delete('/pembimbing/modul/file/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'destroyFile'])->name('pembimbing.modul.file.destroy');
+    Route::delete('/pembimbing/modul/video/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'destroyVideo'])->name('pembimbing.modul.video.destroy');
+    Route::delete('/pembimbing/modul/soal/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'destroySoal'])->name('pembimbing.modul.soal.destroy');
     
     Route::get('/pembimbing/evaluasi', [PembimbingEvaluasiController::class, 'evaluasiSiswa'])->name('pembimbing.evaluasi');
     Route::get('/pembimbing/evaluasi/input/{nisn}', [PembimbingEvaluasiController::class, 'inputEvaluasi'])->name('pembimbing.evaluasi.input');
