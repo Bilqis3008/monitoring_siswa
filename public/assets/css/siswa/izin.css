@@ -131,8 +131,12 @@
 /* Tab (nav-pills) di halaman kita: navbar.css memberi `.nav-link.active { color: #0d6efd !important }`
    untuk SEMUA nav-link, sehingga teks tab aktif biru di atas latar biru (tidak terlihat).
    Dibatasi ke .izin-wrapper supaya navbar tidak terpengaruh. */
+/* navbar.css juga memberi `.nav-link { padding: 8px 0 }` (dan 0 di layar kecil),
+   jadi jarak kiri-kanan tab dikembalikan di sini. */
 .izin-wrapper .nav-pills .nav-link {
     color: #334155;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
 }
 
 .izin-wrapper .nav-pills .nav-link.active {
