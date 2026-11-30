@@ -67,6 +67,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
     // Riwayat notifikasi WA (nomor tujuan diisi di akun peserta)
     Route::get('/admin/notifikasi-wa', [AdminNotifikasiWaController::class, 'index'])->name('admin.notifikasiWa');
+    Route::put('/admin/notifikasi-wa/format', [AdminNotifikasiWaController::class, 'simpanFormat'])->name('admin.notifikasiWa.simpanFormat');
+    Route::delete('/admin/notifikasi-wa/format/{kode}', [AdminNotifikasiWaController::class, 'kembalikanFormat'])->where('kode', '[a-z_]+')->name('admin.notifikasiWa.kembalikanFormat');
     Route::post('/admin/notifikasi-wa/{notifikasi}/kirim-ulang', [AdminNotifikasiWaController::class, 'kirimUlang'])->whereNumber('notifikasi')->name('admin.notifikasiWa.kirimUlang');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 

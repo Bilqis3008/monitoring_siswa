@@ -143,3 +143,15 @@
     color: #fff !important;
     background-color: var(--bs-primary, #0d6efd);
 }
+
+/* Pratinjau format pesan WA (halaman admin Notifikasi WA) */
+.wa-pratinjau {
+    background: #dcf8c6;
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    box-shadow: 0 1px 1px rgba(15, 23, 42, 0.08);
+}
