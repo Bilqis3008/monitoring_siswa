@@ -64,15 +64,17 @@
                                             <label class="edit-field-label">No. WA Orang Tua/Wali</label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-user-friends input-icon"></i>
-                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xx">
+                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah</label>
+                                            <label class="edit-field-label">No. WA Pembimbing Sekolah</label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-chalkboard-teacher input-icon"></i>
-                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xx">
+                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-12">
                                             <label class="edit-field-label">Email <span class="req">*</span></label>
@@ -301,15 +303,17 @@
                                             <label class="edit-field-label">No. WA Orang Tua/Wali</label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-user-friends input-icon"></i>
-                                                <input type="tel" name="no_hp_ortu" id="edit_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xxxxxxxxxx">
+                                                <input type="tel" name="no_hp_ortu" id="edit_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah</label>
+                                            <label class="edit-field-label">No. WA Pembimbing Sekolah</label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-chalkboard-teacher input-icon"></i>
-                                                <input type="tel" name="no_hp_pembimbing" id="edit_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xxxxxxxxxx">
+                                                <input type="tel" name="no_hp_pembimbing" id="edit_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-md-6">
                                             <label class="edit-field-label">Ganti Sandi (Opsional)</label>

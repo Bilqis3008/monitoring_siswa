@@ -149,15 +149,17 @@
                                             <label class="edit-field-label">No. WA Orang Tua/Wali <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-user-friends input-icon"></i>
-                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="08xx" value="{{ old('no_hp_ortu') }}">
+                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx" value="{{ old('no_hp_ortu') }}">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah <span class="req">*</span></label>
+                                            <label class="edit-field-label">No. WA Pembimbing Sekolah <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-chalkboard-teacher input-icon"></i>
-                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="08xx" value="{{ old('no_hp_pembimbing') }}">
+                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx" value="{{ old('no_hp_pembimbing') }}">
                                             </div>
+                                            <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                     </div>
                                 </div>

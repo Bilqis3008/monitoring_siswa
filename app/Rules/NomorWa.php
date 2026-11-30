@@ -15,7 +15,7 @@ class NomorWa implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || NomorHp::normalisasi($value) === null) {
-            $fail('Nomor :attribute tidak valid. Gunakan nomor seluler, mis. 0812xxxxxxxx.');
+            $fail('Nomor :attribute tidak valid. Awali dengan 62, contoh: 628210000001.');
         }
     }
 }
