@@ -1,5 +1,6 @@
 :root {
     --primary: #0d6efd;
+    --bps-biru: #0b5ed7; /* warna nama BPS di navbar */
     --primary-light: rgba(13, 110, 253, 0.08);
     --bg-page: #ebebeb;
     --card-bg: #ffffff;
@@ -79,19 +80,18 @@ body {
     flex-shrink: 0;
 }
 
-.brand-text .subtitle {
-    font-size: 10px;
-    line-height: 1.1;
-    color: #6c757d;
-    font-weight: 700;
-    text-transform: uppercase;
-}
-
+/* Nama BPS di samping logo (format khusus): Arial, miring, biru,
+   ukuran kedua baris diseragamkan. Warna cukup diubah di --bps-biru. */
+.brand-text .subtitle,
 .brand-text .main-title {
-    font-size: 15px; /* Slightly smaller for mobile safety */
-    font-weight: 800;
-    color: #333;
+    font-family: Arial, Helvetica, sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 14px;
     line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    color: var(--bps-biru);
 }
 
 /* Navigation Menu */
