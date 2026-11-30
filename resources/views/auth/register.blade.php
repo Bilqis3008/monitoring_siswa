@@ -137,6 +137,30 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                {{-- Nomor tujuan notifikasi WA kehadiran (absen masuk/pulang & izin) --}}
+                                <div class="edit-section-block shadow-sm border-0">
+                                    <div class="edit-section-title">
+                                        <i class="fab fa-whatsapp"></i> Kontak Notifikasi Kehadiran
+                                    </div>
+                                    <p class="small text-muted mb-3">Setiap kamu absen masuk, absen pulang, atau izinmu disetujui, pemberitahuan dikirim lewat WhatsApp ke dua nomor ini.</p>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Orang Tua/Wali <span class="req">*</span></label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-user-friends input-icon"></i>
+                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="08xx" value="{{ old('no_hp_ortu') }}">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah <span class="req">*</span></label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-chalkboard-teacher input-icon"></i>
+                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" required inputmode="tel" maxlength="25" placeholder="08xx" value="{{ old('no_hp_pembimbing') }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

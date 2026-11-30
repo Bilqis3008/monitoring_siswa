@@ -308,7 +308,17 @@ class AdminSiswaController extends Controller
             'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
             'tgl_mulai_magang' => ['nullable', 'date'],
             'tgl_selesai_magang' => ['nullable', 'date'],
+            // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
+            'no_hp_ortu' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+        ], [], [
+            'no_hp_ortu' => 'WA orang tua/wali',
+            'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
         ]);
+
+        foreach (['no_hp_ortu', 'no_hp_pembimbing'] as $kolom) {
+            $validated[$kolom] = \App\Support\NomorHp::normalisasi($validated[$kolom] ?? null);
+        }
 
         if (!empty($validated['password'])) {
             $validated['password'] = bcrypt($validated['password']);
@@ -352,7 +362,17 @@ class AdminSiswaController extends Controller
             'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
             'tgl_mulai_magang' => ['nullable', 'date'],
             'tgl_selesai_magang' => ['nullable', 'date'],
+            // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
+            'no_hp_ortu' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+        ], [], [
+            'no_hp_ortu' => 'WA orang tua/wali',
+            'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
         ]);
+
+        foreach (['no_hp_ortu', 'no_hp_pembimbing'] as $kolom) {
+            $validated[$kolom] = \App\Support\NomorHp::normalisasi($validated[$kolom] ?? null);
+        }
 
         if (!empty($validated['password'])) {
             $validated['password'] = bcrypt($validated['password']);

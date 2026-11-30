@@ -48,7 +48,17 @@ class AuthController extends Controller
             'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
             'tgl_mulai_magang' => ['nullable', 'date'],
             'tgl_selesai_magang' => ['nullable', 'date'],
+            // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
+            'no_hp_ortu' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
+        ], [], [
+            'no_hp_ortu' => 'WA orang tua/wali',
+            'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
         ]);
+
+        // Simpan dalam format seragam 628xx supaya siap dipakai Fonnte.
+        $validated['no_hp_ortu'] = \App\Support\NomorHp::normalisasi($validated['no_hp_ortu']);
+        $validated['no_hp_pembimbing'] = \App\Support\NomorHp::normalisasi($validated['no_hp_pembimbing']);
 
         $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
         $validated['perusahaan'] = 'BPS Kabupaten Muara Enim';

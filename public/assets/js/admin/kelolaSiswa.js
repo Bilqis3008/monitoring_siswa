@@ -133,6 +133,8 @@ document.addEventListener('DOMContentLoaded', function() {
             setVal('edit_tgl_mulai', this.dataset.mulai_raw || '');
             setVal('edit_tgl_selesai', this.dataset.selesai_raw || '');
             setVal('edit_hp', this.dataset.no_hp || '');
+            setVal('edit_hp_ortu', this.dataset.no_hp_ortu || '');
+            setVal('edit_hp_pembimbing', this.dataset.no_hp_pembimbing || '');
         });
     });
 

@@ -25,8 +25,8 @@
                 Periksa lampiran lalu setujui atau tolak. Izin yang disetujui otomatis tercatat di absensi siswa.
             </p>
         </div>
-        <a href="{{ route('admin.kontakWa') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="fab fa-whatsapp me-1"></i> Kontak & Notifikasi WA
+        <a href="{{ route('admin.notifikasiWa') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fab fa-whatsapp me-1"></i> Riwayat Notifikasi WA
         </a>
     </div>
 

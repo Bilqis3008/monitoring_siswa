@@ -60,6 +60,20 @@
                                                 <input type="text" name="no_hp" class="p-input with-icon" placeholder="08xx">
                                             </div>
                                         </div>
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Orang Tua/Wali</label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-user-friends input-icon"></i>
+                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xx">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah</label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-chalkboard-teacher input-icon"></i>
+                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xx">
+                                            </div>
+                                        </div>
                                         <div class="col-12">
                                             <label class="edit-field-label">Email <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
@@ -281,6 +295,20 @@
                                             <div class="p-input-wrapper">
                                                 <i class="fab fa-whatsapp input-icon"></i>
                                                 <input type="text" name="no_hp" id="edit_hp" class="p-input with-icon" placeholder="08xxxxxxxxxx">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Orang Tua/Wali</label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-user-friends input-icon"></i>
+                                                <input type="tel" name="no_hp_ortu" id="edit_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xxxxxxxxxx">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="edit-field-label">No. WA Guru Pembimbing Sekolah</label>
+                                            <div class="p-input-wrapper">
+                                                <i class="fas fa-chalkboard-teacher input-icon"></i>
+                                                <input type="tel" name="no_hp_pembimbing" id="edit_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="08xxxxxxxxxx">
                                             </div>
                                         </div>
                                         <div class="col-md-6">

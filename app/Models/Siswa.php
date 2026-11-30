@@ -21,6 +21,8 @@ class Siswa extends Authenticatable implements HasRole
         'nama',
         'email',
         'no_hp',
+        'no_hp_ortu',        // nomor WA orang tua/wali (notifikasi kehadiran)
+        'no_hp_pembimbing',  // nomor WA guru pembimbing sekolah (notifikasi kehadiran)
         'password',
         'kelas',
         'jurusan',
