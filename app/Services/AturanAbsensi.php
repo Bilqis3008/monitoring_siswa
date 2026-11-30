@@ -81,6 +81,17 @@ class AturanAbsensi
     }
 
     /**
+     * Berapa menit terlambat dari batas tepat waktu (0 kalau tidak terlambat).
+     * Dihitung per menit, sejalan dengan statusMasuk(): 07:46:10 = terlambat 1 menit.
+     */
+    public function menitTerlambat(string $jam): int
+    {
+        $keMenit = fn (string $hhmm) => ((int) substr($hhmm, 0, 2)) * 60 + (int) substr($hhmm, 3, 2);
+
+        return max(0, $keMenit($jam) - $keMenit($this->config['masuk']['tepat_waktu']));
+    }
+
+    /**
      * Daftar tanggal hari kerja (Y-m-d) dari $mulai sampai $selesai (inklusif).
      *
      * @return string[]

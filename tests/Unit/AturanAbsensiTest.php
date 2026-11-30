@@ -102,6 +102,15 @@ class AturanAbsensiTest extends TestCase
         $this->assertSame('terlambat', $this->aturan->statusMasuk('08:00:00'));
     }
 
+    public function test_menit_terlambat_dihitung_dari_batas_tepat_waktu(): void
+    {
+        $this->assertSame(0, $this->aturan->menitTerlambat('07:30:00'));
+        $this->assertSame(0, $this->aturan->menitTerlambat('07:45:59'));
+        $this->assertSame(1, $this->aturan->menitTerlambat('07:46:10'));
+        $this->assertSame(30, $this->aturan->menitTerlambat('08:15:07'));
+        $this->assertSame(135, $this->aturan->menitTerlambat('10:00'));
+    }
+
     public function test_teks_jadwal(): void
     {
         $this->assertSame('06:30 - 12:00', $this->aturan->jadwalMasuk());
