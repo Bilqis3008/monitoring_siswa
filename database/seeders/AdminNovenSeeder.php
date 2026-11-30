@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Akun admin pribadi untuk menguji fitur absensi di laptop, plus data uji siswa/guru/lokasi.
+ * Akun admin pribadi untuk menguji fitur absensi di laptop, plus 2 akun peserta uji (UjiAbsensiSeeder).
  * JANGAN dijalankan di server produksi.
  *
  *   php artisan db:seed --class=AdminNovenSeeder
@@ -46,7 +46,7 @@ class AdminNovenSeeder extends Seeder
 
         $this->command?->info('Akun admin '.self::EMAIL.' siap.');
 
-        // Siswa, guru, dan lokasi uji supaya halaman absensi langsung ada datanya.
+        // Dua peserta uji (dan lokasi dummy kalau belum ada lokasi) supaya halaman absensi langsung ada datanya.
         $this->call(UjiAbsensiSeeder::class);
     }
 }
