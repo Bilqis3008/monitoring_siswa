@@ -88,6 +88,14 @@
                                         <td class="text-center align-middle">
                                             @php
                                                 $assignedIds = $siswa->modulSiswas ? $siswa->modulSiswas->pluck('id_modul')->toJson() : '[]';
+                                                $modulSchedules = $siswa->modulSiswas
+                                                    ? $siswa->modulSiswas->mapWithKeys(fn($ms) => [
+                                                        $ms->id_modul => [
+                                                            'tgl_mulai' => $ms->tgl_mulai ? \Carbon\Carbon::parse($ms->tgl_mulai)->format('Y-m-d') : '',
+                                                            'tgl_selesai' => $ms->tgl_selesai ? \Carbon\Carbon::parse($ms->tgl_selesai)->format('Y-m-d') : '',
+                                                        ],
+                                                    ])->toJson()
+                                                    : '{}';
                                                 $firstMulai = $siswa->modulSiswas && $siswa->modulSiswas->first() ? ($siswa->modulSiswas->first()->tgl_mulai ? \Carbon\Carbon::parse($siswa->modulSiswas->first()->tgl_mulai)->format('Y-m-d') : '') : '';
                                                 $firstSelesai = $siswa->modulSiswas && $siswa->modulSiswas->first() ? ($siswa->modulSiswas->first()->tgl_selesai ? \Carbon\Carbon::parse($siswa->modulSiswas->first()->tgl_selesai)->format('Y-m-d') : '') : '';
                                                 $modulCount = $siswa->modulSiswas ? $siswa->modulSiswas->count() : 0;
@@ -99,9 +107,10 @@
                                                     data-nisn="{{ $siswa->nisn }}"
                                                     data-nama="{{ $siswa->nama }}"
                                                     data-assigned="{{ $assignedIds }}"
+                                                    data-schedules="{{ $modulSchedules }}"
                                                     data-first-mulai="{{ $firstMulai }}"
                                                     data-first-selesai="{{ $firstSelesai }}"
-                                                    title="Klik untuk kelola modul siswa">
+                                                    title="Klik untuk kelola dan jadwalkan modul siswa">
                                                     <i class="fas fa-folder me-1"></i> {{ $modulCount }} Modul
                                                 </span>
                                             @else
@@ -110,9 +119,10 @@
                                                     data-nisn="{{ $siswa->nisn }}"
                                                     data-nama="{{ $siswa->nama }}"
                                                     data-assigned="{{ $assignedIds }}"
+                                                    data-schedules="{{ $modulSchedules }}"
                                                     data-first-mulai="{{ $firstMulai }}"
                                                     data-first-selesai="{{ $firstSelesai }}"
-                                                    title="Klik untuk memberikan modul ke siswa">
+                                                    title="Klik untuk memberikan dan menjadwalkan modul ke siswa">
                                                     <i class="fas fa-folder-open me-1"></i> 0 Modul
                                                 </span>
                                             @endif
@@ -657,7 +667,10 @@
                                     <input type="checkbox" name="id_modul[]" value="{{ $mod->id_modul }}" class="form-check-input modul-checkbox" style="width: 20px; height: 20px;">
                                     <div class="flex-grow-1">
                                         <div class="fw-bold text-dark">{{ $mod->judul }}</div>
-                                        <small class="text-muted"><i class="fas fa-stopwatch me-1"></i> {{ $mod->durasi_kuis }} Menit | {{ $mod->soals->count() }} Soal</small>
+                                        <small class="text-muted">
+                                            <i class="fas fa-stopwatch me-1"></i> {{ $mod->durasi_kuis }} Menit | {{ $mod->soals->count() }} Soal
+                                            @if($mod->jp_formatted) | <strong>{{ $mod->jp_formatted }} JP</strong>@endif
+                                        </small>
                                     </div>
                                 </label>
                             @empty
@@ -720,14 +733,19 @@
                             <span class="badge bg-primary rounded-pill px-3 py-2 small fw-bold" id="checklist_count_badge">0 Modul Terpilih</span>
                         </div>
 
-                        {{-- Tanggal Mulai dan Selesai Akses Modul --}}
+                        {{-- Tanggal Mulai dan Selesai Akses Modul (Terapkan Massal / Default) --}}
                         <div class="p-3 bg-light rounded-4 border mb-3">
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <i class="fas fa-calendar-alt text-primary fs-5"></i>
-                                <div>
-                                    <h6 class="fw-bold small text-dark mb-0">Jadwal Periode Akses Modul</h6>
-                                    <small class="text-muted">Tentukan tanggal mulai dan batas selesai siswa dapat mengakses materi & kuis.</small>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-calendar-alt text-primary fs-5"></i>
+                                    <div>
+                                        <h6 class="fw-bold small text-dark mb-0">Atur Jadwal Akses Modul ke Siswa</h6>
+                                        <small class="text-muted">Atur jadwal per modul di bawah, atau isi di sini lalu klik Terapkan ke Semua Modul Terpilih.</small>
+                                    </div>
                                 </div>
+                                <button type="button" id="btnTerapkanJadwalSemua" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-bold">
+                                    <i class="fas fa-magic me-1"></i> Terapkan ke Semua
+                                </button>
                             </div>
                             <div class="row g-3 mt-1">
                                 <div class="col-md-6">
@@ -742,37 +760,60 @@
                                         <i class="fas fa-calendar-check text-danger me-1"></i> Tanggal Selesai Akses
                                     </label>
                                     <input type="date" name="tgl_selesai" id="checklist_tgl_selesai" class="form-control rounded-3 py-2">
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Batas akhir siswa mengakses modul & kuis.</small>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Batas akhir siswa mengakses modul &amp; post test.</small>
                                 </div>
                             </div>
                         </div>
 
                         <div class="mb-2 d-flex justify-content-between align-items-center">
                             <label class="form-label small fw-bold text-dark mb-0">
-                                <i class="fas fa-layer-group text-primary me-1"></i> Pilih Modul Pembelajaran yang Diberikan:
+                                <i class="fas fa-layer-group text-primary me-1"></i> Pilih Modul &amp; Atur Kapan Bisa Diakses:
                             </label>
-                            <small class="text-muted">Centang modul yang ingin diberikan</small>
+                            <small class="text-muted">Centang modul untuk mengaktifkan jadwal aksesnya</small>
                         </div>
 
-                        <div class="d-flex flex-column gap-2 mb-2" id="checklistModulList" style="max-height: 280px; overflow-y: auto;">
+                        <div class="d-flex flex-column gap-2 mb-2" id="checklistModulList" style="max-height: 330px; overflow-y: auto;">
                             @forelse($daftarModul as $mod)
-                                <label class="border p-3 rounded-4 d-flex align-items-center justify-content-between cursor-pointer checklist-item-label" 
-                                    data-modul-id="{{ $mod->id_modul }}" 
+                                <div class="border p-3 rounded-4 checklist-item-label"
+                                    data-modul-id="{{ $mod->id_modul }}"
                                     style="background: #f8fafc; transition: all 0.2s;">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <input type="checkbox" name="id_modul[]" value="{{ $mod->id_modul }}" class="form-check-input checklist-modul-cb" style="width: 22px; height: 22px; cursor: pointer;">
-                                        <div>
-                                            <div class="fw-bold text-dark modul-title d-flex align-items-center gap-2">
-                                                <i class="fas fa-folder text-primary"></i>
-                                                {{ $mod->judul }}
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <label class="d-flex align-items-center gap-3 mb-0 cursor-pointer flex-grow-1">
+                                            <input type="checkbox" name="id_modul[]" value="{{ $mod->id_modul }}" class="form-check-input checklist-modul-cb" style="width: 22px; height: 22px; cursor: pointer;">
+                                            <div>
+                                                <div class="fw-bold text-dark modul-title d-flex align-items-center gap-2">
+                                                    <i class="fas fa-folder text-primary"></i>
+                                                    {{ $mod->judul }}
+                                                </div>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-layer-group me-1"></i> {{ $mod->subMateris ? $mod->subMateris->count() : 0 }} Sub Materi
+                                                    @if($mod->jp_formatted) &bull; <strong class="text-primary">{{ $mod->jp_formatted }} JP</strong>@endif
+                                                </small>
                                             </div>
-                                            <small class="text-muted"><i class="fas fa-layer-group me-1"></i> {{ $mod->subMateris ? $mod->subMateris->count() : 0 }} Sub Materi</small>
+                                        </label>
+                                        <span class="badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary flex-shrink-0">
+                                            <i class="fas fa-minus-circle me-1"></i> Belum Diberikan
+                                        </span>
+                                    </div>
+
+                                    {{-- Pengaturan Jadwal Akses Khusus Modul Ini untuk Siswa Ini --}}
+                                    <div class="checklist-schedule-box mt-3 pt-2 border-top d-none">
+                                        <div class="row g-2 align-items-center">
+                                            <div class="col-sm-6">
+                                                <label class="form-label mb-1 fw-semibold text-dark" style="font-size: 0.74rem;">
+                                                    <i class="fas fa-calendar-plus text-success me-1"></i> Bisa Diakses Mulai
+                                                </label>
+                                                <input type="date" name="jadwal[{{ $mod->id_modul }}][tgl_mulai]" class="form-control form-control-sm rounded-3 checklist-mod-mulai" disabled>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <label class="form-label mb-1 fw-semibold text-dark" style="font-size: 0.74rem;">
+                                                    <i class="fas fa-calendar-times text-danger me-1"></i> Bisa Diakses Sampai
+                                                </label>
+                                                <input type="date" name="jadwal[{{ $mod->id_modul }}][tgl_selesai]" class="form-control form-control-sm rounded-3 checklist-mod-selesai" disabled>
+                                            </div>
                                         </div>
                                     </div>
-                                    <span class="badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary">
-                                        <i class="fas fa-minus-circle me-1"></i> Belum Diberikan
-                                    </span>
-                                </label>
+                                </div>
                             @empty
                                 <div class="alert alert-warning rounded-4 small mb-0">
                                     <i class="fas fa-exclamation-circle me-1"></i> Anda belum memiliki modul pembelajaran. Tambahkan modul baru pada menu Modul.
@@ -1052,12 +1093,50 @@
                 cb.addEventListener('change', toggleDateFields);
             });
 
+            function setChecklistItemState(label, isChecked, mulaiVal, selesaiVal) {
+                const badge = label.querySelector('.checklist-status-badge');
+                const scheduleBox = label.querySelector('.checklist-schedule-box');
+                const mulaiInput = label.querySelector('.checklist-mod-mulai');
+                const selesaiInput = label.querySelector('.checklist-mod-selesai');
+
+                if (isChecked) {
+                    badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-success-subtle text-success flex-shrink-0';
+                    badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Sudah Diberikan';
+                    label.style.background = '#f0fdf4';
+                    label.style.borderColor = '#86efac';
+                    if (scheduleBox) scheduleBox.classList.remove('d-none');
+                    if (mulaiInput) {
+                        mulaiInput.disabled = false;
+                        if (mulaiVal !== undefined) mulaiInput.value = mulaiVal;
+                    }
+                    if (selesaiInput) {
+                        selesaiInput.disabled = false;
+                        if (selesaiVal !== undefined) selesaiInput.value = selesaiVal;
+                    }
+                } else {
+                    badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary flex-shrink-0';
+                    badge.innerHTML = '<i class="fas fa-minus-circle me-1"></i> Belum Diberikan';
+                    label.style.background = '#f8fafc';
+                    label.style.borderColor = '#e2e8f0';
+                    if (scheduleBox) scheduleBox.classList.add('d-none');
+                    if (mulaiInput) {
+                        mulaiInput.disabled = true;
+                        mulaiInput.value = '';
+                    }
+                    if (selesaiInput) {
+                        selesaiInput.disabled = true;
+                        selesaiInput.value = '';
+                    }
+                }
+            }
+
             // Listener untuk tombol Edit Checklist Modul Siswa
             document.querySelectorAll('.btn-edit-modul-checklist').forEach(btn => {
                 btn.addEventListener('click', function() {
                     const nisn         = this.dataset.nisn;
                     const nama         = this.dataset.nama;
                     const assigned     = JSON.parse(this.dataset.assigned || '[]');
+                    const schedules    = JSON.parse(this.dataset.schedules || '{}');
                     const firstMulai   = this.dataset.firstMulai || '';
                     const firstSelesai = this.dataset.firstSelesai || '';
 
@@ -1073,21 +1152,15 @@
                     document.querySelectorAll('.checklist-item-label').forEach(label => {
                         const modId = parseInt(label.dataset.modulId);
                         const cb = label.querySelector('.checklist-modul-cb');
-                        const badge = label.querySelector('.checklist-status-badge');
+                        const sched = schedules[modId] || schedules[String(modId)] || {};
 
                         if (assigned.includes(modId)) {
                             cb.checked = true;
                             givenCount++;
-                            badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-success-subtle text-success';
-                            badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Sudah Diberikan';
-                            label.style.background = '#f0fdf4';
-                            label.style.borderColor = '#86efac';
+                            setChecklistItemState(label, true, sched.tgl_mulai || '', sched.tgl_selesai || '');
                         } else {
                             cb.checked = false;
-                            badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary';
-                            badge.innerHTML = '<i class="fas fa-minus-circle me-1"></i> Belum Diberikan';
-                            label.style.background = '#f8fafc';
-                            label.style.borderColor = '#e2e8f0';
+                            setChecklistItemState(label, false, '', '');
                         }
                     });
 
@@ -1106,24 +1179,44 @@
             document.querySelectorAll('.checklist-modul-cb').forEach(cb => {
                 cb.addEventListener('change', function() {
                     const label = this.closest('.checklist-item-label');
-                    const badge = label.querySelector('.checklist-status-badge');
+                    const defaultMulai = document.getElementById('checklist_tgl_mulai')?.value || '';
+                    const defaultSelesai = document.getElementById('checklist_tgl_selesai')?.value || '';
+                    const curMulai = label.querySelector('.checklist-mod-mulai')?.value || '';
+                    const curSelesai = label.querySelector('.checklist-mod-selesai')?.value || '';
 
                     if (this.checked) {
-                        badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-success-subtle text-success';
-                        badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Sudah Diberikan';
-                        label.style.background = '#f0fdf4';
-                        label.style.borderColor = '#86efac';
+                        setChecklistItemState(
+                            label,
+                            true,
+                            curMulai || defaultMulai,
+                            curSelesai || defaultSelesai
+                        );
                     } else {
-                        badge.className = 'badge rounded-pill px-3 py-2 small checklist-status-badge bg-secondary-subtle text-secondary';
-                        badge.innerHTML = '<i class="fas fa-minus-circle me-1"></i> Belum Diberikan';
-                        label.style.background = '#f8fafc';
-                        label.style.borderColor = '#e2e8f0';
+                        setChecklistItemState(label, false, '', '');
                     }
 
                     const checkedCount = document.querySelectorAll('.checklist-modul-cb:checked').length;
                     updateChecklistBadge(checkedCount);
                 });
             });
+
+            // Tombol Terapkan ke Semua Modul Terpilih
+            const btnTerapkanSemua = document.getElementById('btnTerapkanJadwalSemua');
+            if (btnTerapkanSemua) {
+                btnTerapkanSemua.addEventListener('click', function() {
+                    const globalMulai = document.getElementById('checklist_tgl_mulai')?.value || '';
+                    const globalSelesai = document.getElementById('checklist_tgl_selesai')?.value || '';
+                    document.querySelectorAll('.checklist-item-label').forEach(label => {
+                        const cb = label.querySelector('.checklist-modul-cb');
+                        if (cb && cb.checked) {
+                            const mulaiInput = label.querySelector('.checklist-mod-mulai');
+                            const selesaiInput = label.querySelector('.checklist-mod-selesai');
+                            if (mulaiInput) mulaiInput.value = globalMulai;
+                            if (selesaiInput) selesaiInput.value = globalSelesai;
+                        }
+                    });
+                });
+            }
 
             // Listener untuk tombol Nilai Sertifikat Siswa
             document.querySelectorAll('.btn-modal-nilai').forEach(btn => {

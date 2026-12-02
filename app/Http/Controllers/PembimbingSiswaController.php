@@ -88,7 +88,6 @@ class PembimbingSiswaController extends PembimbingBaseController
         foreach ($modulIds as $mId) {
             $existing = \App\Models\ModulSiswa::where('nisn', $siswa->nisn)->where('id_modul', $mId)->first();
             if ($existing) {
-                // Update tanggal jika ada perubahan
                 $existing->update([
                     'tgl_mulai'   => $tglMulai  ?: $existing->tgl_mulai,
                     'tgl_selesai' => $tglSelesai ?: $existing->tgl_selesai,
@@ -98,8 +97,8 @@ class PembimbingSiswaController extends PembimbingBaseController
                     'nisn'          => $siswa->nisn,
                     'id_modul'      => $mId,
                     'id_pembimbing' => $pembimbing->id_pembimbing,
-                    'tgl_mulai'     => $tglMulai,
-                    'tgl_selesai'   => $tglSelesai,
+                    'tgl_mulai'     => $tglMulai ?: null,
+                    'tgl_selesai'   => $tglSelesai ?: null,
                 ]);
             }
         }
@@ -116,43 +115,68 @@ class PembimbingSiswaController extends PembimbingBaseController
         $pembimbing = Auth::user();
         $siswa = Siswa::where('id_pembimbing', $pembimbing->id_pembimbing)->where('nisn', $nisn)->firstOrFail();
 
-        $selectedModulIds = $request->input('id_modul', []); // Array of checked modul IDs
-        $tglMulai = $request->input('tgl_mulai');
-        $tglSelesai = $request->input('tgl_selesai');
+        $request->validate([
+            'tgl_mulai' => 'nullable|date',
+            'tgl_selesai' => 'nullable|date',
+            'jadwal' => 'nullable|array',
+            'jadwal.*.tgl_mulai' => 'nullable|date',
+            'jadwal.*.tgl_selesai' => 'nullable|date',
+        ]);
+
+        $selectedModulIds = array_map('intval', $request->input('id_modul', []));
+        $tglMulai = $request->input('tgl_mulai') ?: null;
+        $tglSelesai = $request->input('tgl_selesai') ?: null;
+        $jadwal = $request->input('jadwal', []);
+
+        foreach ($selectedModulIds as $mId) {
+            $modMulai = !empty($jadwal[$mId]['tgl_mulai']) ? $jadwal[$mId]['tgl_mulai'] : $tglMulai;
+            $modSelesai = !empty($jadwal[$mId]['tgl_selesai']) ? $jadwal[$mId]['tgl_selesai'] : $tglSelesai;
+            if ($modMulai && $modSelesai && $modSelesai < $modMulai) {
+                return back()->with('warning', 'Tanggal selesai akses modul tidak boleh lebih awal dari tanggal mulai akses.');
+            }
+        }
 
         // Modul-modul yang saat ini sudah ditugaskan ke siswa ini
         $currentModulSiswas = \App\Models\ModulSiswa::where('nisn', $siswa->nisn)->get();
         $currentModulIds = $currentModulSiswas->pluck('id_modul')->map(fn($id) => (int)$id)->toArray();
 
         // 1. Modul yang di-uncheck: Hapus dari siswa
-        $toRemove = array_diff($currentModulIds, array_map('intval', $selectedModulIds));
+        $toRemove = array_diff($currentModulIds, $selectedModulIds);
         if (!empty($toRemove)) {
             \App\Models\ModulSiswa::where('nisn', $siswa->nisn)->whereIn('id_modul', $toRemove)->delete();
         }
 
-        // 2. Modul yang baru dicentang: Tambahkan ke siswa
-        $toAdd = array_diff(array_map('intval', $selectedModulIds), $currentModulIds);
+        // 2. Modul yang baru dicentang: Tambahkan ke siswa beserta jadwal aksesnya
+        $toAdd = array_diff($selectedModulIds, $currentModulIds);
         foreach ($toAdd as $mId) {
+            $modMulai = !empty($jadwal[$mId]['tgl_mulai']) ? $jadwal[$mId]['tgl_mulai'] : $tglMulai;
+            $modSelesai = !empty($jadwal[$mId]['tgl_selesai']) ? $jadwal[$mId]['tgl_selesai'] : $tglSelesai;
             \App\Models\ModulSiswa::create([
                 'nisn' => $siswa->nisn,
                 'id_modul' => $mId,
                 'id_pembimbing' => $pembimbing->id_pembimbing,
-                'tgl_mulai' => $tglMulai,
-                'tgl_selesai' => $tglSelesai,
+                'tgl_mulai' => $modMulai,
+                'tgl_selesai' => $modSelesai,
             ]);
         }
 
-        // 3. Modul yang tetap tercentang: Update tanggal jika ada input tanggal baru
-        $toKeep = array_intersect(array_map('intval', $selectedModulIds), $currentModulIds);
-        if ($tglMulai || $tglSelesai) {
-            foreach ($toKeep as $mId) {
-                $existing = $currentModulSiswas->firstWhere('id_modul', $mId);
-                if ($existing) {
-                    $existing->update([
-                        'tgl_mulai' => $tglMulai ?: $existing->tgl_mulai,
-                        'tgl_selesai' => $tglSelesai ?: $existing->tgl_selesai,
-                    ]);
-                }
+        // 3. Modul yang tetap tercentang: Simpan jadwal akses per modul (atau global jika diisi)
+        $toKeep = array_intersect($selectedModulIds, $currentModulIds);
+        foreach ($toKeep as $mId) {
+            $existing = $currentModulSiswas->firstWhere('id_modul', $mId);
+            if (!$existing) {
+                continue;
+            }
+            if (array_key_exists($mId, $jadwal)) {
+                $existing->update([
+                    'tgl_mulai' => !empty($jadwal[$mId]['tgl_mulai']) ? $jadwal[$mId]['tgl_mulai'] : null,
+                    'tgl_selesai' => !empty($jadwal[$mId]['tgl_selesai']) ? $jadwal[$mId]['tgl_selesai'] : null,
+                ]);
+            } elseif ($tglMulai || $tglSelesai) {
+                $existing->update([
+                    'tgl_mulai' => $tglMulai ?: $existing->tgl_mulai,
+                    'tgl_selesai' => $tglSelesai ?: $existing->tgl_selesai,
+                ]);
             }
         }
 
@@ -189,6 +213,15 @@ class PembimbingSiswaController extends PembimbingBaseController
         }
 
         $modulSiswa->update($updateData);
+
+        if ($request->input('reset_kuis') == '1') {
+            $modulSiswa->subMateriProgress()->update([
+                'kuis_selesai' => false,
+                'nilai_kuis' => null,
+                'kuis_dimulai_pada' => null,
+                'kuis_selesai_pada' => null,
+            ]);
+        }
 
         return back()->with('success', 'Jadwal dan ketentuan modul berhasil direvisi.');
     }

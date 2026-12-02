@@ -21,7 +21,18 @@ class ModulPembelajaran extends Model
         'tipe_video',
         'video_url',
         'durasi_kuis',
+        'jam_pelajaran',
+        'tgl_mulai',
+        'tgl_selesai',
     ];
+
+    public function getJpFormattedAttribute(): ?string
+    {
+        if ($this->jam_pelajaran === null || (float) $this->jam_pelajaran <= 0) {
+            return null;
+        }
+        return rtrim(rtrim(number_format((float) $this->jam_pelajaran, 1, '.', ''), '0'), '.');
+    }
 
     public function pembimbing()
     {

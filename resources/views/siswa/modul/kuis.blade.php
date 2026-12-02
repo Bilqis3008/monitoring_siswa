@@ -1,7 +1,20 @@
 @extends('layouts.nav.siswa')
 
-@section('title', 'Kuis Modul Pembelajaran - Siswa Magang')
+@section('title', 'Post Test Modul Pembelajaran - Siswa Magang')
 @section('body-class', 'dashboard-page')
+
+@php
+    $activeSub = $subMateri ?? null;
+    $belajarUrl = $activeSub
+        ? route('siswa.modul.belajar', ['id' => $modulSiswa->id_modul_siswa, 'sub' => $activeSub->id_sub_materi])
+        : route('siswa.modul.belajar', $modulSiswa->id_modul_siswa);
+    $submitKuisUrl = $activeSub
+        ? route('siswa.modul.subMateri.submitKuis', [$modulSiswa->id_modul_siswa, $activeSub->id_sub_materi])
+        : route('siswa.modul.submitKuis', $modulSiswa->id_modul_siswa);
+    $ulangKuisUrl = $activeSub
+        ? route('siswa.modul.subMateri.ulangKuis', [$modulSiswa->id_modul_siswa, $activeSub->id_sub_materi])
+        : route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa);
+@endphp
 
 @push('styles')
     <style>
@@ -77,13 +90,13 @@
                 <i class="fas fa-hourglass-end"></i>
             </div>
 
-            <h4 class="fw-bold text-dark mb-2">Waktu Pengerjaan Kuis Telah Habis</h4>
+            <h4 class="fw-bold text-dark mb-2">Waktu Pengerjaan Post Test Telah Habis</h4>
             <p class="text-muted mb-3" style="line-height: 1.6;">
-                Waktu pengerjaan kuis untuk modul <strong>{{ $modulSiswa->modul->judul }}</strong> telah habis sebelum jawaban berhasil dikirimkan.
+                Waktu pengerjaan Post Test untuk modul <strong>{{ $modulSiswa->modul->judul }}</strong> telah habis sebelum jawaban berhasil dikirimkan.
             </p>
 
             <div class="alert alert-secondary border-0 rounded-3 small text-muted mb-4">
-                <i class="fas fa-info-circle me-1"></i> Sesuai aturan, Anda dapat <strong>mengulang kembali kuis</strong> setelah jeda waktu tunggu selama <strong>1 menit (60 detik)</strong>.
+                <i class="fas fa-info-circle me-1"></i> Sesuai aturan, Anda dapat <strong>mengulang kembali Post Test</strong> setelah jeda waktu tunggu selama <strong>1 menit (60 detik)</strong>.
             </div>
 
             @if($sisaCooldown > 0)
@@ -98,7 +111,7 @@
                     <button type="button" id="btnCooldownWait" class="btn btn-secondary rounded-pill px-5 py-3 fw-bold shadow-sm" disabled>
                         <i class="fas fa-spinner fa-spin me-2"></i> Menunggu Jeda 1 Menit...
                     </button>
-                    <a href="{{ route('siswa.modul.belajar', $modulSiswa->id_modul_siswa) }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border ms-2">
+                    <a href="{{ $belajarUrl }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border ms-2">
                         Kembali ke Materi
                     </a>
                 </div>
@@ -111,13 +124,13 @@
                 </div>
 
                 <div class="d-flex justify-content-center align-items-center gap-3 mt-3 flex-wrap">
-                    <form action="{{ route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa) }}" method="POST">
+                    <form action="{{ $ulangKuisUrl }}" method="POST">
                         @csrf
                         <button type="submit" class="btn btn-success rounded-pill px-5 py-3 fw-bold fs-6 shadow">
-                            <i class="fas fa-redo me-2"></i> Mulai Ulang Kuis Sekarang
+                            <i class="fas fa-redo me-2"></i> Mulai Ulang Post Test Sekarang
                         </button>
                     </form>
-                    <a href="{{ route('siswa.modul.belajar', $modulSiswa->id_modul_siswa) }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border">
+                    <a href="{{ $belajarUrl }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border">
                         Kembali ke Materi
                     </a>
                 </div>
@@ -128,8 +141,16 @@
     @else
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
             <div>
-                <h5 class="fw-bold mb-1"><i class="fas fa-edit text-primary me-2"></i> Kuis: {{ $modulSiswa->modul->judul }}</h5>
-                <small class="text-muted">Jawablah pertanyaan pilihan ganda berikut sebelum waktu habis.</small>
+                <h5 class="fw-bold mb-1">
+                    <i class="fas fa-edit text-primary me-2"></i>
+                    Post Test: {{ $activeSub ? $activeSub->judul : $modulSiswa->modul->judul }}
+                </h5>
+                <small class="text-muted">
+                    @if($activeSub)
+                        Modul: <strong>{{ $modulSiswa->modul->judul }}</strong> &bull;
+                    @endif
+                    Jawablah pertanyaan pilihan ganda berikut sebelum waktu habis.
+                </small>
             </div>
 
             {{-- Floating Timer --}}
@@ -142,7 +163,7 @@
             </div>
         </div>
 
-        <form id="quizForm" action="{{ route('siswa.modul.submitKuis', $modulSiswa->id_modul_siswa) }}" method="POST">
+        <form id="quizForm" action="{{ $submitKuisUrl }}" method="POST">
             @csrf
 
             <div class="d-flex flex-column gap-4 mb-5">
@@ -174,7 +195,7 @@
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <span class="text-muted small">Periksa kembali semua jawaban Anda sebelum mengumpulkan.</span>
                     <button type="submit" id="submitBtn" class="btn btn-success rounded-pill px-5 py-3 fw-bold fs-6 shadow">
-                        <i class="fas fa-paper-plane me-2"></i> Kumpulkan Jawaban Kuis
+                        <i class="fas fa-paper-plane me-2"></i> Kumpulkan Jawaban Post Test
                     </button>
                 </div>
             </div>
@@ -192,7 +213,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4 text-center">
-                        <p class="fs-6 text-dark mb-0">Apakah Anda yakin ingin mengumpulkan seluruh jawaban kuis ini sekarang?</p>
+                        <p class="fs-6 text-dark mb-0">Apakah Anda yakin ingin mengumpulkan seluruh jawaban Post Test ini sekarang?</p>
                         <small class="text-muted d-block mt-2">Setelah dikumpulkan, jawaban akan langsung dinilai oleh sistem.</small>
                     </div>
                     <div class="modal-footer border-top p-3 px-4 d-flex justify-content-between">
@@ -215,7 +236,7 @@
                         </div>
                         <h5 class="fw-bold text-dark mb-2" id="timeUpLabel">Waktu Pengerjaan Telah Habis!</h5>
                         <p class="text-muted small mb-3">
-                            Waktu pengerjaan kuis telah habis sebelum Anda mengumpulkan jawaban. Sesuai aturan, Anda dapat <strong>mengulang kembali kuis ini</strong> setelah jeda waktu tunggu 1 menit (60 detik).
+                            Waktu pengerjaan Post Test telah habis sebelum Anda mengumpulkan jawaban. Sesuai aturan, Anda dapat <strong>mengulang kembali Post Test ini</strong> setelah jeda waktu tunggu 1 menit (60 detik).
                         </p>
                         
                         <div class="p-3 bg-light rounded-4 border mb-4">
@@ -257,13 +278,13 @@
                     `;
 
                     actionBox.innerHTML = `
-                        <form action="{{ route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa) }}" method="POST" class="d-inline">
+                        <form action="{{ $ulangKuisUrl }}" method="POST" class="d-inline">
                             @csrf
                             <button type="submit" class="btn btn-success rounded-pill px-5 py-3 fw-bold fs-6 shadow">
-                                <i class="fas fa-redo me-2"></i> Mulai Ulang Kuis Sekarang
+                                <i class="fas fa-redo me-2"></i> Mulai Ulang Post Test Sekarang
                             </button>
                         </form>
-                        <a href="{{ route('siswa.modul.belajar', $modulSiswa->id_modul_siswa) }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border ms-2">
+                        <a href="{{ $belajarUrl }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border ms-2">
                             Kembali ke Materi
                         </a>
                     `;
@@ -311,10 +332,10 @@
                             clearInterval(modalInterval);
                             modalTimerEl.textContent = "00:00";
                             modalBtnBox.innerHTML = `
-                                <form action="{{ route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa) }}" method="POST">
+                                <form action="{{ $ulangKuisUrl }}" method="POST">
                                     @csrf
                                     <button type="submit" class="btn btn-success rounded-pill px-5 py-3 fw-bold shadow">
-                                        <i class="fas fa-redo me-2"></i> Mulai Ulang Kuis Sekarang
+                                        <i class="fas fa-redo me-2"></i> Mulai Ulang Post Test Sekarang
                                     </button>
                                 </form>
                             `;
@@ -351,7 +372,7 @@
             e.preventDefault();
 
             if (isTimeExpired) {
-                alert('Waktu pengerjaan kuis telah habis. Silakan ulangi kuis setelah jeda 1 menit.');
+                alert('Waktu pengerjaan Post Test telah habis. Silakan ulangi Post Test setelah jeda 1 menit.');
                 return;
             }
             
@@ -364,7 +385,7 @@
             if (confirmModal) {
                 confirmModal.show();
             } else {
-                if (confirm('Apakah Anda yakin ingin mengumpulkan jawaban kuis ini?')) {
+                if (confirm('Apakah Anda yakin ingin mengumpulkan jawaban Post Test ini?')) {
                     formElement.submit();
                 }
             }

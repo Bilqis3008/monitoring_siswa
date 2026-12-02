@@ -29,9 +29,18 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold small text-dark">Nama / Judul Modul <span class="text-danger">*</span></label>
-                        <input type="text" name="judul" class="form-control rounded-3 py-2" required value="{{ old('judul', $modul->judul) }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold small text-dark">Nama / Judul Modul <span class="text-danger">*</span></label>
+                            <input type="text" name="judul" class="form-control rounded-3 py-2" required value="{{ old('judul', $modul->judul) }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-dark">Jam Pelajaran (JP) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" name="jam_pelajaran" class="form-control rounded-start-3 py-2" step="0.5" min="0.5" max="500" required placeholder="Contoh: 2" value="{{ old('jam_pelajaran', $modul->jp_formatted) }}">
+                                <span class="input-group-text rounded-end-3 fw-bold small bg-light">JP</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-4">

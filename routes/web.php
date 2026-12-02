@@ -102,8 +102,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/siswa/modul/{id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'kuis'])->name('siswa.modul.kuis');
     Route::post('/siswa/modul/{id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'submitKuis'])->name('siswa.modul.submitKuis');
     Route::post('/siswa/modul/{id}/ulang-kuis', [\App\Http\Controllers\SiswaModulController::class, 'ulangKuis'])->name('siswa.modul.ulangKuis');
+    Route::post('/siswa/modul/{id}/sub-materi/{sub_id}/selesai-pdf', [\App\Http\Controllers\SiswaModulController::class, 'selesaikanPdfSubMateri'])->name('siswa.modul.subMateri.selesaiPdf');
+    Route::post('/siswa/modul/{id}/sub-materi/{sub_id}/selesai-video', [\App\Http\Controllers\SiswaModulController::class, 'selesaikanVideoSubMateri'])->name('siswa.modul.subMateri.selesaiVideo');
     Route::get('/siswa/modul/{id}/sub-materi/{sub_id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'kuisSubMateri'])->name('siswa.modul.subMateri.kuis');
     Route::post('/siswa/modul/{id}/sub-materi/{sub_id}/kuis', [\App\Http\Controllers\SiswaModulController::class, 'submitKuisSubMateri'])->name('siswa.modul.subMateri.submitKuis');
+    Route::post('/siswa/modul/{id}/sub-materi/{sub_id}/ulang-kuis', [\App\Http\Controllers\SiswaModulController::class, 'ulangKuisSubMateri'])->name('siswa.modul.subMateri.ulangKuis');
+    Route::get('/siswa/modul/{id}/sub-materi/{sub_id}/hasil', [\App\Http\Controllers\SiswaModulController::class, 'hasilKuisSubMateri'])->name('siswa.modul.subMateri.hasil');
     Route::get('/siswa/modul/{id}/hasil', [\App\Http\Controllers\SiswaModulController::class, 'hasilKuis'])->name('siswa.modul.hasil');
 
     Route::get('/pembimbing/pembimbing', [AuthController::class, 'pembimbing'])->name('pembimbing.pembimbing');

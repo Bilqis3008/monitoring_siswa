@@ -262,6 +262,13 @@
                                             <div class="text-muted small">
                                                 {{ Str::limit($m->deskripsi ?? 'Tidak ada deskripsi modul.', 80) }}
                                             </div>
+                                            @if($m->jp_formatted)
+                                                <div class="mt-1">
+                                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill px-2 py-0" style="font-size: 0.7rem;">
+                                                        <i class="fas fa-clock me-1"></i>{{ $m->jp_formatted }} JP
+                                                    </span>
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

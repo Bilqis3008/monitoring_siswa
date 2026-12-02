@@ -7,7 +7,7 @@
     $totalModul = $modulSiswas->count();
     $modulsBelumSelesai = $modulSiswas->where('kuis_selesai', false);
     $modulsRiwayat = $modulSiswas->where('kuis_selesai', true);
-    
+
     $selesaiCount = $modulsRiwayat->count();
     $prosesCount = $modulsBelumSelesai->count();
     $completedWithScores = $modulsRiwayat->whereNotNull('nilai_kuis');
@@ -18,129 +18,357 @@
     <style>
         .stat-card-white {
             background: #ffffff;
-            border-radius: 16px;
+            border-radius: 14px;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-            padding: 18px 20px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            padding: 16px 18px;
             transition: all 0.2s ease;
         }
         .stat-card-white:hover {
             box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
             transform: translateY(-2px);
         }
-        .tabs-modul-wrapper {
-            background: #f1f5f9;
-            padding: 6px;
-            border-radius: 16px;
-            width: 100%;
-        }
-        .tabs-modul-nav {
+
+        /* Toolbar & Tabs ala e-Warkop BPS */
+        .modul-toolbar {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 10px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
             display: flex;
-            gap: 6px;
-            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        .tab-modul-btn {
-            flex: 1;
+        .tabs-course-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tab-course-btn {
             border: none;
             background: transparent;
-            padding: 12px 18px;
-            border-radius: 12px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            color: #64748b;
-            font-size: 0.9rem;
-            text-align: center;
-        }
-        .tab-modul-btn:hover:not(.active) {
-            background: rgba(37, 99, 235, 0.06);
-            color: #2563eb;
-        }
-        .tab-modul-btn.active {
-            background: #ffffff;
-            color: #2563eb;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-        }
-        .table-custom-white {
-            width: 100%;
-            margin-bottom: 0;
-            vertical-align: middle;
-        }
-        .table-custom-white thead th {
-            background: #f8fafc;
-            color: #475569;
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 14px 18px;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
-        }
-        .table-custom-white tbody td {
-            padding: 16px 18px;
-            border-bottom: 1px solid #f1f5f9;
-            color: #334155;
-            font-size: 0.875rem;
-        }
-        .table-custom-white tbody tr:hover {
-            background-color: #f8fafc;
-        }
-        .table-custom-white tbody tr:last-child td {
-            border-bottom: none;
-        }
-        .badge-submateri {
-            background: #eff6ff;
-            color: #2563eb;
-            border-radius: 30px;
-            padding: 4px 12px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .badge-media {
-            border-radius: 30px;
-            padding: 3px 10px;
-            font-size: 0.72rem;
+            padding: 9px 16px;
+            border-radius: 10px;
             font-weight: 600;
+            font-size: 0.88rem;
+            color: #64748b;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
+            gap: 7px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .tab-course-btn:hover:not(.active) {
+            color: #d97706;
+            background: #fffbeb;
+        }
+        .tab-course-btn.active {
+            color: #b45309;
+            background: #fef3c7;
+            font-weight: 700;
         }
         .search-box-custom {
             border: 1px solid #e2e8f0;
             background: #f8fafc;
             border-radius: 50px;
-            padding: 8px 18px;
+            padding: 8px 16px 8px 38px;
             font-size: 0.85rem;
-            width: 250px;
+            width: 280px;
+            max-width: 100%;
             outline: none;
             transition: all 0.2s;
         }
         .search-box-custom:focus {
             background: #ffffff;
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+        }
+        .search-input-wrap {
+            position: relative;
+        }
+        .search-input-wrap i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        /* Course Card ala My Courses e-Warkop BPS */
+        .course-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: transform 0.22s ease, box-shadow 0.22s ease;
+        }
+        .course-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 26px rgba(15, 23, 42, 0.09);
+        }
+        .course-card-banner {
+            height: 152px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+        .course-banner-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .course-banner-center {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .course-banner-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+        }
+        .course-banner-label {
+            font-weight: 800;
+            font-size: 0.82rem;
+            letter-spacing: 0.3px;
+            line-height: 1.25;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+            max-width: 210px;
+        }
+        .course-status-pill {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 2;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+        .course-more-dropdown {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+        }
+        .course-more-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: none;
+            background: rgba(255, 255, 255, 0.94);
+            color: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .course-more-btn:hover {
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        .course-card-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .course-category-pill {
+            background: #e0f2fe;
+            color: #0284c7;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .course-category-pill:hover {
+            background: #bae6fd;
+            color: #0369a1;
+        }
+        .course-card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 10px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 2.8em;
+        }
+        .course-card-title a:hover {
+            color: #0d6efd !important;
+        }
+
+        /* Daftar ringkas sub materi di dalam kartu */
+        .course-submateri-preview {
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            min-height: 58px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+        }
+        .course-submateri-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            color: #475569;
+            font-weight: 500;
+        }
+        .course-submateri-item .sub-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 0.65rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .course-submateri-more {
+            border: none;
+            background: transparent;
+            padding: 0;
+            text-align: left;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #2563eb;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+        .course-submateri-more:hover {
+            text-decoration: underline;
+        }
+
+        /* Progress Bar & Tombol Amber */
+        .course-progress-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .course-progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: #22c55e;
+            transition: width 0.4s ease;
+        }
+        .btn-course-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            background: #f59e0b;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 9px 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.18s ease, transform 0.15s ease;
+            cursor: pointer;
+        }
+        .btn-course-cta:hover {
+            background: #d97706;
+            color: #ffffff;
+        }
+        .btn-course-disabled {
+            background: #e2e8f0;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+        .btn-course-disabled:hover {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+        .btn-course-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            flex-shrink: 0;
+            background: #ecfdf5;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+            border-radius: 7px;
+            text-decoration: none;
+            transition: all 0.18s ease;
+        }
+        .btn-course-secondary:hover {
+            background: #16a34a;
+            color: #ffffff;
+        }
+        .empty-state-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
         }
     </style>
 @endpush
 
 @section('body')
 <div class="container py-4">
-    {{-- HEADER HALAMAN BERSIH & PUTIH --}}
-    <div class="d-flex align-items-center gap-3 mb-4">
-        <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
-            <i class="fas fa-book-reader"></i>
-        </div>
-        <div>
-            <h5 class="fw-bold mb-1 text-dark">Modul Pembelajaran Saya</h5>
-            <p class="text-muted mb-0">Pelajari materi PDF, tonton video pengajaran, dan ikuti kuis berwaktu yang ditugaskan pembimbing.</p>
+    {{-- HEADER HALAMAN --}}
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+                <i class="fas fa-book-reader"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold mb-1 text-dark">Modul Pembelajaran Saya</h5>
+                <p class="text-muted small mb-0">Pilih modul untuk mempelajari bahan ajar PDF, video pembelajaran, dan post test.</p>
+            </div>
         </div>
     </div>
 
@@ -149,383 +377,394 @@
             <i class="fas fa-check-circle fs-5 me-2"></i> <div>{{ session('success') }}</div>
         </div>
     @endif
+    @if(session('warning'))
+        <div class="alert alert-warning border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center bg-warning-subtle text-warning-emphasis">
+            <i class="fas fa-exclamation-triangle fs-5 me-2"></i> <div>{{ session('warning') }}</div>
+        </div>
+    @endif
     @if(session('error'))
         <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center bg-danger-subtle text-danger-emphasis">
             <i class="fas fa-exclamation-triangle fs-5 me-2"></i> <div>{{ session('error') }}</div>
         </div>
     @endif
 
-    {{-- STATS CARDS PUTIH RINGKAS --}}
+    {{-- STATS CARDS RINGKAS --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="stat-card-white d-flex align-items-center gap-3">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
                     <i class="fas fa-folder"></i>
                 </div>
                 <div>
-                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Total Modul</span>
+                    <span class="text-muted small d-block" style="font-size: 0.74rem;">Total Modul</span>
                     <h5 class="fw-bold mb-0 text-dark">{{ $totalModul }} Modul</h5>
                 </div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card-white d-flex align-items-center gap-3">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: #fefce8; color: #ca8a04; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: #fefce8; color: #ca8a04; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
                     <i class="fas fa-hourglass-half"></i>
                 </div>
                 <div>
-                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Belum Dipelajari</span>
-                    <h5 class="fw-bold mb-0 text-warning text-dark">{{ $prosesCount }} Modul</h5>
+                    <span class="text-muted small d-block" style="font-size: 0.74rem;">Belum Selesai</span>
+                    <h5 class="fw-bold mb-0 text-dark">{{ $prosesCount }} Modul</h5>
                 </div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card-white d-flex align-items-center gap-3">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: #f0fdf4; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: #f0fdf4; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
                     <i class="fas fa-check-circle"></i>
                 </div>
                 <div>
-                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Riwayat Selesai</span>
+                    <span class="text-muted small d-block" style="font-size: 0.74rem;">Riwayat Selesai</span>
                     <h5 class="fw-bold mb-0 text-success">{{ $selesaiCount }} Modul</h5>
                 </div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="stat-card-white d-flex align-items-center gap-3">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: #faf5ff; color: #9333ea; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
+                <div style="width: 42px; height: 42px; border-radius: 12px; background: #faf5ff; color: #9333ea; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
                     <i class="fas fa-award"></i>
                 </div>
                 <div>
-                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Rata-rata Nilai</span>
-                    <h5 class="fw-bold mb-0 text-purple">{{ $avgScore !== null ? number_format($avgScore, 0) : '-' }}</h5>
+                    <span class="text-muted small d-block" style="font-size: 0.74rem;">Rata-rata Nilai</span>
+                    <h5 class="fw-bold mb-0 text-dark">{{ $avgScore !== null ? number_format($avgScore, 0) : '-' }}</h5>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- SUB MENU / TAB NAVIGASI MODUL --}}
-    <div class="tabs-modul-wrapper mb-4">
-        <div class="tabs-modul-nav" role="tablist">
-            <button class="tab-modul-btn active" id="tab-belum-selesai" data-bs-toggle="pill" data-bs-target="#pills-belum-selesai" type="button" role="tab" aria-selected="true">
-                <i class="fas fa-book-reader"></i>
-                <span>Modul Belum Dipelajari</span>
-                <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.75rem;">{{ $prosesCount }}</span>
+    {{-- TOOLBAR TAB FILTER & PENCARIAN --}}
+    <div class="modul-toolbar mb-4">
+        <div class="tabs-course-nav" role="tablist">
+            <button class="tab-course-btn active" id="tab-semua-modul" data-bs-toggle="pill" data-bs-target="#pills-semua-modul" type="button" role="tab" aria-selected="true">
+                <i class="fas fa-th-large"></i>
+                <span>Semua Modul</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-dark">{{ $totalModul }}</span>
             </button>
 
-            <button class="tab-modul-btn" id="tab-riwayat-modul" data-bs-toggle="pill" data-bs-target="#pills-riwayat-modul" type="button" role="tab" aria-selected="false">
-                <i class="fas fa-history"></i>
-                <span>Riwayat Modul Dipelajari</span>
-                <span class="badge rounded-pill bg-success text-white ms-1" style="font-size: 0.75rem;">{{ $selesaiCount }}</span>
+            <button class="tab-course-btn" id="tab-belum-selesai" data-bs-toggle="pill" data-bs-target="#pills-belum-selesai" type="button" role="tab" aria-selected="false">
+                <i class="fas fa-book-reader"></i>
+                <span>Belum Dipelajari</span>
+                <span class="badge rounded-pill bg-warning text-dark">{{ $prosesCount }}</span>
             </button>
+
+            <button class="tab-course-btn" id="tab-riwayat-modul" data-bs-toggle="pill" data-bs-target="#pills-riwayat-modul" type="button" role="tab" aria-selected="false">
+                <i class="fas fa-history"></i>
+                <span>Riwayat Selesai</span>
+                <span class="badge rounded-pill bg-success text-white">{{ $selesaiCount }}</span>
+            </button>
+        </div>
+
+        <div class="search-input-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" id="globalSearchModul" class="search-box-custom" placeholder="Cari modul atau sub materi...">
         </div>
     </div>
 
-    {{-- TAB CONTENT --}}
+    {{-- TAB CONTENT: KARTU GRID 4 KOLOM --}}
     <div class="tab-content" id="modulTabContent">
 
-        {{-- TAB 1: MODUL BELUM DIPELAJARI / DALAM PROSES --}}
-        <div class="tab-pane fade show active" id="pills-belum-selesai" role="tabpanel" aria-labelledby="tab-belum-selesai">
-            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-                <div class="p-4 d-flex justify-content-between align-items-center flex-wrap gap-3 border-bottom">
-                    <div class="d-flex align-items-center gap-2">
-                        <h6 class="fw-bold mb-0 text-dark">
-                            <i class="fas fa-tasks text-primary me-2"></i>Daftar Modul yang Perlu Dipelajari
-                        </h6>
-                        <span class="badge bg-light text-muted border rounded-pill px-3 py-1 small fw-bold">{{ $prosesCount }} Modul</span>
-                    </div>
-                    <div>
-                        <input type="text" class="search-box-custom search-modul-input" data-target="#tableModulBelum" placeholder="Cari nama modul...">
-                    </div>
+        {{-- TAB 1: SEMUA MODUL --}}
+        <div class="tab-pane fade show active" id="pills-semua-modul" role="tabpanel" aria-labelledby="tab-semua-modul">
+            @if($modulSiswas->isNotEmpty())
+                <div class="row g-4 modul-grid-row">
+                    @foreach($modulSiswas as $ms)
+                        @include('siswa.modul.partials.card', ['ms' => $ms])
+                    @endforeach
                 </div>
-
-                <div class="table-responsive">
-                    <table class="table-custom-white" id="tableModulBelum">
-                        <thead>
-                            <tr>
-                                <th width="4%" class="text-center">No</th>
-                                <th width="28%">Informasi Modul</th>
-                                <th width="18%">Konten Materi</th>
-                                <th width="18%">Periode Akses</th>
-                                <th width="16%" class="text-center">Status Pengerjaan</th>
-                                <th width="16%" class="text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($modulsBelumSelesai as $index => $ms)
-                                @php
-                                    $m = $ms->modul;
-                                    $today = \Carbon\Carbon::today()->toDateString();
-                                    $isBelumMulai = $ms->tgl_mulai && $today < $ms->tgl_mulai;
-                                    $isKadaluarsa = $ms->tgl_selesai && $today > $ms->tgl_selesai;
-
-                                    $subCount = $m->subMateris ? $m->subMateris->count() : 0;
-                                    $fileCount = $m->subMateris ? $m->subMateris->sum(fn($sm) => $sm->files->count()) : 0;
-                                    if (!empty($m->file_pdf)) $fileCount++;
-                                    $videoCount = $m->subMateris ? $m->subMateris->sum(fn($sm) => $sm->videos->count()) : 0;
-                                    if (!empty($m->video_url)) $videoCount++;
-                                @endphp
-                                <tr class="row-modul-item">
-                                    <td class="text-center text-muted fw-bold">{{ $loop->iteration }}</td>
-                                    <td>
-                                        <div class="d-flex align-items-start gap-2">
-                                            <div style="width: 38px; height: 38px; border-radius: 10px; background: {{ $m->warna_folder ? $m->warna_folder . '15' : '#eff6ff' }}; color: {{ $m->warna_folder ?: '#2563eb' }}; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;" class="mt-1">
-                                                <i class="fas fa-folder"></i>
-                                            </div>
-                                            <div>
-                                                <div class="fw-bold text-dark modul-title mb-1">
-                                                    {{ $m->judul }}
-                                                </div>
-                                                <div class="text-muted small" style="font-size: 0.78rem;">
-                                                    {{ Str::limit($m->deskripsi ?? 'Modul pembelajaran siswa.', 85) }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-column gap-1">
-                                            <span class="badge-submateri" style="width: fit-content;">
-                                                <i class="fas fa-layer-group"></i> {{ $subCount }} Sub Materi
-                                            </span>
-                                            <div class="d-flex gap-1 flex-wrap mt-1">
-                                                <span class="badge-media bg-danger-subtle text-danger">
-                                                    <i class="fas fa-file-pdf"></i> {{ $fileCount }} PDF
-                                                </span>
-                                                <span class="badge-media bg-warning-subtle text-dark">
-                                                    <i class="fas fa-video text-warning"></i> {{ $videoCount }} Video
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        @if($ms->tgl_mulai || $ms->tgl_selesai)
-                                            <div>
-                                                <div class="fw-semibold text-dark small">
-                                                    <i class="fas fa-calendar-alt text-primary me-1"></i>
-                                                    {{ $ms->tgl_mulai ? \Carbon\Carbon::parse($ms->tgl_mulai)->format('d/m/Y') : '-' }} s/d {{ $ms->tgl_selesai ? \Carbon\Carbon::parse($ms->tgl_selesai)->format('d/m/Y') : '-' }}
-                                                </div>
-                                                @if($isBelumMulai)
-                                                    <div class="text-warning small mt-1" style="font-size: 0.72rem;">
-                                                        <i class="fas fa-clock me-1"></i> Buka: {{ \Carbon\Carbon::parse($ms->tgl_mulai)->translatedFormat('d M Y') }}
-                                                    </div>
-                                                @elseif($isKadaluarsa)
-                                                    <div class="text-danger small mt-1" style="font-size: 0.72rem;">
-                                                        <i class="fas fa-ban me-1"></i> Waktu pengerjaan berakhir
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        @else
-                                            <span class="text-muted small fst-italic">Tanpa batas waktu</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if($isBelumMulai)
-                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1 small">
-                                                <i class="fas fa-lock me-1"></i> Belum Dibuka
-                                            </span>
-                                        @elseif($isKadaluarsa)
-                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 small">
-                                                <i class="fas fa-times-circle me-1"></i> Berakhir
-                                            </span>
-                                        @else
-                                            <span class="badge bg-warning-subtle text-dark rounded-pill px-3 py-1 small fw-bold">
-                                                <i class="fas fa-spinner fa-spin me-1"></i> Dalam Proses
-                                            </span>
-                                            <div class="text-muted mt-1" style="font-size: 0.72rem;">
-                                                @if($ms->video_selesai)
-                                                    <span class="text-primary fw-semibold"><i class="fas fa-pen-alt me-1"></i>Tahap: Kuis</span>
-                                                @elseif($ms->pdf_selesai)
-                                                    <span class="text-warning text-dark fw-semibold"><i class="fas fa-video me-1"></i>Tahap: Video</span>
-                                                @else
-                                                    <span class="text-danger fw-semibold"><i class="fas fa-file-pdf me-1"></i>Tahap: PDF</span>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if($isBelumMulai)
-                                            <button class="btn btn-sm btn-light border rounded-pill px-3 py-1 text-muted" disabled title="Modul ini baru dibuka pada {{ \Carbon\Carbon::parse($ms->tgl_mulai)->translatedFormat('d F Y') }}" style="font-size: 0.8rem;">
-                                                <i class="fas fa-lock me-1"></i> Terkunci
-                                            </button>
-                                        @elseif($isKadaluarsa)
-                                            <button class="btn btn-sm btn-light border rounded-pill px-3 py-1 text-muted" disabled title="Waktu pengerjaan telah berakhir" style="font-size: 0.8rem;">
-                                                <i class="fas fa-ban me-1"></i> Berakhir
-                                            </button>
-                                        @else
-                                            <a href="{{ route('siswa.modul.belajar', $ms->id_modul_siswa) }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.8rem;">
-                                                @if($ms->video_selesai)
-                                                    <i class="fas fa-pen-alt me-1"></i> Kerjakan Kuis
-                                                @elseif($ms->pdf_selesai)
-                                                    <i class="fas fa-play me-1"></i> Lanjut Video
-                                                @else
-                                                    <i class="fas fa-book-open me-1"></i> Mulai Belajar
-                                                @endif
-                                            </a>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" class="text-center py-5">
-                                        <div class="text-center text-muted">
-                                            <i class="fas fa-check-circle fa-3x text-success mb-3 opacity-75"></i>
-                                            <h6 class="fw-bold text-dark">Semua Modul Telah Selesai!</h6>
-                                            <p class="small mb-0">Tidak ada modul yang tertunda. Anda dapat melihat modul yang telah diselesaikan pada tab <strong>Riwayat Modul Dipelajari</strong>.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="empty-state-card d-none search-empty-state mt-2">
+                    <i class="fas fa-search fa-2x text-muted opacity-50 mb-2"></i>
+                    <h6 class="fw-bold text-dark mb-1">Modul Tidak Ditemukan</h6>
+                    <p class="text-muted small mb-0">Coba gunakan kata kunci nama modul atau sub materi yang lain.</p>
                 </div>
-            </div>
+            @else
+                <div class="empty-state-card">
+                    <i class="fas fa-folder-open fa-3x text-muted opacity-50 mb-3"></i>
+                    <h6 class="fw-bold text-dark">Belum Ada Modul Pembelajaran</h6>
+                    <p class="text-muted small mb-0">Pembimbing lapangan belum menugaskan modul pembelajaran kepada Anda.</p>
+                </div>
+            @endif
         </div>
 
-        {{-- TAB 2: RIWAYAT MODUL YANG TELAH DIPELAJARI / SELESAI --}}
+        {{-- TAB 2: MODUL BELUM DIPELAJARI / DALAM PROSES --}}
+        <div class="tab-pane fade" id="pills-belum-selesai" role="tabpanel" aria-labelledby="tab-belum-selesai">
+            @if($modulsBelumSelesai->isNotEmpty())
+                <div class="row g-4 modul-grid-row">
+                    @foreach($modulsBelumSelesai as $ms)
+                        @include('siswa.modul.partials.card', ['ms' => $ms])
+                    @endforeach
+                </div>
+                <div class="empty-state-card d-none search-empty-state mt-2">
+                    <i class="fas fa-search fa-2x text-muted opacity-50 mb-2"></i>
+                    <h6 class="fw-bold text-dark mb-1">Modul Tidak Ditemukan</h6>
+                    <p class="text-muted small mb-0">Coba gunakan kata kunci nama modul atau sub materi yang lain.</p>
+                </div>
+            @else
+                <div class="empty-state-card">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3 opacity-75"></i>
+                    <h6 class="fw-bold text-dark">Semua Modul Telah Selesai!</h6>
+                    <p class="text-muted small mb-0">Tidak ada modul yang tertunda. Anda dapat melihat modul yang telah diselesaikan pada tab <strong>Riwayat Selesai</strong>.</p>
+                </div>
+            @endif
+        </div>
+
+        {{-- TAB 3: RIWAYAT MODUL SELESAI --}}
         <div class="tab-pane fade" id="pills-riwayat-modul" role="tabpanel" aria-labelledby="tab-riwayat-modul">
-            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-                <div class="p-4 d-flex justify-content-between align-items-center flex-wrap gap-3 border-bottom">
-                    <div class="d-flex align-items-center gap-2">
-                        <h6 class="fw-bold mb-0 text-dark">
-                            <i class="fas fa-history text-success me-2"></i>Riwayat Modul yang Telah Diselesaikan
-                        </h6>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 small fw-bold">{{ $selesaiCount }} Modul Selesai</span>
-                    </div>
-                    <div>
-                        <input type="text" class="search-box-custom search-modul-input" data-target="#tableModulRiwayat" placeholder="Cari nama riwayat modul...">
-                    </div>
+            @if($modulsRiwayat->isNotEmpty())
+                <div class="row g-4 modul-grid-row">
+                    @foreach($modulsRiwayat as $ms)
+                        @include('siswa.modul.partials.card', ['ms' => $ms])
+                    @endforeach
+                </div>
+                <div class="empty-state-card d-none search-empty-state mt-2">
+                    <i class="fas fa-search fa-2x text-muted opacity-50 mb-2"></i>
+                    <h6 class="fw-bold text-dark mb-1">Riwayat Modul Tidak Ditemukan</h6>
+                    <p class="text-muted small mb-0">Coba gunakan kata kunci nama modul atau sub materi yang lain.</p>
+                </div>
+            @else
+                <div class="empty-state-card">
+                    <i class="fas fa-history fa-3x text-muted mb-3 opacity-50"></i>
+                    <h6 class="fw-bold text-dark">Belum Ada Riwayat Modul</h6>
+                    <p class="text-muted small mb-0">Anda belum menyelesaikan modul pembelajaran. Silakan pelajari modul yang tersedia pada tab <strong>Belum Dipelajari</strong>.</p>
+                </div>
+            @endif
+        </div>
+
+    </div>
+</div>
+
+{{-- MODAL RINCIAN SUB MATERI DI DALAM MODUL --}}
+<div class="modal fade" id="modalDetailSubMateri" tabindex="-1" aria-labelledby="modalDetailSubMateriLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill px-3 py-1 mb-1 small fw-bold">
+                        <i class="fas fa-layer-group me-1"></i> Rincian Sub Materi Modul
+                    </span>
+                    <h5 class="modal-title fw-bold text-dark mb-0" id="modalSubModulTitle">Judul Modul</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3" id="modalSubModulDesc"></p>
+
+                <div class="d-flex flex-wrap gap-2 mb-4 pb-3 border-bottom small">
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
+                        <i class="fas fa-user-tie text-primary me-1"></i> <span id="modalSubPembimbing"></span>
+                    </span>
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
+                        <i class="far fa-calendar-alt text-warning me-1"></i> <span id="modalSubPeriode"></span>
+                    </span>
+                    <span class="badge bg-warning-subtle text-dark border rounded-pill px-3 py-2 d-none" id="modalSubJpBadge">
+                        <i class="fas fa-clock text-warning me-1"></i> <strong id="modalSubJp"></strong>
+                    </span>
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2 d-none" id="modalSubNilaiBadge">
+                        <i class="fas fa-award text-success me-1"></i> Nilai Post Test: <strong id="modalSubNilai"></strong>
+                    </span>
                 </div>
 
-                <div class="table-responsive">
-                    <table class="table-custom-white" id="tableModulRiwayat">
-                        <thead>
-                            <tr>
-                                <th width="4%" class="text-center">No</th>
-                                <th width="28%">Informasi Modul</th>
-                                <th width="18%">Konten Materi</th>
-                                <th width="18%">Waktu Selesai</th>
-                                <th width="16%" class="text-center">Hasil & Nilai</th>
-                                <th width="16%" class="text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($modulsRiwayat as $index => $ms)
-                                @php
-                                    $m = $ms->modul;
-                                    $subCount = $m->subMateris ? $m->subMateris->count() : 0;
-                                    $fileCount = $m->subMateris ? $m->subMateris->sum(fn($sm) => $sm->files->count()) : 0;
-                                    if (!empty($m->file_pdf)) $fileCount++;
-                                    $videoCount = $m->subMateris ? $m->subMateris->sum(fn($sm) => $sm->videos->count()) : 0;
-                                    if (!empty($m->video_url)) $videoCount++;
-                                @endphp
-                                <tr class="row-modul-item">
-                                    <td class="text-center text-muted fw-bold">{{ $loop->iteration }}</td>
-                                    <td>
-                                        <div class="d-flex align-items-start gap-2">
-                                            <div style="width: 38px; height: 38px; border-radius: 10px; background: #f0fdf4; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;" class="mt-1">
-                                                <i class="fas fa-folder-check"></i>
-                                            </div>
-                                            <div>
-                                                <div class="fw-bold text-dark modul-title mb-1">
-                                                    {{ $m->judul }}
-                                                </div>
-                                                <div class="text-muted small" style="font-size: 0.78rem;">
-                                                    {{ Str::limit($m->deskripsi ?? 'Modul pembelajaran siswa.', 85) }}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-column gap-1">
-                                            <span class="badge-submateri" style="width: fit-content; background: #f0fdf4; color: #16a34a;">
-                                                <i class="fas fa-layer-group"></i> {{ $subCount }} Sub Materi
-                                            </span>
-                                            <div class="d-flex gap-1 flex-wrap mt-1">
-                                                <span class="badge-media bg-danger-subtle text-danger">
-                                                    <i class="fas fa-file-pdf"></i> {{ $fileCount }} PDF
-                                                </span>
-                                                <span class="badge-media bg-warning-subtle text-dark">
-                                                    <i class="fas fa-video text-warning"></i> {{ $videoCount }} Video
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        @if($ms->kuis_selesai_pada)
-                                            <div>
-                                                <div class="fw-semibold text-dark small">
-                                                    <i class="fas fa-calendar-check text-success me-1"></i>
-                                                    {{ \Carbon\Carbon::parse($ms->kuis_selesai_pada)->translatedFormat('d F Y') }}
-                                                </div>
-                                                <div class="text-muted small mt-1" style="font-size: 0.72rem;">
-                                                    <i class="fas fa-clock me-1"></i> Pukul {{ \Carbon\Carbon::parse($ms->kuis_selesai_pada)->format('H:i') }} WIB
-                                                </div>
-                                            </div>
-                                        @else
-                                            <span class="text-success small fw-semibold"><i class="fas fa-check me-1"></i>Selesai</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-bold">
-                                            <i class="fas fa-check-circle me-1"></i> Selesai
-                                        </span>
-                                        @if($ms->nilai_kuis !== null)
-                                            <div class="mt-1 small fw-bold text-dark" style="font-size: 0.85rem;">
-                                                <i class="fas fa-award text-warning me-1"></i> Nilai: <span class="text-primary fs-6">{{ number_format($ms->nilai_kuis, 0) }}</span>
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="d-flex justify-content-center gap-1 flex-wrap">
-                                            <a href="{{ route('siswa.modul.hasil', $ms->id_modul_siswa) }}" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.8rem;">
-                                                <i class="fas fa-check-double me-1"></i> Hasil Kuis
-                                            </a>
-                                            <a href="{{ route('siswa.modul.belajar', $ms->id_modul_siswa) }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1 text-muted" title="Buka dan pelajari ulang materi" style="font-size: 0.8rem;">
-                                                <i class="fas fa-eye me-1"></i> Materi
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" class="text-center py-5">
-                                        <div class="text-center text-muted">
-                                            <i class="fas fa-history fa-3x mb-3 opacity-50"></i>
-                                            <h6 class="fw-bold text-dark">Belum Ada Riwayat Modul</h6>
-                                            <p class="small mb-0">Anda belum menyelesaikan modul pembelajaran. Silakan pelajari modul yang tersedia pada tab <strong>Modul Belum Dipelajari</strong>.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="d-flex gap-2 flex-wrap mb-4" id="modalSubStepStatus"></div>
+
+                <h6 class="fw-bold text-dark mb-3">
+                    <i class="fas fa-list-ol text-primary me-2"></i>Daftar Sub Materi
+                </h6>
+                <div id="modalSubMateriList" class="d-flex flex-column gap-3"></div>
+            </div>
+            <div class="modal-footer border-top px-4 py-3 d-flex justify-content-between">
+                <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border" data-bs-dismiss="modal">Tutup</button>
+                <div class="d-flex gap-2">
+                    <a href="#" id="modalSubBtnHasil" class="btn btn-outline-success rounded-pill px-4 fw-bold d-none">
+                        <i class="fas fa-trophy me-1"></i> Hasil Post Test
+                    </a>
+                    <a href="#" id="modalSubBtnBelajar" class="btn btn-warning text-white rounded-pill px-4 fw-bold d-none" style="background: #f59e0b;">
+                        <i class="fas fa-book-open me-1"></i> Buka Modul
+                    </a>
                 </div>
             </div>
         </div>
-
     </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-    // Live Search Filter untuk masing-masing tabel tab
-    document.querySelectorAll('.search-modul-input').forEach(input => {
-        input.addEventListener('input', function() {
-            const targetTableId = this.dataset.target;
-            const query = this.value.toLowerCase().trim();
-            const rows = document.querySelectorAll(targetTableId + ' tbody tr.row-modul-item');
+    (function() {
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
 
-            rows.forEach(row => {
-                const title = row.querySelector('.modul-title')?.textContent.toLowerCase() || '';
-                const desc = row.textContent.toLowerCase();
+        // Live Search across all tabs
+        const searchInput = document.getElementById('globalSearchModul');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                document.querySelectorAll('#modulTabContent .tab-pane').forEach(pane => {
+                    const cards = pane.querySelectorAll('.modul-card-col');
+                    if (cards.length === 0) return;
 
-                if (title.includes(query) || desc.includes(query)) {
-                    row.style.display = '';
+                    let visibleCount = 0;
+                    cards.forEach(card => {
+                        const haystack = card.dataset.search || '';
+                        const match = !query || haystack.includes(query);
+                        card.classList.toggle('d-none', !match);
+                        if (match) visibleCount++;
+                    });
+
+                    const emptyState = pane.querySelector('.search-empty-state');
+                    if (emptyState) {
+                        emptyState.classList.toggle('d-none', visibleCount > 0);
+                    }
+                });
+            });
+        }
+
+        // Modal Rincian Sub Materi
+        const modalEl = document.getElementById('modalDetailSubMateri');
+        if (modalEl) {
+            document.addEventListener('click', function(e) {
+                const trigger = e.target.closest('.btn-open-submateri-modal');
+                if (!trigger) return;
+
+                const cardCol = trigger.closest('.modul-card-col');
+                if (!cardCol) return;
+
+                const data = cardCol.dataset;
+                document.getElementById('modalSubModulTitle').textContent = data.modulTitle || 'Detail Modul';
+                document.getElementById('modalSubModulDesc').textContent = data.modulDesc || '';
+                document.getElementById('modalSubPembimbing').textContent = data.pembimbing || '-';
+                document.getElementById('modalSubPeriode').textContent = data.periode || '-';
+
+                const nilaiBadge = document.getElementById('modalSubNilaiBadge');
+                const nilaiText = document.getElementById('modalSubNilai');
+                if (data.nilai) {
+                    nilaiText.textContent = data.nilai;
+                    nilaiBadge.classList.remove('d-none');
                 } else {
-                    row.style.display = 'none';
+                    nilaiBadge.classList.add('d-none');
+                }
+
+                const jpBadge = document.getElementById('modalSubJpBadge');
+                const jpText = document.getElementById('modalSubJp');
+                if (data.jp) {
+                    jpText.textContent = data.jp;
+                    jpBadge.classList.remove('d-none');
+                } else {
+                    jpBadge.classList.add('d-none');
+                }
+
+                // Step status pills
+                const pdfDone = data.pdfDone === '1';
+                const videoDone = data.videoDone === '1';
+                const kuisDone = data.kuisDone === '1';
+                document.getElementById('modalSubStepStatus').innerHTML = `
+                    <span class="badge rounded-pill px-3 py-2 ${pdfDone ? 'bg-success-subtle text-success' : 'bg-light text-muted border'}">
+                        <i class="fas ${pdfDone ? 'fa-check-circle' : 'fa-file-pdf'} me-1"></i> Bahan Ajar PDF ${pdfDone ? 'Selesai' : 'Belum'}
+                    </span>
+                    <span class="badge rounded-pill px-3 py-2 ${videoDone ? 'bg-success-subtle text-success' : 'bg-light text-muted border'}">
+                        <i class="fas ${videoDone ? 'fa-check-circle' : 'fa-video'} me-1"></i> Video Pembelajaran ${videoDone ? 'Selesai' : 'Belum'}
+                    </span>
+                    <span class="badge rounded-pill px-3 py-2 ${kuisDone ? 'bg-success-subtle text-success' : 'bg-light text-muted border'}">
+                        <i class="fas ${kuisDone ? 'fa-check-circle' : 'fa-pen-alt'} me-1"></i> Post Test ${kuisDone ? 'Selesai' : 'Belum'}
+                    </span>
+                `;
+
+                // Render daftar sub materi
+                let subMateris = [];
+                try {
+                    subMateris = JSON.parse(data.submateris || '[]');
+                } catch (_) {
+                    subMateris = [];
+                }
+
+                const listContainer = document.getElementById('modalSubMateriList');
+                if (subMateris.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="p-3 bg-light rounded-3 text-muted small text-center">
+                            Modul ini menggunakan materi utama tanpa pembagian sub materi tambahan.
+                        </div>
+                    `;
+                } else {
+                    listContainer.innerHTML = subMateris.map(sm => {
+                        const filesHtml = (sm.files || []).map(f => `
+                            <div class="d-flex justify-content-between align-items-center bg-white border rounded-3 px-3 py-2">
+                                <span class="small text-dark text-truncate me-2">
+                                    <i class="fas fa-file-pdf text-danger me-2"></i>${escapeHtml(f.judul)}
+                                </span>
+                                ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0 small fw-bold flex-shrink-0">Buka PDF</a>` : ''}
+                            </div>
+                        `).join('');
+
+                        const videosHtml = (sm.videos || []).map(v => `
+                            <div class="d-flex justify-content-between align-items-center bg-white border rounded-3 px-3 py-2">
+                                <span class="small text-dark text-truncate me-2">
+                                    <i class="${v.tipe === 'youtube' ? 'fab fa-youtube text-danger' : 'fas fa-play-circle text-primary'} me-2"></i>${escapeHtml(v.judul)}
+                                </span>
+                                <span class="badge bg-warning-subtle text-dark rounded-pill" style="font-size: 0.68rem;">Video</span>
+                            </div>
+                        `).join('');
+
+                        const quizBadge = sm.soals_count > 0
+                            ? `<span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-tasks me-1"></i>${sm.soals_count} Soal Post Test</span>`
+                            : '';
+
+                        const statusBadge = sm.done
+                            ? `<span class="badge bg-success text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;"><i class="fas fa-check-circle me-1"></i>Selesai${sm.nilai !== null ? ' (' + escapeHtml(sm.nilai) + ')' : ''}</span>`
+                            : '';
+
+                        const openSubBtn = sm.belajar_url
+                            ? `<a href="${escapeHtml(sm.belajar_url)}" class="btn btn-xs btn-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 0.72rem;">Pelajari</a>`
+                            : '';
+
+                        return `
+                            <div class="p-3 bg-light rounded-4 border">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
+                                    <div>
+                                        <span class="badge bg-primary rounded-pill px-2 py-1 me-1" style="font-size: 0.7rem;">Sub Materi #${sm.urutan}</span>
+                                        <strong class="text-dark">${escapeHtml(sm.judul)}</strong>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                                        ${statusBadge}
+                                        ${quizBadge}
+                                        ${openSubBtn}
+                                    </div>
+                                </div>
+                                ${sm.deskripsi ? `<p class="text-muted small mb-2">${escapeHtml(sm.deskripsi)}</p>` : ''}
+                                <div class="d-flex flex-column gap-2 mt-2">
+                                    ${filesHtml}
+                                    ${videosHtml}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const btnBelajar = document.getElementById('modalSubBtnBelajar');
+                if (data.belajarUrl) {
+                    btnBelajar.href = data.belajarUrl;
+                    btnBelajar.classList.remove('d-none');
+                } else {
+                    btnBelajar.classList.add('d-none');
+                }
+
+                const btnHasil = document.getElementById('modalSubBtnHasil');
+                if (data.hasilUrl) {
+                    btnHasil.href = data.hasilUrl;
+                    btnHasil.classList.remove('d-none');
+                } else {
+                    btnHasil.classList.add('d-none');
+                }
+
+                if (typeof bootstrap !== 'undefined') {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
                 }
             });
-        });
-    });
+        }
+    })();
 </script>
 @endpush

@@ -103,9 +103,17 @@
                     </div>
 
                     <div class="row g-3">
-                        <div class="col-md-12">
+                        <div class="col-md-8">
                             <label class="form-label fw-bold text-dark small">Nama Modul <span class="text-danger">*</span></label>
                             <input type="text" name="judul" class="form-control rounded-3 py-2" required placeholder="Contoh: Modul 1" value="{{ old('judul') }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-dark small">Jam Pelajaran (JP) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" name="jam_pelajaran" class="form-control rounded-start-3 py-2" step="0.5" min="0.5" max="500" required placeholder="Contoh: 2" value="{{ old('jam_pelajaran') }}">
+                                <span class="input-group-text rounded-end-3 fw-bold small bg-light">JP</span>
+                            </div>
+                            <small class="text-muted" style="font-size: 0.72rem;">Total jam pelajaran yang harus ditempuh siswa.</small>
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-bold text-dark small">Deskripsi Ringkas Modul (Opsional)</label>
@@ -143,8 +151,9 @@
                                 <input type="text" name="sub_materi[0][judul]" class="form-control rounded-3 input-sub-judul" required placeholder="Contoh: Bab 1 — Metodologi dan Konsep Dasar" value="Bab 1: Konsep Dasar">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold small">Apakah Ada Tugas Kuis?</label>
-                                <select name="sub_materi[0][ada_kuis]" class="form-select rounded-3 select-ada-kuis">
+                                <label class="form-label fw-bold small">Apakah Ada Tugas Kuis? <span class="text-danger">*</span></label>
+                                <select name="sub_materi[0][ada_kuis]" class="form-select rounded-3 select-ada-kuis" required>
+                                    <option value="" disabled selected>-- Pilih Kuis --</option>
                                     <option value="0">Tidak Ada Kuis</option>
                                     <option value="1">Ya, Ada Tugas Kuis</option>
                                 </select>
@@ -528,8 +537,9 @@
                     <input type="text" name="sub_materi[${idx}][judul]" class="form-control rounded-3 input-sub-judul" required placeholder="Contoh: Bab ${idx + 1} — Topik Pembelajaran" value="Bab ${idx + 1}: Topik Pembelajaran">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-bold small">Apakah Ada Tugas Kuis?</label>
-                    <select name="sub_materi[${idx}][ada_kuis]" class="form-select rounded-3 select-ada-kuis">
+                    <label class="form-label fw-bold small">Apakah Ada Tugas Kuis? <span class="text-danger">*</span></label>
+                    <select name="sub_materi[${idx}][ada_kuis]" class="form-select rounded-3 select-ada-kuis" required>
+                        <option value="" disabled selected>-- Pilih Kuis --</option>
                         <option value="0">Tidak Ada Kuis</option>
                         <option value="1">Ya, Ada Tugas Kuis</option>
                     </select>

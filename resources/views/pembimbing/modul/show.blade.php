@@ -146,7 +146,7 @@
                     </div>
 
                     {{-- METRIC PILLS --}}
-                    <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                    <div class="d-flex flex-wrap gap-2 pt-3 border-top mb-3">
                         <span class="stat-badge-soft">
                             <i class="fas fa-layer-group text-primary"></i> <span id="labelTotalSubMateri">{{ $totalSub }}</span> Sub Materi
                         </span>
@@ -157,11 +157,35 @@
                             <i class="fas fa-video text-warning"></i> {{ $totalVideos }} Video Pembelajaran
                         </span>
                         <span class="stat-badge-soft">
-                            <i class="fas fa-tasks text-success"></i> {{ $totalSoal }} Butir Soal Kuis
+                            <i class="fas fa-tasks text-success"></i> {{ $totalSoal }} Butir Soal Post Test
+                        </span>
+                        <span class="stat-badge-soft">
+                            <i class="fas fa-clock text-primary"></i> {{ $modul->jp_formatted ? $modul->jp_formatted . ' JP' : 'JP Belum Diatur' }}
                         </span>
                         <span class="stat-badge-soft">
                             <i class="fas fa-users text-info"></i> {{ $modul->modulSiswas->count() }} Siswa Ditugaskan
                         </span>
+                    </div>
+
+                    {{-- PENGATURAN INFORMASI & JP MODUL --}}
+                    <div class="p-3 bg-light rounded-4 border">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold small text-dark mb-1">Nama Modul <span class="text-danger">*</span></label>
+                                <input type="text" name="judul" class="form-control form-control-sm rounded-3 py-2" required value="{{ old('judul', $modul->judul) }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold small text-dark mb-1">Jam Pelajaran (JP) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" name="jam_pelajaran" class="form-control rounded-start-3 py-2" step="0.5" min="0.5" max="500" required placeholder="cth: 2" value="{{ old('jam_pelajaran', $modul->jp_formatted) }}">
+                                    <span class="input-group-text rounded-end-3 fw-bold bg-white">JP</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small text-dark mb-1">Deskripsi Modul (Opsional)</label>
+                                <input type="text" name="deskripsi" class="form-control form-control-sm rounded-3 py-2" placeholder="Deskripsi singkat modul..." value="{{ old('deskripsi', $modul->deskripsi) }}">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -200,8 +224,9 @@
                                     <input type="text" name="existing_sub_materi[{{ $sm->id_sub_materi }}][judul]" class="form-control rounded-3 py-2 input-sub-judul" required value="{{ $sm->judul }}">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label fw-bold small text-dark">Apakah Ada Tugas Kuis?</label>
-                                    <select name="existing_sub_materi[{{ $sm->id_sub_materi }}][ada_kuis]" class="form-select rounded-3 py-2 select-ada-kuis" data-target="#existingKuisWrapper_{{ $sm->id_sub_materi }}">
+                                    <label class="form-label fw-bold small text-dark">Apakah Ada Tugas Kuis? <span class="text-danger">*</span></label>
+                                    <select name="existing_sub_materi[{{ $sm->id_sub_materi }}][ada_kuis]" class="form-select rounded-3 py-2 select-ada-kuis" data-target="#existingKuisWrapper_{{ $sm->id_sub_materi }}" required>
+                                        <option value="" disabled>-- Pilih Kuis --</option>
                                         <option value="0" {{ !$sm->ada_kuis ? 'selected' : '' }}>Tidak Ada Kuis</option>
                                         <option value="1" {{ $sm->ada_kuis ? 'selected' : '' }}>Ya, Ada Tugas Kuis</option>
                                     </select>
@@ -500,8 +525,9 @@
                     <input type="text" name="new_sub_materi[${sIdx}][judul]" class="form-control rounded-3 py-2 input-sub-judul" required placeholder="Contoh: Bab 2 — Pengantar dan Konsep Lanjutan" value="Materi Pembelajaran ${totalCards}">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-bold small text-dark">Apakah Ada Tugas Kuis?</label>
-                    <select name="new_sub_materi[${sIdx}][ada_kuis]" class="form-select rounded-3 py-2 select-ada-kuis-new">
+                    <label class="form-label fw-bold small text-dark">Apakah Ada Tugas Kuis? <span class="text-danger">*</span></label>
+                    <select name="new_sub_materi[${sIdx}][ada_kuis]" class="form-select rounded-3 py-2 select-ada-kuis-new" required>
+                        <option value="" disabled selected>-- Pilih Kuis --</option>
                         <option value="0">Tidak Ada Kuis</option>
                         <option value="1">Ya, Ada Tugas Kuis</option>
                     </select>

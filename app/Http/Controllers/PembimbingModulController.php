@@ -55,8 +55,10 @@ class PembimbingModulController extends Controller
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
             'warna_folder' => 'nullable|string|max:50',
+            'jam_pelajaran' => 'required|numeric|min:0.5|max:500',
             'sub_materi' => 'required|array|min:1',
             'sub_materi.*.judul' => 'required|string|max:255',
+            'sub_materi.*.ada_kuis' => 'required|in:0,1',
             'sub_materi.*.deskripsi' => 'nullable|string',
         ]);
 
@@ -69,6 +71,7 @@ class PembimbingModulController extends Controller
                 'deskripsi' => $request->input('deskripsi'),
                 'warna_folder' => $request->input('warna_folder', '#2563eb'),
                 'durasi_kuis' => 15,
+                'jam_pelajaran' => $request->filled('jam_pelajaran') ? $request->input('jam_pelajaran') : null,
             ]);
 
             // 2. Simpan Sub Materi
@@ -204,17 +207,25 @@ class PembimbingModulController extends Controller
             'judul' => 'nullable|string|max:255',
             'deskripsi' => 'nullable|string',
             'warna_folder' => 'nullable|string|max:50',
+            'jam_pelajaran' => 'required|numeric|min:0.5|max:500',
+            'existing_sub_materi.*.ada_kuis' => 'required|in:0,1',
+            'new_sub_materi.*.ada_kuis' => 'required|in:0,1',
         ]);
 
         DB::beginTransaction();
         try {
-            // 1. Update info modul jika diubah
+            // 1. Update info modul (judul, deskripsi, JP)
+            $modulUpdate = [];
             if ($request->filled('judul')) {
-                $modul->update([
-                    'judul' => $request->input('judul'),
-                    'deskripsi' => $request->input('deskripsi', $modul->deskripsi),
-                    'warna_folder' => $request->input('warna_folder', $modul->warna_folder ?? '#2563eb'),
-                ]);
+                $modulUpdate['judul'] = $request->input('judul');
+                $modulUpdate['deskripsi'] = $request->input('deskripsi', $modul->deskripsi);
+                $modulUpdate['warna_folder'] = $request->input('warna_folder', $modul->warna_folder ?? '#2563eb');
+            }
+            if ($request->has('jam_pelajaran')) {
+                $modulUpdate['jam_pelajaran'] = $request->filled('jam_pelajaran') ? $request->input('jam_pelajaran') : null;
+            }
+            if (!empty($modulUpdate)) {
+                $modul->update($modulUpdate);
             }
 
             // 2. Update existing sub materi & upload new files/videos/soals to them
@@ -397,6 +408,7 @@ class PembimbingModulController extends Controller
         $request->validate([
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
+            'ada_kuis' => 'required|in:0,1',
             'durasi_kuis' => 'nullable|integer|min:1|max:180',
         ]);
 
@@ -494,6 +506,7 @@ class PembimbingModulController extends Controller
         $request->validate([
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
+            'ada_kuis' => 'required|in:0,1',
             'durasi_kuis' => 'nullable|integer|min:1|max:180',
         ]);
 

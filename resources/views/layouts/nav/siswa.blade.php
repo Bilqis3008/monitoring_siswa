@@ -43,7 +43,7 @@
                 <ul class="nav-list ms-auto">
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('siswa.siswa') ? 'active' : '' }}"
-                            href="{{ route('siswa.siswa') }}">Dashboard</a>
+                            href="{{ route('siswa.siswa') }}">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('siswa.absensi') ? 'active' : '' }}"
