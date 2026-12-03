@@ -39,7 +39,18 @@ class SiswaProfilController extends SiswaBaseController
             'sekolah' => ['required', 'string', 'max:150'],
             'perusahaan' => ['required', 'string', 'max:150'],
             'foto_profil' => ['nullable', 'image', 'max:2048'],
+            // Nomor tujuan notifikasi WA kehadiran: peserta boleh mengubahnya sendiri.
+            'no_hp_ortu' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+        ], [], [
+            'no_hp_ortu' => 'WA orang tua/wali',
+            'no_hp_pembimbing' => 'WA pembimbing sekolah',
         ]);
+
+        // Simpan format seragam 628xx; kolom dikosongkan -> null (WA ke penerima itu dilewati).
+        foreach (['no_hp_ortu', 'no_hp_pembimbing'] as $kolom) {
+            $validated[$kolom] = \App\Support\NomorHp::normalisasi($validated[$kolom] ?? null);
+        }
 
         if ($request->hasFile('foto_profil')) {
             // Hapus foto lama jika ada
