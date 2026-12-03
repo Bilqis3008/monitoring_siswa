@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminAbsensiController;
 use App\Http\Controllers\AdminIzinController;
 use App\Http\Controllers\AdminNotifikasiWaController;
+use App\Http\Controllers\AdminPengaturanAbsensiController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\AdminPembimbingController;
@@ -65,6 +66,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
     Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
     Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
+    // Pengaturan jam & hari absensi oleh admin
+    Route::get('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'index'])->name('admin.pengaturanAbsensi');
+    Route::put('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'simpan'])->name('admin.pengaturanAbsensi.simpan');
+    Route::delete('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'kembalikan'])->name('admin.pengaturanAbsensi.kembalikan');
     // Riwayat notifikasi WA (nomor tujuan diisi di akun peserta)
     Route::get('/admin/notifikasi-wa', [AdminNotifikasiWaController::class, 'index'])->name('admin.notifikasiWa');
     Route::put('/admin/notifikasi-wa/format', [AdminNotifikasiWaController::class, 'simpanFormat'])->name('admin.notifikasiWa.simpanFormat');

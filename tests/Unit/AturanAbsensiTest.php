@@ -111,6 +111,28 @@ class AturanAbsensiTest extends TestCase
         $this->assertSame(135, $this->aturan->menitTerlambat('10:00'));
     }
 
+    public function test_nama_hari_kerja_untuk_pesan(): void
+    {
+        $this->assertSame('Senin sampai Jumat', $this->aturan->namaHariKerja());
+
+        $config = [
+            'timezone' => 'Asia/Jakarta', 'hari_kerja' => [1, 3, 5],
+            'masuk' => ['mulai' => '06:30', 'tepat_waktu' => '07:45', 'tutup' => '12:00'],
+            'pulang' => ['mulai' => '16:00', 'tutup' => '17:00'],
+            'izin' => ['mundur_maks_hari' => 7, 'maju_maks_hari' => 30, 'durasi_maks_hari' => 14, 'lampiran_maks_kb' => 2048],
+        ];
+        $this->assertSame('Senin, Rabu, Jumat', (new AturanAbsensi($config))->namaHariKerja());
+        $this->assertSame('Senin sampai Sabtu', (new AturanAbsensi(['hari_kerja' => [6, 1, 2, 3, 4, 5]] + $config))->namaHariKerja());
+        $this->assertSame(7, (new AturanAbsensi($config))->izin()['mundur_maks_hari']);
+    }
+
+    public function test_pesan_tolak_menyebut_hari_kerja_yang_berlaku(): void
+    {
+        $minggu = \Carbon\Carbon::parse('2026-12-06 08:00:00', 'Asia/Jakarta');
+
+        $this->assertStringContainsString('Senin sampai Jumat', $this->aturan->cekMasuk($minggu)['pesan']);
+    }
+
     public function test_teks_jadwal(): void
     {
         $this->assertSame('06:30 - 12:00', $this->aturan->jadwalMasuk());
