@@ -302,7 +302,7 @@
                                         </div>
                                         <div class="me-auto">
                                             <h6 class="fw-bold mb-0">Template Sertifikat</h6>
-                                            <small class="text-muted">Unggah template sertifikat (gambar tanpa nama) dan atur posisi nama peserta.</small>
+                                            <small class="text-muted">Unggah template sertifikat (gambar tanpa nama) dan atur posisi tulisan. Nama peserta serta predikat dan nilai dari pembimbing terisi otomatis.</small>
                                         </div>
                                         <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill px-3">
                                             <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
@@ -325,6 +325,12 @@
                                             </div>
                                             <div class="card-body p-4">
                                                 <input type="hidden" name="konfigurasi[{{ $index }}][id]" value="{{ $lap->id }}">
+
+                                                <div class="alert alert-info small">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    Pengaturan di bawah ini hanya dipakai kalau <strong>template sertifikat belum diunggah</strong>.
+                                                    Setelah template diunggah, tulisan diatur di halaman <a href="{{ route('admin.templateSertifikat') }}">Template Sertifikat</a>.
+                                                </div>
                                                 
                                                 <div class="row g-4">
                                                     <div class="col-md-7">

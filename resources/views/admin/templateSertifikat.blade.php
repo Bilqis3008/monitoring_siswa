@@ -20,7 +20,7 @@
     <div class="izin-header">
         <div>
             <h3 class="izin-title">Template Sertifikat</h3>
-            <p class="izin-subtitle">Unggah template sertifikat tanpa nama. Nama peserta ditempel otomatis di posisi yang kamu atur.</p>
+            <p class="izin-subtitle">Unggah template sertifikat tanpa nama. Nama peserta, predikat, dan nilai dari pembimbing ditempel otomatis di posisi yang kamu atur.</p>
         </div>
         @if ($template)
             <a href="{{ route('admin.templateSertifikat.pratinjau') }}" target="_blank" class="btn btn-outline-primary btn-sm">
@@ -153,7 +153,7 @@
         <script>
             window.SERT_CONTOH = {
                 nama: 'Nama Peserta Magang', nisn: '1234567890', sekolah: 'SMK Contoh',
-                predikat: 'A — Sangat Baik', tgl_mulai: '03 September 2026', tgl_selesai: '03 Desember 2026'
+                predikat: 'A — Sangat Baik', nilai_rata: '87,50', pembimbing: 'Nama Pembimbing Lapangan', tgl_mulai: '03 September 2026', tgl_selesai: '03 Desember 2026'
             };
             window.SERT_FONT = @json($fonts);
         </script>

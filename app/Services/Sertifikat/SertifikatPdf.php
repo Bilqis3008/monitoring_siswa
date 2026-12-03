@@ -3,6 +3,7 @@
 namespace App\Services\Sertifikat;
 
 use App\Models\KonfigurasiLaporan;
+use App\Models\Siswa;
 use App\Models\TemplateSertifikat;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -47,9 +48,32 @@ class SertifikatPdf
             'nisn' => (string) ($siswa->nisn ?? ''),
             'sekolah' => (string) ($siswa->sekolah ?? ''),
             'predikat' => (string) (($siswa->predikat_nilai ?? null) ?: ($konfigurasi->predikat_nilai ?? '')),
+            'nilai_rata' => $this->nilaiRata($siswa),
+            'pembimbing' => $this->namaPembimbing($siswa),
             'tgl_mulai' => $tanggal($siswa->tgl_mulai_magang ?? null),
             'tgl_selesai' => $tanggal($siswa->tgl_selesai_magang ?? null),
         ];
+    }
+
+    /** Nilai rata-rata dari penilaian pembimbing ("85,50"); kosong kalau belum ada penilaian. */
+    private function nilaiRata(object $siswa): string
+    {
+        if ($siswa instanceof Siswa) {
+            $rata = $siswa->penilaians()->where('pemberi_nilai', 'Dosen Pembimbing')->avg('rata_rata');
+        } else {
+            $rata = $siswa->nilai_rata ?? null; // objek contoh (pratinjau)
+        }
+
+        return $rata === null || $rata === '' ? '' : number_format((float) $rata, 2, ',', '.');
+    }
+
+    private function namaPembimbing(object $siswa): string
+    {
+        if ($siswa instanceof Siswa) {
+            return (string) ($siswa->pembimbing?->nama ?? '');
+        }
+
+        return (string) ($siswa->nama_pembimbing ?? '');
     }
 
     /**
@@ -67,9 +91,15 @@ class SertifikatPdf
                 continue;
             }
 
+            // Baris yang semua penandanya kosong dilewati (mis. "Pembimbing: {pembimbing}" untuk peserta
+            // tanpa pembimbing), supaya tidak tercetak label tanpa isi.
+            if (self::semuaPenandaKosong((string) $k['teks'], $data)) {
+                continue;
+            }
+
             $teks = self::isiPenanda((string) $k['teks'], $data);
             if (trim($teks) === '') {
-                continue; // mis. {predikat} kosong: baris dilewati, tidak mencetak tulisan setengah jadi
+                continue;
             }
             if ($k['kapital']) {
                 $teks = mb_strtoupper($teks);
@@ -90,6 +120,15 @@ class SertifikatPdf
         }
 
         return $hasil;
+    }
+
+    /** Benar kalau teks punya penanda dikenal dan nilai semuanya kosong. */
+    public static function semuaPenandaKosong(string $teks, array $data): bool
+    {
+        preg_match_all('/\{([a-z_]+)\}/', $teks, $cocok);
+        $dikenal = array_values(array_filter($cocok[1], fn ($k) => array_key_exists($k, $data)));
+
+        return $dikenal !== [] && array_reduce($dikenal, fn ($semua, $k) => $semua && trim((string) $data[$k]) === '', true);
     }
 
     /** Ganti {nama}, {nisn}, dst. dengan datanya. Penanda yang tidak dikenal dibiarkan. */

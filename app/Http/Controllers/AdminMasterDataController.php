@@ -222,6 +222,8 @@ class AdminMasterDataController extends Controller
             'nisn' => '1234567890',
             'sekolah' => 'SMK Contoh',
             'predikat_nilai' => 'A — Sangat Baik',
+            'nilai_rata' => 87.5,
+            'nama_pembimbing' => 'Nama Pembimbing Lapangan',
             'tgl_mulai_magang' => now()->subMonths(3)->toDateString(),
             'tgl_selesai_magang' => now()->toDateString(),
         ];

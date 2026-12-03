@@ -24,7 +24,9 @@ class TemplateSertifikat extends Model
         '{nama}' => 'Nama peserta',
         '{nisn}' => 'NISN',
         '{sekolah}' => 'Asal sekolah',
-        '{predikat}' => 'Predikat nilai, mis. A — Sangat Baik',
+        '{predikat}' => 'Predikat nilai dari pembimbing, mis. A — Sangat Baik',
+        '{nilai_rata}' => 'Nilai rata-rata dari penilaian pembimbing, mis. 85,50',
+        '{pembimbing}' => 'Nama pembimbing lapangan',
         '{tgl_mulai}' => 'Tanggal mulai magang',
         '{tgl_selesai}' => 'Tanggal selesai magang',
     ];

@@ -64,6 +64,38 @@ class SertifikatPdfTest extends TestCase
         $this->assertEqualsWithDelta(595.28, $t->ukuranHalamanPt()[0], 0.01);
     }
 
+    public function test_data_dari_objek_contoh_memuat_nilai_dan_pembimbing(): void
+    {
+        $contoh = (object) ['nama' => 'Ilham', 'nilai_rata' => 87.5, 'nama_pembimbing' => 'Budi', 'predikat_nilai' => 'A — Sangat Baik'];
+        $data = (new SertifikatPdf)->dataSiswa($contoh);
+
+        $this->assertSame('87,50', $data['nilai_rata']);
+        $this->assertSame('Budi', $data['pembimbing']);
+        $this->assertSame('A — Sangat Baik', $data['predikat']);
+    }
+
+    public function test_baris_nilai_dilewati_kalau_belum_ada_penilaian(): void
+    {
+        $kolom = ['baris2' => ['aktif' => true, 'teks' => '{nilai_rata}']];
+        $data = (new SertifikatPdf)->dataSiswa((object) ['nama' => 'Ilham']);
+        $baris = (new SertifikatPdf)->susunBaris($this->template($kolom), $data);
+
+        $this->assertSame('', $data['nilai_rata']);
+        $this->assertCount(1, $baris); // hanya baris nama; baris nilai kosong tidak dicetak
+    }
+
+    public function test_baris_label_tanpa_isi_dilewati(): void
+    {
+        $kolom = ['baris2' => ['aktif' => true, 'teks' => 'Pembimbing: {pembimbing}'], 'baris3' => ['aktif' => true, 'teks' => 'Nilai {nilai_rata} / predikat {predikat}']];
+        $data = ['nama' => 'Ilham', 'pembimbing' => '', 'nilai_rata' => '', 'predikat' => 'A'];
+        $baris = (new SertifikatPdf)->susunBaris($this->template($kolom), $data);
+
+        $this->assertCount(2, $baris);                        // nama + baris3 (sebagian terisi)
+        $this->assertSame('Nilai  / predikat A', $baris[1]['teks']);
+        $this->assertTrue(SertifikatPdf::semuaPenandaKosong('Pembimbing: {pembimbing}', $data));
+        $this->assertFalse(SertifikatPdf::semuaPenandaKosong('Teks tanpa penanda', $data));
+    }
+
     public function test_warna_tidak_valid_diganti_hitam(): void
     {
         $kolom = ['nama' => ['warna' => 'red;background:url(x)']];
