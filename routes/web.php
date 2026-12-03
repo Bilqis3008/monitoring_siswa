@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminAbsensiController;
 use App\Http\Controllers\AdminIzinController;
+use App\Http\Controllers\AdminAbsensiManualController;
 use App\Http\Controllers\AdminNotifikasiWaController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
@@ -65,6 +66,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
     Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
     Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
+    // Persetujuan Absensi Manual (dulu Lupa Isi) oleh admin
+    Route::get('/admin/absensi-manual', [AdminAbsensiManualController::class, 'index'])->name('admin.absensiManual');
+    Route::post('/admin/absensi-manual/{id}/setujui', [AdminAbsensiManualController::class, 'setujui'])->whereNumber('id')->name('admin.absensiManual.setujui');
+    Route::post('/admin/absensi-manual/{id}/tolak', [AdminAbsensiManualController::class, 'tolak'])->whereNumber('id')->name('admin.absensiManual.tolak');
     // Riwayat notifikasi WA (nomor tujuan diisi di akun peserta)
     Route::get('/admin/notifikasi-wa', [AdminNotifikasiWaController::class, 'index'])->name('admin.notifikasiWa');
     Route::put('/admin/notifikasi-wa/format', [AdminNotifikasiWaController::class, 'simpanFormat'])->name('admin.notifikasiWa.simpanFormat');

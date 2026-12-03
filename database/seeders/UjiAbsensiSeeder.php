@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Hash;
  *
  *   php artisan db:seed --class=UjiAbsensiSeeder
  *
- * Aktor aplikasi hanya peserta (siswa) dan admin. Akun uji peserta (password sama, hanya lokal):
- *   siswa.uji@simagang.test, siswa2.uji@simagang.test
+ * Akun uji (password sama, hanya lokal):
+ *   siswa.uji@simagang.test, siswa2.uji@simagang.test, pembimbing.uji@simagang.test
  *
  * Nomor WA orang tua & pembimbing kedua peserta diisi dari WA_TEST_NUMBER di .env (nomor developer).
  * Kalau kosong, nomor dibiarkan kosong — seeder TIDAK PERNAH mengisi nomor karangan, karena
@@ -39,6 +39,16 @@ class UjiAbsensiSeeder extends Seeder
         $now = now();
         $nomorUji = NomorHp::normalisasi(config('whatsapp.test_number'));
 
+        // Pembimbing lapangan uji (dummy) supaya alur persetujuan oleh pembimbing bisa dicoba.
+        DB::table('pembimbing')->updateOrInsert(
+            ['id_pembimbing' => 'UJI-PEMB-01'],
+            [
+                'nama' => 'Pembimbing Uji', 'email' => 'pembimbing.uji@simagang.test', 'password' => $password,
+                'jabatan' => 'Pembimbing Lapangan', 'instansi' => 'BPS Kabupaten Muara Enim', 'no_telp' => '-',
+                'created_at' => $now, 'updated_at' => $now,
+            ]
+        );
+
         // Dua peserta uji: peserta kedua dipakai kalau data peserta pertama sudah "terpakai" (sudah absen/izin).
         $siswaUji = [
             ['nisn' => '9900000001', 'nama' => 'Siswa Uji', 'email' => 'siswa.uji@simagang.test'],
@@ -52,7 +62,7 @@ class UjiAbsensiSeeder extends Seeder
                     'nama' => $s['nama'], 'email' => $s['email'], 'password' => $password,
                     'kelas' => 'XII', 'jurusan' => 'RPL', 'sekolah' => 'SMK Uji', 'jenis_kelamin' => 'L',
                     'no_hp' => null, 'no_hp_ortu' => $nomorUji, 'no_hp_pembimbing' => $nomorUji,
-                    'perusahaan' => 'Kantor Uji', 'status' => 'aktif',
+                    'perusahaan' => 'Kantor Uji', 'status' => 'aktif', 'id_pembimbing' => 'UJI-PEMB-01',
                     'tgl_mulai_magang' => $now->copy()->subMonth()->toDateString(),
                     'tgl_selesai_magang' => $now->copy()->addMonths(2)->toDateString(),
                     'created_at' => $now, 'updated_at' => $now,
