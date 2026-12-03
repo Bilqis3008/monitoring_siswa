@@ -32,6 +32,12 @@
         </div>
     </div>
 
+    <div class="d-flex justify-content-end mb-2">
+        <a href="{{ route('admin.pengaturanAbsensi') }}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-sliders-h me-1"></i> Pengaturan Absensi (jam &amp; hari kerja)
+        </a>
+    </div>
+
     <form method="GET" action="{{ route('admin.absensi') }}" class="izin-card mb-4">
         <div class="row g-2 align-items-end">
             <div class="col-md-7">

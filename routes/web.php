@@ -63,6 +63,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/izin', [AdminIzinController::class, 'index'])->name('admin.izin');
     Route::post('/admin/izin/{izin}/setujui', [AdminIzinController::class, 'setujui'])->whereNumber('izin')->name('admin.izin.setujui');
     Route::post('/admin/izin/{izin}/tolak', [AdminIzinController::class, 'tolak'])->whereNumber('izin')->name('admin.izin.tolak');
+    // Pengaturan jam & hari absensi oleh admin
+    Route::get('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'index'])->name('admin.pengaturanAbsensi');
+    Route::put('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'simpan'])->name('admin.pengaturanAbsensi.simpan');
+    Route::delete('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'kembalikan'])->name('admin.pengaturanAbsensi.kembalikan');
     // Koreksi absensi oleh admin (dengan jejak perubahan)
     Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
     Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
