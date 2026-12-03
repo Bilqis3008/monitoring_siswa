@@ -34,6 +34,12 @@ class PengajuanSiswa extends Model
         return $this->belongsTo(Admin::class, 'diproses_oleh', 'id_admin');
     }
 
+    /** Pembimbing lapangan yang menyetujui/menolak (kosong kalau diproses admin atau belum diproses). */
+    public function pembimbingPemroses()
+    {
+        return $this->belongsTo(Pembimbing::class, 'diproses_pembimbing', 'id_pembimbing');
+    }
+
     public function isPending(): bool
     {
         return $this->status === 'pending';

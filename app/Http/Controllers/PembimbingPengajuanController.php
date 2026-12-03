@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Siswa;
-use App\Models\Absensi;
-use App\Models\Logbook;
+use App\Models\Pembimbing;
 use App\Models\PengajuanSiswa;
+use App\Services\AbsensiManualService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,14 +15,13 @@ class PembimbingPengajuanController extends PembimbingBaseController
      */
     public function pengajuanSiswa(Request $request)
     {
-        /** @var \App\Models\Pembimbing $pembimbing */
-        $pembimbing = Auth::user();
+        $pembimbing = $this->pastikanPembimbing();
         $status = $request->input('status', 'pending');
 
         $pengajuans = PengajuanSiswa::whereHas('siswa', function($q) use ($pembimbing) {
                 $q->where('id_pembimbing', $pembimbing->id_pembimbing);
             })
-            ->with('siswa')
+            ->with(['siswa', 'admin:id_admin,nama', 'pembimbingPemroses:id_pembimbing,nama'])
             ->when($status, function($query, $status) {
                 if ($status !== 'semua') {
                     return $query->where('status', $status);
@@ -37,85 +35,42 @@ class PembimbingPengajuanController extends PembimbingBaseController
     }
 
     /**
-     * Memproses approval/penolakan pengajuan
+     * Memproses approval/penolakan pengajuan. Aturannya sama dengan sisi admin
+     * (lihat AbsensiManualService): penolakan wajib beralasan, tidak bisa diproses dua kali,
+     * dan izin/sakit yang sudah tercatat tidak ditimpa.
      */
-    public function updatePengajuan(Request $request, $id)
+    public function updatePengajuan(Request $request, $id, AbsensiManualService $layanan)
     {
         $request->validate([
-            'action' => 'required|in:approve,reject'
+            'action' => 'required|in:approve,reject',
+            'catatan' => 'nullable|string|max:500',
         ]);
 
-        /** @var \App\Models\Pembimbing $pembimbing */
-        $pembimbing = Auth::user();
+        $pembimbing = $this->pastikanPembimbing();
         $pengajuan = PengajuanSiswa::with('siswa')->findOrFail($id);
 
         if ($pengajuan->siswa->id_pembimbing !== $pembimbing->id_pembimbing) {
             return redirect()->back()->with('error', 'Akses ditolak.');
         }
 
-        if ($request->action === 'approve') {
-            $pengajuan->status = 'valid';
+        $pemroses = ['diproses_pembimbing' => $pembimbing->id_pembimbing];
 
-            if ($pengajuan->jenis === 'absensi') {
-                // Batas terlambat mengikuti config/absensi.php (bukan angka tetap).
-                $statusHadir = $pengajuan->jam_masuk
-                    ? \App\Services\AturanAbsensi::dariConfig()->statusMasuk($pengajuan->jam_masuk)
-                    : 'hadir';
+        [$jenis, $pesan] = $request->action === 'approve'
+            ? $layanan->setujui((int) $id, $pemroses, $request->input('catatan'))
+            : $layanan->tolak((int) $id, $pemroses, (string) $request->input('catatan', ''));
 
-                $existingAbsensi = Absensi::where('nisn', $pengajuan->nisn)
-                    ->where('tanggal', $pengajuan->tanggal)
-                    ->first();
+        return redirect()->back()->with($jenis, $pesan);
+    }
 
-                if ($existingAbsensi) {
-                    $existingAbsensi->update([
-                        'jam_masuk' => $pengajuan->jam_masuk ?: $existingAbsensi->jam_masuk,
-                        'jam_pulang' => $pengajuan->jam_pulang ?: $existingAbsensi->jam_pulang,
-                        'status' => $statusHadir,
-                        'verifikasi' => 'verified',
-                        'keterangan' => 'Validasi Absensi Manual',
-                    ]);
-                } else {
-                    Absensi::create([
-                        'nisn' => $pengajuan->nisn,
-                        'tanggal' => $pengajuan->tanggal,
-                        'jam_masuk' => $pengajuan->jam_masuk,
-                        'jam_pulang' => $pengajuan->jam_pulang,
-                        'status' => $statusHadir,
-                        'verifikasi' => 'verified',
-                        'keterangan' => 'Validasi Absensi Manual',
-                    ]);
-                }
-            } else if ($pengajuan->jenis === 'kegiatan') {
-                $existingLogbook = Logbook::where('nisn', $pengajuan->nisn)
-                    ->where('tanggal', $pengajuan->tanggal)
-                    ->first();
-                    
-                if ($existingLogbook) {
-                    $existingLogbook->update([
-                        'kegiatan' => $pengajuan->deskripsi,
-                        'status' => 'verified',
-                        'catatan_pembimbing' => 'Validasi Absensi Manual (logbook)'
-                    ]);
-                } else {
-                    Logbook::create([
-                        'nisn' => $pengajuan->nisn,
-                        'tanggal' => $pengajuan->tanggal,
-                        'kegiatan' => $pengajuan->deskripsi,
-                        'status' => 'verified',
-                        'catatan_pembimbing' => 'Validasi Absensi Manual (logbook)'
-                    ]);
-                }
-            }
+    /**
+     * Hanya akun pembimbing. Tanpa ini, peserta (yang juga punya kolom id_pembimbing) bisa membuka
+     * halaman ini dan lolos pengecekan kepemilikan di bawah.
+     */
+    private function pastikanPembimbing(): Pembimbing
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof Pembimbing, 403);
 
-            $message = 'Pengajuan berhasil disetujui dan data otomatis ditambahkan ke sistem.';
-
-        } else {
-            $pengajuan->status = 'ditolak';
-            $message = 'Pengajuan ditolak.';
-        }
-
-        $pengajuan->save();
-
-        return redirect()->back()->with('success', $message);
+        return $user;
     }
 }

@@ -122,9 +122,9 @@
                                         <div class="small">{{ \Illuminate\Support\Str::limit($p->deskripsi, 100) }}</div>
                                     @endif
                                     <div class="small text-muted mt-1">Alasan: {{ \Illuminate\Support\Str::limit($p->alasan_terlambat, 100) }}</div>
-                                    @if ($p->status === 'ditolak' && $p->catatan_admin)
+                                    @if ($p->status === 'ditolak' && $p->catatan_penyetuju)
                                         <div class="mt-2 p-2 rounded-3 bg-light border-start border-3 border-danger small">
-                                            <span class="text-danger fw-bold">Alasan ditolak:</span> "{{ $p->catatan_admin }}"
+                                            <span class="text-danger fw-bold">Alasan ditolak:</span> "{{ $p->catatan_penyetuju }}"
                                         </div>
                                     @endif
                                 </td>

@@ -110,11 +110,11 @@
                                     <span class="izin-badge {{ $labelStatus[$p->status][1] ?? '' }}">{{ $labelStatus[$p->status][0] ?? $p->status }}</span>
                                     @if (! $p->isPending())
                                         <span class="d-block small text-muted mt-1">
-                                            @if ($p->admin) oleh {{ $p->admin->nama }}<br>@else oleh pembimbing<br>@endif
+                                            oleh {{ $p->admin?->nama ?? ($p->pembimbingPemroses ? 'pembimbing '.$p->pembimbingPemroses->nama : 'pembimbing') }}<br>
                                             {{ $p->diproses_pada?->translatedFormat('d M Y H:i') }}
                                         </span>
-                                        @if ($p->catatan_admin)
-                                            <span class="d-block small mt-1">Catatan: {{ $p->catatan_admin }}</span>
+                                        @if ($p->catatan_penyetuju)
+                                            <span class="d-block small mt-1">Catatan: {{ $p->catatan_penyetuju }}</span>
                                         @endif
                                     @endif
                                 </td>
@@ -136,7 +136,7 @@
                                             <div class="collapse" id="tolak-{{ $p->getKey() }}">
                                                 <form action="{{ route('admin.absensiManual.tolak', $p->getKey()) }}" method="POST" class="text-start">
                                                     @csrf
-                                                    <textarea name="catatan_admin" class="form-control form-control-sm mb-2" rows="2"
+                                                    <textarea name="catatan_penyetuju" class="form-control form-control-sm mb-2" rows="2"
                                                         maxlength="500" required placeholder="Alasan penolakan"></textarea>
                                                     <button type="submit" class="btn btn-danger btn-sm w-100">Kirim Penolakan</button>
                                                 </form>
