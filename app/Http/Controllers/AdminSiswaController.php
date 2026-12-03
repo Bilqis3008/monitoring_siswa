@@ -476,10 +476,7 @@ class AdminSiswaController extends Controller
 
         $siswa->load(['pembimbing', 'tahunAjaran']);
         $fileName = "Sertifikat_Magang_{$siswa->nisn}.pdf";
-        $pdf = Pdf::loadView('siswa.sertifikat', [
-            'user' => $siswa,
-            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'sertifikat')->first()
-        ])->setPaper('a4', 'landscape');
+        $pdf = app(\App\Services\Sertifikat\SertifikatPdf::class)->buat($siswa);
         
         return $pdf->stream($fileName);
     }
