@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminAbsensiController;
 use App\Http\Controllers\AdminIzinController;
 use App\Http\Controllers\AdminNotifikasiWaController;
+use App\Http\Controllers\AdminTemplateSertifikatController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\AdminPembimbingController;
@@ -229,6 +230,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/admin/prodi/{id}', [AdminMasterDataController::class, 'destroyProdi'])->name('admin.destroyProdi');
     Route::put('/admin/konfigurasi-laporan', [AdminMasterDataController::class, 'updateKonfigurasiLaporan'])->name('admin.updateKonfigurasiLaporan');
     Route::get('/admin/konfigurasi-laporan/preview-sertifikat', [AdminMasterDataController::class, 'previewSertifikat'])->name('admin.konfigurasiLaporan.previewSertifikat');
+    // Template sertifikat (gambar tanpa nama) yang diunggah admin + posisi tulisan (cek admin di controller)
+    Route::get('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'index'])->name('admin.templateSertifikat');
+    Route::post('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'unggah'])->name('admin.templateSertifikat.unggah');
+    Route::put('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'simpan'])->name('admin.templateSertifikat.simpan');
+    Route::delete('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'hapus'])->name('admin.templateSertifikat.hapus');
+    Route::get('/admin/template-sertifikat/gambar', [AdminTemplateSertifikatController::class, 'gambar'])->name('admin.templateSertifikat.gambar');
+    Route::get('/admin/template-sertifikat/pratinjau', [AdminTemplateSertifikatController::class, 'pratinjau'])->name('admin.templateSertifikat.pratinjau');
     
     // Profil Admin
     Route::get('/admin/profil', [AuthController::class, 'adminProfil'])->name('admin.profil');

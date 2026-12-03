@@ -289,11 +289,7 @@ class SiswaLaporanController extends SiswaBaseController
         
         $fileName = "Sertifikat_Magang_{$user->nisn}.pdf";
 
-        $pdf = Pdf::loadView('siswa.sertifikat', [
-            'user' => $user,
-            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'sertifikat')->first()
-        ])
-            ->setPaper('a4', 'landscape');
+        $pdf = app(\App\Services\Sertifikat\SertifikatPdf::class)->buat($user);
         
         if ($request->has('download')) {
             return $pdf->download($fileName);

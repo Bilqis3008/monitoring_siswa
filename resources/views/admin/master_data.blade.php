@@ -306,6 +306,9 @@
                                                         <h6 class="fw-bold mb-0">Konfigurasi Sertifikat Magang</h6>
                                                         <small class="text-muted">Desain, warna, dan konten sertifikat</small>
                                                     </div>
+                                                    <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill ms-auto">
+                                                        <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
+                                                    </a>
                                                 </div>
                                             </div>
                                             <div class="card-body p-4">
