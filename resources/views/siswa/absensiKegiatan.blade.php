@@ -11,9 +11,15 @@
 @push('scripts')
     <script src="{{ asset('assets/js/siswa/absensi-kamera.js') }}"></script>
     <script src="{{ asset('assets/js/siswa/absensiKegiatan-siswa.js') }}"></script>
+    <script src="{{ asset('assets/js/siswa/absensi-manual.js') }}"></script>
 @endpush
 
 @section('body')
+    @php
+        // Tab yang terbuka: dari session (setelah simpan) atau dari error validasi form Absensi Manual.
+        $tabAktif = session('active_tab')
+            ?? (($errors->hasBag('manual') && $errors->getBag('manual')->any()) ? 'manual' : 'absensi');
+    @endphp
     <div class="page-wrapper" 
          data-absensi-detail="{{ route('siswa.absensi.detail') }}"
          data-logbook-detail="{{ route('siswa.logbook.detail') }}"
@@ -56,18 +62,25 @@
         <!-- Custom Tabs -->
         <div class="tabs-wrapper">
             <div class="tabs-nav" role="tablist">
-                <button class="tab-button {{ session('active_tab') == 'logbook' ? '' : 'active' }}" id="tab-absensi"
+                <button class="tab-button {{ $tabAktif === 'absensi' ? 'active' : '' }}" id="tab-absensi"
                     data-bs-toggle="pill" data-bs-target="#pills-absensi" type="button" role="tab"
-                    aria-selected="{{ session('active_tab') == 'logbook' ? 'false' : 'true' }}">
+                    aria-selected="{{ $tabAktif === 'absensi' ? 'true' : 'false' }}">
                     <i class="fas fa-calendar-check"></i>
                     <span>Absensi</span>
                 </button>
 
-                <button class="tab-button {{ session('active_tab') == 'logbook' ? 'active' : '' }}" id="tab-logbook"
+                <button class="tab-button {{ $tabAktif === 'logbook' ? 'active' : '' }}" id="tab-logbook"
                     data-bs-toggle="pill" data-bs-target="#pills-logbook" type="button" role="tab"
-                    aria-selected="{{ session('active_tab') == 'logbook' ? 'true' : 'false' }}">
+                    aria-selected="{{ $tabAktif === 'logbook' ? 'true' : 'false' }}">
                     <i class="fas fa-edit"></i>
                     <span>Logbook</span>
+                </button>
+
+                <button class="tab-button {{ $tabAktif === 'manual' ? 'active' : '' }}" id="tab-manual"
+                    data-bs-toggle="pill" data-bs-target="#pills-manual" type="button" role="tab"
+                    aria-selected="{{ $tabAktif === 'manual' ? 'true' : 'false' }}">
+                    <i class="fas fa-user-edit"></i>
+                    <span>Absensi Manual</span>
                 </button>
             </div>
         </div>
@@ -75,7 +88,7 @@
         <div class="tab-content" id="pills-tabContent">
 
             <!-- TAB ABSENSI -->
-            <div class="tab-pane fade {{ session('active_tab') == 'logbook' ? '' : 'show active' }}" id="pills-absensi"
+            <div class="tab-pane fade {{ $tabAktif === 'absensi' ? 'show active' : '' }}" id="pills-absensi"
                 role="tabpanel">
                 <div class="content-grid">
                     <!-- Left: Action Card -->
@@ -247,7 +260,7 @@
             </div>
 
             <!-- TAB LOGBOOK -->
-            <div class="tab-pane fade {{ session('active_tab') == 'logbook' ? 'show active' : '' }}" id="pills-logbook"
+            <div class="tab-pane fade {{ $tabAktif === 'logbook' ? 'show active' : '' }}" id="pills-logbook"
                 role="tabpanel">
                 <div class="content-grid">
                     <!-- Form Input Logbook -->
@@ -386,6 +399,11 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- TAB ABSENSI MANUAL (dulu "Lupa Isi") -->
+            <div class="tab-pane fade {{ $tabAktif === 'manual' ? 'show active' : '' }}" id="pills-manual" role="tabpanel">
+                @include('siswa.partials.absensi-manual')
             </div>
         </div>
     </div>
