@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 class PembimbingPengajuanController extends PembimbingBaseController
 {
     /**
-     * Menampilkan daftar pengajuan (Lupa Absensi / Kegiatan) dari siswa binaan
+     * Menampilkan daftar pengajuan (Absensi Manual: absensi / kegiatan) dari siswa binaan
      */
     public function pengajuanSiswa(Request $request)
     {
@@ -72,7 +72,7 @@ class PembimbingPengajuanController extends PembimbingBaseController
                         'jam_pulang' => $pengajuan->jam_pulang ?: $existingAbsensi->jam_pulang,
                         'status' => $statusHadir,
                         'verifikasi' => 'verified',
-                        'keterangan' => 'Validasi Lupa Absensi',
+                        'keterangan' => 'Validasi Absensi Manual',
                     ]);
                 } else {
                     Absensi::create([
@@ -82,7 +82,7 @@ class PembimbingPengajuanController extends PembimbingBaseController
                         'jam_pulang' => $pengajuan->jam_pulang,
                         'status' => $statusHadir,
                         'verifikasi' => 'verified',
-                        'keterangan' => 'Validasi Lupa Absensi',
+                        'keterangan' => 'Validasi Absensi Manual',
                     ]);
                 }
             } else if ($pengajuan->jenis === 'kegiatan') {
@@ -94,7 +94,7 @@ class PembimbingPengajuanController extends PembimbingBaseController
                     $existingLogbook->update([
                         'kegiatan' => $pengajuan->deskripsi,
                         'status' => 'verified',
-                        'catatan_pembimbing' => 'Validasi Lupa Kegiatan'
+                        'catatan_pembimbing' => 'Validasi Absensi Manual (logbook)'
                     ]);
                 } else {
                     Logbook::create([
@@ -102,7 +102,7 @@ class PembimbingPengajuanController extends PembimbingBaseController
                         'tanggal' => $pengajuan->tanggal,
                         'kegiatan' => $pengajuan->deskripsi,
                         'status' => 'verified',
-                        'catatan_pembimbing' => 'Validasi Lupa Kegiatan'
+                        'catatan_pembimbing' => 'Validasi Absensi Manual (logbook)'
                     ]);
                 }
             }

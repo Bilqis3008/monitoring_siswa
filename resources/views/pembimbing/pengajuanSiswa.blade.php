@@ -14,7 +14,7 @@
         <div class="page-header animate-fade-in">
             <div class="header-content">
                 <h3 class="header-title">Persetujuan Pengajuan<span class="dot-primary">.</span></h3>
-                <p class="header-subtitle">Kelola request lupa absensi atau kegiatan dari siswa binaan Anda.</p>
+                <p class="header-subtitle">Kelola pengajuan absensi manual (absensi atau kegiatan yang terlewat) dari siswa binaan Anda.</p>
             </div>
         </div>
 
@@ -73,8 +73,8 @@
                             <thead>
                                 <tr>
                                     <th class="col-student">Siswa & Waktu</th>
-                                    <th class="col-info">Informasi Lupa</th>
-                                    <th class="col-reason">Alasan Keterlambatan</th>
+                                    <th class="col-info">Informasi Pengajuan</th>
+                                    <th class="col-reason">Alasan</th>
                                     <th class="col-status">Status</th>
                                     <th class="col-action">Aksi</th>
                                 </tr>

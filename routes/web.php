@@ -72,7 +72,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/notifikasi-wa/{notifikasi}/kirim-ulang', [AdminNotifikasiWaController::class, 'kirimUlang'])->whereNumber('notifikasi')->name('admin.notifikasiWa.kirimUlang');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 
-    // Pengajuan Lupa Absensi / Kegiatan
+    // Absensi Manual (dulu "Lupa Isi"): GET lama diarahkan ke tab Absensi Manual di /siswa/absensi
     Route::get('/siswa/pengajuan', [SiswaPengajuanController::class, 'pengajuan'])->name('siswa.pengajuan');
     Route::post('/siswa/pengajuan', [SiswaPengajuanController::class, 'storePengajuan'])->name('siswa.pengajuan.store');
 
