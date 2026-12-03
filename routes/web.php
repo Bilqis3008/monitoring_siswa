@@ -62,14 +62,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/izin', [AdminIzinController::class, 'index'])->name('admin.izin');
     Route::post('/admin/izin/{izin}/setujui', [AdminIzinController::class, 'setujui'])->whereNumber('izin')->name('admin.izin.setujui');
     Route::post('/admin/izin/{izin}/tolak', [AdminIzinController::class, 'tolak'])->whereNumber('izin')->name('admin.izin.tolak');
-    // Koreksi absensi oleh admin (dengan jejak perubahan)
-    Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
-    Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
-    Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
     // Pengaturan jam & hari absensi oleh admin
     Route::get('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'index'])->name('admin.pengaturanAbsensi');
     Route::put('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'simpan'])->name('admin.pengaturanAbsensi.simpan');
     Route::delete('/admin/pengaturan-absensi', [AdminPengaturanAbsensiController::class, 'kembalikan'])->name('admin.pengaturanAbsensi.kembalikan');
+    // Koreksi absensi oleh admin (dengan jejak perubahan)
+    Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
+    Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
+    Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
     // Riwayat notifikasi WA (nomor tujuan diisi di akun peserta)
     Route::get('/admin/notifikasi-wa', [AdminNotifikasiWaController::class, 'index'])->name('admin.notifikasiWa');
     Route::put('/admin/notifikasi-wa/format', [AdminNotifikasiWaController::class, 'simpanFormat'])->name('admin.notifikasiWa.simpanFormat');
