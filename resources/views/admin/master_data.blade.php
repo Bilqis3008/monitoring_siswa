@@ -294,6 +294,21 @@
 
                             <!-- TAB 3: SERTIFIKAT -->
                             <div class="tab-pane fade" id="sub-sertifikat" role="tabpanel">
+                                {{-- Selalu tampil (tidak bergantung pada baris konfigurasi laporan) --}}
+                                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                                    <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+                                        <div class="icon-box-premium" style="background: rgba(13, 110, 253, 0.08); width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #0d6efd;">
+                                            <i class="fas fa-file-image"></i>
+                                        </div>
+                                        <div class="me-auto">
+                                            <h6 class="fw-bold mb-0">Template Sertifikat</h6>
+                                            <small class="text-muted">Unggah template sertifikat (gambar tanpa nama) dan atur posisi nama peserta.</small>
+                                        </div>
+                                        <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+                                            <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
+                                        </a>
+                                    </div>
+                                </div>
                                 @foreach($laporans as $index => $lap)
                                     @if($lap->tipe_laporan == 'sertifikat')
                                         <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
@@ -306,9 +321,6 @@
                                                         <h6 class="fw-bold mb-0">Konfigurasi Sertifikat Magang</h6>
                                                         <small class="text-muted">Desain, warna, dan konten sertifikat</small>
                                                     </div>
-                                                    <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill ms-auto">
-                                                        <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
-                                                    </a>
                                                 </div>
                                             </div>
                                             <div class="card-body p-4">
