@@ -55,6 +55,7 @@
                 </tr>
             </thead>
             <tbody>
+                @php $aturanRekap = $aturan ?? \App\Services\AturanAbsensi::dariConfig(); @endphp
                 @foreach($anggota as $idx => $sis)
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>
@@ -64,10 +65,10 @@
                         @for($d = 1; $d <= $daysInMonth; $d++)
                             @php
                                 $date = \Carbon\Carbon::createFromDate($year, $month, $d);
-                                $isWeekend = $date->isWeekend();
+                                $isHolidayOrWeekend = !$aturanRekap->isHariKerja($date);
                                 $absen = $sis->absensis->firstWhere('tanggal', $date->toDateString());
                                 $statusChar = '';
-                                $class = $isWeekend ? 'status-holiday' : '';
+                                $class = $isHolidayOrWeekend ? 'status-holiday' : '';
 
                                 if ($absen) {
                                     $statusMapping = [
@@ -79,10 +80,10 @@
                                     ];
                                     $statusChar = $statusMapping[$absen->status] ?? strtoupper(substr($absen->status, 0, 1));
                                     
-                                    if (!$isWeekend) {
+                                    if (!$isHolidayOrWeekend) {
                                         $class = 'status-' . strtolower(substr($absen->status, 0, 1));
                                     }
-                                } elseif (!$isWeekend && $date->lte(\Carbon\Carbon::today())) {
+                                } elseif (!$isHolidayOrWeekend && $date->lte(\Carbon\Carbon::today())) {
                                     // CHECK: Internship start date
                                     $internStart = $sis->tgl_mulai_magang ? \Carbon\Carbon::parse($sis->tgl_mulai_magang)->startOfDay() : null;
                                     

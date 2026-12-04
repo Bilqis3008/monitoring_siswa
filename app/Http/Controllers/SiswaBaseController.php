@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
+use App\Services\AturanAbsensi;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -79,21 +80,21 @@ class SiswaBaseController extends Controller
             ->get()
             ->keyBy('tanggal');
 
+        $aturan = AturanAbsensi::dariConfig();
         $fullHistory = [];
         $current = $start->copy();
 
         while ($current <= $end) {
             $dateStr = $current->toDateString();
-            $isWeekend = $current->isWeekend();
 
             if (isset($absensis[$dateStr])) {
                 $fullHistory[] = $absensis[$dateStr];
             } else {
                 // No attendance record found in DB
-                // CHECK: Must be a workday, must be in the past, within internship period
+                // CHECK: Must be a workday (excludes weekends when weekend_off & holidays), in the past, within internship period
                 $afterStart  = $internStart && $current->gte($internStart);
                 $beforeEnd   = !$internEnd   || $current->lte($internEnd);
-                if (!$isWeekend && $current->lt($today) && $afterStart && $beforeEnd) {
+                if ($aturan->isHariKerja($current) && $current->lt($today) && $afterStart && $beforeEnd) {
                     // It's a past workday during internship period -> Alpha
                     $fullHistory[] = (object)[
                         'tanggal'    => $dateStr,
@@ -139,19 +140,19 @@ class SiswaBaseController extends Controller
             ->get()
             ->keyBy('tanggal');
 
+        $aturan = AturanAbsensi::dariConfig();
         $fullHistory = [];
         $current = $start->copy();
 
         while ($current <= $end) {
             $dateStr = $current->toDateString();
-            $isWeekend = $current->isWeekend();
 
             if (isset($logbooks[$dateStr])) {
                 $fullHistory[] = $logbooks[$dateStr];
             } else {
                 $afterStart = $internStart && $current->gte($internStart);
                 $beforeEnd  = !$internEnd   || $current->lte($internEnd);
-                if (!$isWeekend && $current->lt($today) && $afterStart && $beforeEnd) {
+                if ($aturan->isHariKerja($current) && $current->lt($today) && $afterStart && $beforeEnd) {
                     $fullHistory[] = (object)[
                         'tanggal'            => $dateStr,
                         'kegiatan'           => 'Alpha',

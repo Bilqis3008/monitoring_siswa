@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
+use App\Models\Holiday;
 use App\Models\LokasiAbsensi;
 use App\Services\AturanAbsensi;
 use App\Services\NotifikasiAbsensi;
@@ -17,7 +18,7 @@ class SiswaKegiatanController extends SiswaBaseController
     /**
      * Menampilkan halaman Absensi dan Kegiatan (Logbook).
      */
-    public function absensiKegiatan()
+    public function absensiKegiatan(Request $request)
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
@@ -33,17 +34,101 @@ class SiswaKegiatanController extends SiswaBaseController
             ->sortByDesc('tanggal')
             ->take(5);
 
-        $today = Carbon::now()->toDateString();
+        $aturan = AturanAbsensi::dariConfig();
+        $now = Carbon::now(config('absensi.timezone'));
+        $today = $now->toDateString();
         $absensiHariIni = $user->absensis()->whereDate('tanggal', $today)->first();
         $logbookHariIni = $user->logbooks()->whereDate('tanggal', $today)->first();
         $isFinished = $this->isMagangSelesai($user);
 
+        $liburHariIni = $aturan->infoLibur($now);
+        $weekendOff = $aturan->isWeekendOff();
+
+        // Kalender bulanan siswa (menandai tanggal merah, akhir pekan, hadir, izin/sakit, alpa)
+        $calBulan = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('bulan'))
+            ? (string) $request->query('bulan')
+            : $now->format('Y-m');
+        $calMonthStart = Carbon::createFromFormat('Y-m-d', $calBulan . '-01', config('absensi.timezone'))->startOfDay();
+        $calMonthEnd = $calMonthStart->copy()->endOfMonth();
+
+        $holidaysInMonth = Holiday::mapBetween($calMonthStart, $calMonthEnd);
+        $absensiInMonth = $user->absensis()
+            ->whereBetween('tanggal', [$calMonthStart->toDateString(), $calMonthEnd->toDateString()])
+            ->get()
+            ->keyBy(fn ($a) => Carbon::parse($a->tanggal)->toDateString());
+
+        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang)->startOfDay() : null;
+        $internEnd = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang)->startOfDay() : null;
+        $todayStart = $now->copy()->startOfDay();
+
+        $calendarDays = [];
+        $leadingEmpty = $calMonthStart->dayOfWeekIso - 1;
+        for ($i = 0; $i < $leadingEmpty; $i++) {
+            $calendarDays[] = null;
+        }
+
+        $rekapBulanIni = ['hadir' => 0, 'izin_sakit' => 0, 'alpa' => 0, 'libur' => 0];
+        $cursor = $calMonthStart->copy();
+
+        while ($cursor->lte($calMonthEnd)) {
+            $dateStr = $cursor->toDateString();
+            $holiday = $holidaysInMonth->get($dateStr);
+            $absen = $absensiInMonth->get($dateStr);
+            $isHariKerja = $aturan->isHariKerja($cursor);
+            $isOffDay = ! $isHariKerja;
+            $withinInternship = $internStart && $cursor->gte($internStart) && (! $internEnd || $cursor->lte($internEnd));
+            $isAlpa = ! $absen && $isHariKerja && $cursor->lt($todayStart) && $withinInternship;
+
+            if ($absen) {
+                if (in_array($absen->status, ['hadir', 'terlambat'], true)) {
+                    $rekapBulanIni['hadir']++;
+                } elseif (in_array($absen->status, ['izin', 'sakit'], true)) {
+                    $rekapBulanIni['izin_sakit']++;
+                } elseif ($absen->status === 'alpa') {
+                    $rekapBulanIni['alpa']++;
+                }
+            } elseif ($isAlpa) {
+                $rekapBulanIni['alpa']++;
+            }
+
+            if ($isOffDay) {
+                $rekapBulanIni['libur']++;
+            }
+
+            $calendarDays[] = [
+                'date' => $dateStr,
+                'day' => $cursor->day,
+                'is_today' => $dateStr === $today,
+                'is_weekend' => $cursor->isWeekend(),
+                'is_off' => $isOffDay,
+                'holiday' => $holiday,
+                'absensi' => $absen,
+                'is_alpa' => $isAlpa,
+            ];
+
+            $cursor->addDay();
+        }
+
         // Teks jadwal di tombol absen diambil dari config/absensi.php
-        $aturan = AturanAbsensi::dariConfig();
         $jadwalMasuk = $aturan->jadwalMasuk();
         $jadwalPulang = $aturan->jadwalPulang();
 
-        return view('siswa.absensiKegiatan', compact('user', 'absensis', 'logbooks', 'absensiHariIni', 'logbookHariIni', 'isFinished', 'jadwalMasuk', 'jadwalPulang'));
+        return view('siswa.absensiKegiatan', compact(
+            'user',
+            'absensis',
+            'logbooks',
+            'absensiHariIni',
+            'logbookHariIni',
+            'isFinished',
+            'jadwalMasuk',
+            'jadwalPulang',
+            'liburHariIni',
+            'weekendOff',
+            'calMonthStart',
+            'calendarDays',
+            'holidaysInMonth',
+            'rekapBulanIni'
+        ));
     }
 
     /**

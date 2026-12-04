@@ -44,7 +44,7 @@
                 <ul class="nav-list ms-auto">
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('pembimbing.pembimbing') ? 'active' : '' }}"
-                            href="{{ route('pembimbing.pembimbing') }}">Dashboard</a>
+                            href="{{ route('pembimbing.pembimbing') }}">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('pembimbing.siswa') ? 'active' : '' }}"

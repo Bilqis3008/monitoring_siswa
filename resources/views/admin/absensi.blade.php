@@ -24,9 +24,14 @@
             <h3 class="izin-title">Koreksi Absensi</h3>
             <p class="izin-subtitle">Pilih siswa dan bulan. Setiap perubahan wajib diberi alasan dan tercatat di riwayat.</p>
         </div>
-        <a href="{{ route('admin.notifikasiWa') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="fab fa-whatsapp me-1"></i> Riwayat Notifikasi WA
-        </a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ route('admin.holidays.index') }}" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-calendar-times me-1"></i> Kalender Libur
+            </a>
+            <a href="{{ route('admin.notifikasiWa') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fab fa-whatsapp me-1"></i> Riwayat Notifikasi WA
+            </a>
+        </div>
     </div>
 
     <form method="GET" action="{{ route('admin.absensi') }}" class="izin-card mb-4">

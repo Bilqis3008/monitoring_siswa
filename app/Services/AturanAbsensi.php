@@ -2,39 +2,130 @@
 
 namespace App\Services;
 
+use App\Models\AttendanceSetting;
+use App\Models\Holiday;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Logika aturan jam & hari absensi.
  *
- * Kelas ini sengaja tidak menyentuh database atau request, hanya menerima
- * waktu dan mengembalikan keputusan. Dengan begitu aturannya mudah dites
- * dan bisa dipakai ulang (absen siswa, approve pengajuan, edit admin, dll).
+ * Kelas ini mendukung pengecekan hari kerja (termasuk pengaturan weekend_off
+ * dan tanggal merah/libur nasional) serta tetap dapat di-unit-test tanpa DB
+ * dengan mengoper $holidays dan $weekendOff langsung ke konstruktor.
  *
  * Setiap cek mengembalikan array:
  *   ['boleh' => bool, 'status' => 'hadir'|'terlambat'|null, 'pesan' => string]
  */
 class AturanAbsensi
 {
-    public function __construct(private array $config)
-    {
+    /**
+     * @param array<string, mixed> $config
+     * @param array<string, array{title: string, description: ?string}>|array<string, string> $holidays
+     */
+    public function __construct(
+        private array $config,
+        private array $holidays = [],
+        private ?bool $weekendOff = null
+    ) {
     }
 
-    /** Buat instance dari config/absensi.php. */
+    /** Buat instance dari config/absensi.php beserta daftar libur & pengaturan weekend_off di database. */
     public static function dariConfig(): self
     {
-        return new self(config('absensi'));
+        $holidays = [];
+        $weekendOff = null;
+
+        try {
+            if (function_exists('app') && app()->bound('db') && Schema::hasTable('holidays')) {
+                foreach (Holiday::all(['date', 'title', 'description']) as $h) {
+                    $holidays[$h->date->toDateString()] = [
+                        'title' => $h->title,
+                        'description' => $h->description,
+                    ];
+                }
+            }
+            $weekendOff = AttendanceSetting::weekendOff();
+        } catch (\Throwable $e) {
+            // Fallback aman untuk environment tanpa koneksi DB (mis. unit test).
+        }
+
+        return new self(config('absensi'), $holidays, $weekendOff);
+    }
+
+    public function isWeekendOff(): bool
+    {
+        if ($this->weekendOff !== null) {
+            return $this->weekendOff;
+        }
+
+        return ! in_array(6, $this->config['hari_kerja'], true)
+            && ! in_array(7, $this->config['hari_kerja'], true);
+    }
+
+    public function isAkhirPekan(CarbonInterface $waktu): bool
+    {
+        $iso = $this->lokal($waktu)->dayOfWeekIso;
+
+        return $iso === 6 || $iso === 7;
+    }
+
+    /**
+     * Ambil info hari libur pada tanggal tertentu (libur nasional atau akhir pekan jika weekend_off aktif).
+     *
+     * @return array{jenis: 'nasional'|'akhir_pekan', title: string, description: ?string}|null
+     */
+    public function infoLibur(CarbonInterface $waktu): ?array
+    {
+        $tgl = $this->lokal($waktu)->toDateString();
+
+        if (isset($this->holidays[$tgl])) {
+            $item = $this->holidays[$tgl];
+
+            return [
+                'jenis' => 'nasional',
+                'title' => is_array($item) ? $item['title'] : (string) $item,
+                'description' => is_array($item) ? ($item['description'] ?? null) : null,
+            ];
+        }
+
+        if ($this->isWeekendOff() && $this->isAkhirPekan($waktu)) {
+            return [
+                'jenis' => 'akhir_pekan',
+                'title' => 'Akhir Pekan (Sabtu - Minggu)',
+                'description' => 'Hari libur akhir pekan.',
+            ];
+        }
+
+        return null;
     }
 
     public function isHariKerja(CarbonInterface $waktu): bool
     {
-        return in_array($this->lokal($waktu)->dayOfWeekIso, $this->config['hari_kerja'], true);
+        if ($this->infoLibur($waktu) !== null) {
+            return false;
+        }
+
+        $iso = $this->lokal($waktu)->dayOfWeekIso;
+        if (! $this->isWeekendOff() && ($iso === 6 || $iso === 7)) {
+            return true;
+        }
+
+        return in_array($iso, $this->config['hari_kerja'], true);
     }
 
     public function cekMasuk(CarbonInterface $waktu): array
     {
+        if ($libur = $this->infoLibur($waktu)) {
+            $pesan = $libur['jenis'] === 'nasional'
+                ? "Hari ini libur ({$libur['title']}). Absensi dinonaktifkan."
+                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi dinonaktifkan.';
+
+            return $this->tolak($pesan);
+        }
+
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya Senin sampai Jumat.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya pada hari kerja aktif.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');
@@ -53,8 +144,16 @@ class AturanAbsensi
 
     public function cekPulang(CarbonInterface $waktu): array
     {
+        if ($libur = $this->infoLibur($waktu)) {
+            $pesan = $libur['jenis'] === 'nasional'
+                ? "Hari ini libur ({$libur['title']}). Absensi dinonaktifkan."
+                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi dinonaktifkan.';
+
+            return $this->tolak($pesan);
+        }
+
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya Senin sampai Jumat.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya pada hari kerja aktif.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');
@@ -103,7 +202,7 @@ class AturanAbsensi
         $akhir = $selesai->copy()->startOfDay();
 
         while ($tanggal->lte($akhir)) {
-            if (in_array($tanggal->dayOfWeekIso, $this->config['hari_kerja'], true)) {
+            if ($this->isHariKerja($tanggal)) {
                 $hasil[] = $tanggal->toDateString();
             }
             $tanggal = $tanggal->addDay();

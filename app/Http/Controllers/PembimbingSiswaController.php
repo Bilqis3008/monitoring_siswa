@@ -274,15 +274,15 @@ class PembimbingSiswaController extends PembimbingBaseController
             ->keyBy('tanggal');
 
         // Build full list: DB records + dynamic Alpha for missing workdays
+        $aturan = \App\Services\AturanAbsensi::dariConfig();
         $fullHistory = collect();
         $current = $rangeStart->copy();
         while ($current <= $rangeEnd) {
-            $dateStr   = $current->toDateString();
-            $isWeekend = $current->isWeekend();
+            $dateStr = $current->toDateString();
 
             if (isset($dbRecords[$dateStr])) {
                 $fullHistory->push($dbRecords[$dateStr]);
-            } elseif (!$isWeekend && $current->lt($today) && $internStart && $current->gte($internStart)) {
+            } elseif ($aturan->isHariKerja($current) && $current->lt($today) && $internStart && $current->gte($internStart)) {
                 $fullHistory->push((object)[
                     'id_absensi'  => 'dynamic_' . $dateStr,
                     'tanggal'     => $dateStr,
@@ -399,11 +399,12 @@ class PembimbingSiswaController extends PembimbingBaseController
             ->pluck('tanggal')
             ->toArray();
 
+        $aturan = \App\Services\AturanAbsensi::dariConfig();
         $newRecords = [];
         $current = $rangeStart->copy();
         while ($current <= $rangeEnd) {
             $dateStr = $current->toDateString();
-            if (!$current->isWeekend() && $current->lt($today) && !in_array($dateStr, $dbRecords)) {
+            if ($aturan->isHariKerja($current) && $current->lt($today) && !in_array($dateStr, $dbRecords)) {
                 $newRecords[] = [
                     'nisn' => $siswa->nisn,
                     'tanggal' => $dateStr,

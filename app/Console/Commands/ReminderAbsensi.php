@@ -25,8 +25,15 @@ class ReminderAbsensi extends Command
      */
     public function handle()
     {
+        $aturan = \App\Services\AturanAbsensi::dariConfig();
+        $now = \Carbon\Carbon::now(config('absensi.timezone'));
+        if (! $aturan->isHariKerja($now)) {
+            $this->info('Hari ini hari libur / akhir pekan libur. Reminder dilewati.');
+            return;
+        }
+
         $type = $this->argument('type'); // 'masuk' or 'pulang'
-        $today = \Carbon\Carbon::now()->toDateString();
+        $today = $now->toDateString();
         
         // Cari siswa aktif
         $siswas = \App\Models\Siswa::where(function($q) {

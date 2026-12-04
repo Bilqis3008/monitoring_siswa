@@ -170,4 +170,57 @@ class AturanAbsensiTest extends TestCase
     {
         $this->assertFalse($this->aturan->cekRentangIzin($this->tgl('2026-12-05'), $this->tgl('2026-12-06'), $this->tgl('2026-11-30'))['boleh']);
     }
+
+    // ---------- Kalender Libur Nasional & Weekend Off ----------
+
+    public function test_tanggal_merah_menolak_absen_dengan_nama_libur(): void
+    {
+        $aturanDenganLibur = new AturanAbsensi(
+            [
+                'timezone' => 'Asia/Jakarta',
+                'hari_kerja' => [1, 2, 3, 4, 5],
+                'masuk' => ['mulai' => '06:30', 'tepat_waktu' => '07:45', 'tutup' => '12:00'],
+                'pulang' => ['mulai' => '16:00', 'tutup' => '17:00'],
+                'izin' => ['mundur_maks_hari' => 7, 'maju_maks_hari' => 30, 'durasi_maks_hari' => 14, 'lampiran_maks_kb' => 2048],
+            ],
+            ['2026-12-25' => ['title' => 'Hari Raya Natal', 'description' => 'Libur Nasional']],
+            true
+        );
+
+        $natalMasuk = Carbon::parse('2026-12-25 07:30', 'Asia/Jakarta');
+        $natalPulang = Carbon::parse('2026-12-25 16:30', 'Asia/Jakarta');
+
+        $resMasuk = $aturanDenganLibur->cekMasuk($natalMasuk);
+        $resPulang = $aturanDenganLibur->cekPulang($natalPulang);
+
+        $this->assertFalse($resMasuk['boleh']);
+        $this->assertStringContainsString('Hari Raya Natal', $resMasuk['pesan']);
+        $this->assertFalse($resPulang['boleh']);
+        $this->assertStringContainsString('Hari Raya Natal', $resPulang['pesan']);
+
+        // Pastikan 25 Des (Jumat) dikecualikan dari hariKerjaAntara
+        $this->assertSame(
+            ['2026-12-24', '2026-12-28'],
+            $aturanDenganLibur->hariKerjaAntara($this->tgl('2026-12-24'), $this->tgl('2026-12-28'))
+        );
+    }
+
+    public function test_weekend_off_nonaktif_membolehkan_absen_sabtu_minggu(): void
+    {
+        $aturanWeekendMasuk = new AturanAbsensi(
+            [
+                'timezone' => 'Asia/Jakarta',
+                'hari_kerja' => [1, 2, 3, 4, 5],
+                'masuk' => ['mulai' => '06:30', 'tepat_waktu' => '07:45', 'tutup' => '12:00'],
+                'pulang' => ['mulai' => '16:00', 'tutup' => '17:00'],
+                'izin' => ['mundur_maks_hari' => 7, 'maju_maks_hari' => 30, 'durasi_maks_hari' => 14, 'lampiran_maks_kb' => 2048],
+            ],
+            [],
+            false
+        );
+
+        $sabtu = Carbon::parse('2026-11-28 07:30', 'Asia/Jakarta');
+        $this->assertTrue($aturanWeekendMasuk->isHariKerja($sabtu));
+        $this->assertTrue($aturanWeekendMasuk->cekMasuk($sabtu)['boleh']);
+    }
 }

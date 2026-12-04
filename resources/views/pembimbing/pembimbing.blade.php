@@ -680,21 +680,6 @@
                         </p>
                     </div>
                 </div>
-
-                <span class="section-title-sm">Divisi</span>
-                <div class="prodi-list-container">
-                    @forelse($programStudis as $prodi)
-                        <div class="prodi-item-simple">
-                            <div class="prodi-dot" style="background-color: {{ $prodi->warna_dot }}"></div>
-                            <span class="prodi-name">{{ $prodi->nama }}</span>
-                            <span class="prodi-badge" style="color: {{ $prodi->warna_dot }}; background-color: {{ $prodi->warna_dot }}15; border-color: {{ $prodi->warna_dot }}30">
-                                {{ $prodi->jenjang }}
-                            </span>
-                        </div>
-                    @empty
-                        <p class="text-muted small">Belum ada data program studi.</p>
-                    @endforelse
-                </div>
             </div>
         </div>
     </div>

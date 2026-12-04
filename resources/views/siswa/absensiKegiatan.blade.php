@@ -6,6 +6,18 @@
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/siswa/absensiKegiatan-siswa.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        window.tailwind = window.tailwind || {};
+        window.tailwind.config = {
+            corePlugins: { preflight: false }
+        };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .navbar-collapse.collapse {
+            visibility: visible !important;
+        }
+    </style>
 @endpush
 
 @push('scripts')
@@ -99,6 +111,27 @@
                                         </div>
                                         <h6 class="fw-bold text-dark mb-1">Masa Magang Berakhir</h6>
                                         <p class="text-muted small mb-0">Terima kasih telah menyelesaikan program magang. Fitur absensi telah dinonaktifkan.</p>
+                                    </div>
+                                @elseif($liburHariIni)
+                                    <div class="rounded-2xl border {{ $liburHariIni['jenis'] === 'nasional' ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200' }} p-4 text-center">
+                                        <div class="w-12 h-12 rounded-xl mx-auto mb-2.5 flex items-center justify-center text-xl {{ $liburHariIni['jenis'] === 'nasional' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600' }}">
+                                            <i class="fas {{ $liburHariIni['jenis'] === 'nasional' ? 'fa-calendar-times' : 'fa-umbrella-beach' }}"></i>
+                                        </div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold mb-1.5 {{ $liburHariIni['jenis'] === 'nasional' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800' }}">
+                                            {{ $liburHariIni['jenis'] === 'nasional' ? 'Hari Libur Nasional' : 'Akhir Pekan Libur' }}
+                                        </span>
+                                        <h6 class="text-base font-bold text-slate-800 mb-1">{{ $liburHariIni['title'] }}</h6>
+                                        @if(!empty($liburHariIni['description']))
+                                            <p class="text-xs text-slate-600 mb-2">{{ $liburHariIni['description'] }}</p>
+                                        @endif
+                                        <p class="text-xs text-slate-500 mb-3">
+                                            Absensi otomatis dinonaktifkan pada hari libur dan tidak dihitung sebagai alpa.
+                                        </p>
+                                        <button type="button" disabled
+                                                class="w-full py-3 px-4 rounded-xl bg-slate-200 text-slate-500 font-bold text-sm border-0 cursor-not-allowed flex items-center justify-center gap-2">
+                                            <i class="fas fa-ban"></i>
+                                            <span>ABSENSI DINONAKTIFKAN</span>
+                                        </button>
                                     </div>
                                 @elseif (!$absensiHariIni)
                                     <!-- Check In Form -->
@@ -243,6 +276,150 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                {{-- KALENDER KEHADIRAN & LIBUR NASIONAL (TAILWIND CSS) --}}
+                @php
+                    $calPrev = $calMonthStart->copy()->subMonth();
+                    $calNext = $calMonthStart->copy()->addMonth();
+                @endphp
+                <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-start gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-lg shrink-0">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div>
+                                <h5 class="text-base font-bold text-slate-800 m-0">
+                                    Kalender Kehadiran &amp; Libur Nasional — {{ $calMonthStart->translatedFormat('F Y') }}
+                                </h5>
+                                <p class="text-xs text-slate-500 mt-0.5 mb-0">
+                                    Tanggal merah &amp; akhir pekan libur dikecualikan dari hitungan alpa.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Hadir: {{ $rekapBulanIni['hadir'] }}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Izin/Sakit: {{ $rekapBulanIni['izin_sakit'] }}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Alpa: {{ $rekapBulanIni['alpa'] }}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Libur: {{ $rekapBulanIni['libur'] }}</span>
+
+                            <div class="inline-flex items-center gap-1 ml-1">
+                                <a href="{{ route('siswa.absensi', ['bulan' => $calPrev->format('Y-m')]) }}"
+                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Sebelumnya">
+                                    <i class="fas fa-chevron-left text-xs"></i>
+                                </a>
+                                <a href="{{ route('siswa.absensi') }}"
+                                   class="px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center no-underline transition">
+                                    Bulan Ini
+                                </a>
+                                <a href="{{ route('siswa.absensi', ['bulan' => $calNext->format('Y-m')]) }}"
+                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Berikutnya">
+                                    <i class="fas fa-chevron-right text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Header Hari --}}
+                    <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-slate-400 uppercase mb-2">
+                        <div>Sen</div>
+                        <div>Sel</div>
+                        <div>Rab</div>
+                        <div>Kam</div>
+                        <div>Jum</div>
+                        <div class="{{ $weekendOff ? 'text-rose-500' : '' }}">Sab</div>
+                        <div class="{{ $weekendOff ? 'text-rose-500' : '' }}">Min</div>
+                    </div>
+
+                    {{-- Grid Tanggal --}}
+                    <div class="grid grid-cols-7 gap-1.5">
+                        @foreach($calendarDays as $cell)
+                            @if($cell === null)
+                                <div class="min-h-[64px] rounded-xl bg-slate-50/60"></div>
+                            @else
+                                @php
+                                    $hol = $cell['holiday'];
+                                    $absen = $cell['absensi'];
+                                    $boxClass = 'bg-white border-slate-200 text-slate-700';
+                                    $badgeHtml = '';
+
+                                    if ($hol) {
+                                        $boxClass = 'bg-rose-50 border-rose-200 text-rose-700';
+                                        $badgeHtml = '<span class="text-[10px] font-bold leading-tight text-rose-700 line-clamp-2">' . e($hol->title) . '</span>';
+                                    } elseif ($cell['is_off']) {
+                                        $boxClass = 'bg-slate-100 border-slate-200 text-slate-500';
+                                        $badgeHtml = '<span class="text-[10px] font-semibold text-slate-400">Akhir Pekan</span>';
+                                    } elseif ($absen) {
+                                        if (in_array($absen->status, ['hadir', 'terlambat'], true)) {
+                                            $boxClass = 'bg-emerald-50 border-emerald-200 text-emerald-800';
+                                            $badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">' . ($absen->status === 'terlambat' ? 'Telat' : 'Hadir') . '</span>';
+                                        } elseif (in_array($absen->status, ['izin', 'sakit'], true)) {
+                                            $boxClass = 'bg-amber-50 border-amber-200 text-amber-800';
+                                            $badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">' . ucfirst($absen->status) . '</span>';
+                                        } elseif ($absen->status === 'alpa') {
+                                            $boxClass = 'bg-red-50 border-red-200 text-red-700';
+                                            $badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">Alpa</span>';
+                                        }
+                                    } elseif ($cell['is_alpa']) {
+                                        $boxClass = 'bg-red-50 border-red-200 text-red-700';
+                                        $badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">Alpa</span>';
+                                    }
+
+                                    if ($cell['is_today']) {
+                                        $boxClass .= ' ring-2 ring-blue-500 ring-offset-1';
+                                    }
+                                @endphp
+                                <div class="min-h-[64px] rounded-xl border p-1.5 flex flex-col justify-between {{ $boxClass }}"
+                                     title="{{ $hol ? $hol->title . ($hol->description ? ' — ' . $hol->description : '') : ($cell['is_off'] ? 'Akhir Pekan Libur' : '') }}">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold">{{ $cell['day'] }}</span>
+                                        @if($cell['is_today'])
+                                            <span class="w-2 h-2 rounded-full bg-blue-600 inline-block" title="Hari Ini"></span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-1 overflow-hidden">
+                                        {!! $badgeHtml !!}
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+
+                    {{-- Legenda & Daftar Libur Bulan Ini --}}
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-300 inline-block"></span> Tanggal Merah</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-300 inline-block"></span> Akhir Pekan ({{ $weekendOff ? 'Libur' : 'Masuk' }})</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block"></span> Hadir</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-300 inline-block"></span> Izin/Sakit</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-100 border border-red-300 inline-block"></span> Alpa</span>
+                        </div>
+                    </div>
+
+                    @if($holidaysInMonth->isNotEmpty())
+                        <div class="mt-3 p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
+                            <div class="text-xs font-bold text-rose-700 mb-2 flex items-center gap-1.5">
+                                <i class="fas fa-flag"></i> Daftar Tanggal Merah Bulan {{ $calMonthStart->translatedFormat('F Y') }}:
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                @foreach($holidaysInMonth as $hol)
+                                    <div class="bg-white rounded-lg border border-rose-100 px-3 py-2 flex items-start gap-2.5">
+                                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold shrink-0">
+                                            {{ $hol->date->translatedFormat('d M') }}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-slate-800 truncate" title="{{ $hol->title }}">{{ $hol->title }}</div>
+                                            @if($hol->description)
+                                                <div class="text-[11px] text-slate-500 truncate">{{ $hol->description }}</div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 

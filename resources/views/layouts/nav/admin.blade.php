@@ -38,7 +38,7 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="nav-list ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link {{ Route::is('admin.admin') ? 'active' : '' }}" href="{{ route('admin.admin') }}">Dashboard</a>
+                        <a class="nav-link {{ Route::is('admin.admin') ? 'active' : '' }}" href="{{ route('admin.admin') }}">Home</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('admin.kelolaSiswa') || Route::is('admin.kelolaPembimbing') ? 'active' : '' }}" href="{{ route('admin.kelolaSiswa') }}">Kelola Akun</a>
@@ -48,6 +48,9 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('admin.absensi*') ? 'active' : '' }}" href="{{ route('admin.absensi') }}">Absensi</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ Route::is('admin.holidays*') ? 'active' : '' }}" href="{{ route('admin.holidays.index') }}">Kalender Libur</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('admin.izin') ? 'active' : '' }}" href="{{ route('admin.izin') }}">Izin</a>
