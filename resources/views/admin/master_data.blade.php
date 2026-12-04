@@ -294,6 +294,21 @@
 
                             <!-- TAB 3: SERTIFIKAT -->
                             <div class="tab-pane fade" id="sub-sertifikat" role="tabpanel">
+                                {{-- Selalu tampil (tidak bergantung pada baris konfigurasi laporan) --}}
+                                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                                    <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+                                        <div class="icon-box-premium" style="background: rgba(13, 110, 253, 0.08); width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #0d6efd;">
+                                            <i class="fas fa-file-image"></i>
+                                        </div>
+                                        <div class="me-auto">
+                                            <h6 class="fw-bold mb-0">Template Sertifikat</h6>
+                                            <small class="text-muted">Unggah template sertifikat (gambar tanpa nama) dan atur posisi tulisan. Nama peserta serta predikat dan nilai dari pembimbing terisi otomatis.</small>
+                                        </div>
+                                        <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+                                            <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
+                                        </a>
+                                    </div>
+                                </div>
                                 @foreach($laporans as $index => $lap)
                                     @if($lap->tipe_laporan == 'sertifikat')
                                         <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
@@ -310,6 +325,12 @@
                                             </div>
                                             <div class="card-body p-4">
                                                 <input type="hidden" name="konfigurasi[{{ $index }}][id]" value="{{ $lap->id }}">
+
+                                                <div class="alert alert-info small">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    Pengaturan di bawah ini hanya dipakai kalau <strong>template sertifikat belum diunggah</strong>.
+                                                    Setelah template diunggah, tulisan diatur di halaman <a href="{{ route('admin.templateSertifikat') }}">Template Sertifikat</a>.
+                                                </div>
                                                 
                                                 <div class="row g-4">
                                                     <div class="col-md-7">

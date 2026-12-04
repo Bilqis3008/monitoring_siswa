@@ -9,24 +9,16 @@ use Illuminate\Support\Facades\Auth;
 class SiswaPengajuanController extends SiswaBaseController
 {
     /**
-     * Menampilkan halaman Pengajuan Lupa Absensi / Kegiatan.
+     * Halaman "Lupa Isi" sudah digabung ke halaman Absensi & Kegiatan (tab Absensi Manual).
+     * Alamat lama dipertahankan supaya bookmark/link lama tetap bekerja.
      */
     public function pengajuan()
     {
-        /** @var \App\Models\Siswa $user */
-        $user = Auth::user();
-
-        // Ambil riwayat pengajuan siswa
-        $pengajuans = PengajuanSiswa::where('nisn', $user->nisn)
-            ->orderBy('created_at', 'desc')
-            ->get();
-        $isFinished = $this->isMagangSelesai($user);
-
-        return view('siswa.pengajuan', compact('user', 'pengajuans', 'isFinished'));
+        return redirect()->route('siswa.absensi')->with('active_tab', 'manual');
     }
 
     /**
-     * Menyimpan Pengajuan Lupa Absensi / Kegiatan.
+     * Menyimpan pengajuan Absensi Manual (absensi atau kegiatan yang terlewat).
      */
     public function storePengajuan(Request $request)
     {
@@ -34,26 +26,36 @@ class SiswaPengajuanController extends SiswaBaseController
         $user = Auth::user();
 
         if ($this->isMagangSelesai($user)) {
-            return back()->with('error', 'Masa magang Anda telah berakhir. Anda tidak dapat melakukan pengajuan lagi.');
+            return back()->with('error', 'Masa magang Anda telah berakhir. Anda tidak dapat melakukan pengajuan lagi.')->with('active_tab', 'manual');
         }
 
-        $validated = $request->validate([
+        // Error disimpan di bag 'manual' supaya tidak tercampur dengan form logbook di halaman yang sama.
+        $validated = $request->validateWithBag('manual', [
             'tanggal' => ['required', 'date'],
             'jenis' => ['required', 'in:absensi,kegiatan'],
             'jam_masuk' => ['nullable', 'date_format:H:i'],
             'jam_pulang' => ['nullable', 'date_format:H:i'],
             'deskripsi' => ['nullable', 'string'],
-            'alasan_terlambat' => ['required', 'string'],
+            'alasan_terlambat' => ['required', 'string', 'max:1000'],  // alasan absensi manual
             'bukti' => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:2048'],
+        ], [
+            'alasan_terlambat.required' => 'Alasan wajib diisi.',
+            'jenis.required' => 'Jenis wajib dipilih.',
+            'tanggal.required' => 'Tanggal wajib diisi.',
+        ], [
+            'alasan_terlambat' => 'alasan',
+            'jam_masuk' => 'jam masuk',
+            'jam_pulang' => 'jam pulang',
+            'bukti' => 'bukti lampiran',
         ]);
 
         // Validasi khusus jenis
         if ($validated['jenis'] === 'absensi' && empty($validated['jam_masuk']) && empty($validated['jam_pulang'])) {
-            return back()->with('error', 'Untuk jenis absensi, minimal Jam Masuk atau Jam Pulang harus diisi.')->withInput();
+            return back()->with('error', 'Untuk jenis absensi, minimal Jam Masuk atau Jam Pulang harus diisi.')->with('active_tab', 'manual')->withInput();
         }
 
         if ($validated['jenis'] === 'kegiatan' && empty($validated['deskripsi'])) {
-            return back()->with('error', 'Untuk jenis kegiatan, Deskripsi Kegiatan wajib diisi.')->withInput();
+            return back()->with('error', 'Untuk jenis kegiatan, Deskripsi Kegiatan wajib diisi.')->with('active_tab', 'manual')->withInput();
         }
 
         $buktiPath = null;
@@ -73,6 +75,6 @@ class SiswaPengajuanController extends SiswaBaseController
             'status' => 'pending',
         ]);
 
-        return back()->with('success', 'Pengajuan berhasil dikirim dan menunggu persetujuan pembimbing.');
+        return back()->with('success', 'Absensi manual berhasil diajukan dan menunggu persetujuan pembimbing.')->with('active_tab', 'manual');
     }
 }

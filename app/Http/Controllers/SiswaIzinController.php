@@ -19,7 +19,7 @@ class SiswaIzinController extends SiswaBaseController
     public function index()
     {
         $siswa = $this->siswaLogin();
-        $aturan = config('absensi.izin');
+        $aturan = AturanAbsensi::dariConfig()->izin();
 
         $pengajuans = PengajuanIzin::where('nisn', $siswa->nisn)
             ->latest()
@@ -38,7 +38,7 @@ class SiswaIzinController extends SiswaBaseController
             return back()->with('error', 'Masa magang Anda telah berakhir.');
         }
 
-        $maksKb = config('absensi.izin.lampiran_maks_kb');
+        $maksKb = AturanAbsensi::dariConfig()->izin()['lampiran_maks_kb'];
 
         $validated = $request->validate([
             'jenis' => 'required|in:izin,sakit',

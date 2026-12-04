@@ -186,6 +186,37 @@
                                                     value="{{ old('no_hp', $user->no_hp) }}" placeholder="Contoh: 08123456789">
                                             </div>
                                         </div>
+                                        <div class="form-group form-group-full">
+                                            <label class="form-label">Nomor WA untuk Notifikasi Kehadiran</label>
+                                            <small class="text-muted d-block mb-2">
+                                                Setiap kamu absen masuk, absen pulang, atau izinmu disetujui, pemberitahuan dikirim lewat WhatsApp ke dua nomor ini.
+                                                Awali dengan <strong>62</strong>, contoh: 628210000001.
+                                            </small>
+                                            @if (blank($user->no_hp_ortu) || blank($user->no_hp_pembimbing))
+                                                <div class="alert alert-warning py-2 small mb-2">
+                                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                                    Ada nomor yang belum diisi. WhatsApp tidak terkirim ke penerima yang nomornya kosong.
+                                                </div>
+                                            @endif
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">No. WA Orang Tua/Wali</label>
+                                            <div class="input-wrapper">
+                                                <span class="input-icon"><i class="fas fa-user-friends"></i></span>
+                                                <input type="tel" name="no_hp_ortu" class="form-field" inputmode="tel" maxlength="25"
+                                                    value="{{ old('no_hp_ortu', $user->no_hp_ortu) }}" placeholder="628xxxxxxxxxx">
+                                            </div>
+                                            @error('no_hp_ortu') <small class="text-danger">{{ $message }}</small> @enderror
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">No. WA Pembimbing Sekolah</label>
+                                            <div class="input-wrapper">
+                                                <span class="input-icon"><i class="fas fa-chalkboard-teacher"></i></span>
+                                                <input type="tel" name="no_hp_pembimbing" class="form-field" inputmode="tel" maxlength="25"
+                                                    value="{{ old('no_hp_pembimbing', $user->no_hp_pembimbing) }}" placeholder="628xxxxxxxxxx">
+                                            </div>
+                                            @error('no_hp_pembimbing') <small class="text-danger">{{ $message }}</small> @enderror
+                                        </div>
                                         <div class="form-group">
                                             <label class="form-label">NPSN Sekolah</label>
                                             <div class="input-wrapper">

@@ -3,7 +3,9 @@
 use App\Http\Controllers\AbsensiFotoController;
 use App\Http\Controllers\AdminAbsensiController;
 use App\Http\Controllers\AdminIzinController;
+use App\Http\Controllers\AdminAbsensiManualController;
 use App\Http\Controllers\AdminNotifikasiWaController;
+use App\Http\Controllers\AdminTemplateSertifikatController;
 use App\Http\Controllers\IzinLampiranController;
 use App\Http\Controllers\SiswaIzinController;
 use App\Http\Controllers\AdminPembimbingController;
@@ -61,10 +63,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/izin', [AdminIzinController::class, 'index'])->name('admin.izin');
     Route::post('/admin/izin/{izin}/setujui', [AdminIzinController::class, 'setujui'])->whereNumber('izin')->name('admin.izin.setujui');
     Route::post('/admin/izin/{izin}/tolak', [AdminIzinController::class, 'tolak'])->whereNumber('izin')->name('admin.izin.tolak');
+    // Pengaturan jam & hari absensi oleh admin
+    Route::get('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'index'])->name('admin.pengaturanAbsensi');
+    Route::put('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'simpan'])->name('admin.pengaturanAbsensi.simpan');
+    Route::delete('/admin/pengaturan-absensi', [\App\Http\Controllers\AdminPengaturanAbsensiController::class, 'kembalikan'])->name('admin.pengaturanAbsensi.kembalikan');
     // Koreksi absensi oleh admin (dengan jejak perubahan)
     Route::get('/admin/absensi', [AdminAbsensiController::class, 'index'])->name('admin.absensi');
     Route::get('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'edit'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.edit');
     Route::put('/admin/absensi/{nisn}/{tanggal}', [AdminAbsensiController::class, 'update'])->where('tanggal', '\d{4}-\d{2}-\d{2}')->name('admin.absensi.update');
+    // Persetujuan Absensi Manual (dulu Lupa Isi) oleh admin
+    Route::get('/admin/absensi-manual', [AdminAbsensiManualController::class, 'index'])->name('admin.absensiManual');
+    Route::post('/admin/absensi-manual/{id}/setujui', [AdminAbsensiManualController::class, 'setujui'])->whereNumber('id')->name('admin.absensiManual.setujui');
+    Route::post('/admin/absensi-manual/{id}/tolak', [AdminAbsensiManualController::class, 'tolak'])->whereNumber('id')->name('admin.absensiManual.tolak');
     // Riwayat notifikasi WA (nomor tujuan diisi di akun peserta)
     Route::get('/admin/notifikasi-wa', [AdminNotifikasiWaController::class, 'index'])->name('admin.notifikasiWa');
     Route::put('/admin/notifikasi-wa/format', [AdminNotifikasiWaController::class, 'simpanFormat'])->name('admin.notifikasiWa.simpanFormat');
@@ -72,7 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/notifikasi-wa/{notifikasi}/kirim-ulang', [AdminNotifikasiWaController::class, 'kirimUlang'])->whereNumber('notifikasi')->name('admin.notifikasiWa.kirimUlang');
     Route::post('/siswa/logbook', [SiswaKegiatanController::class, 'storeLogbook'])->name('siswa.logbook.store');
 
-    // Pengajuan Lupa Absensi / Kegiatan
+    // Absensi Manual (dulu "Lupa Isi"): GET lama diarahkan ke tab Absensi Manual di /siswa/absensi
     Route::get('/siswa/pengajuan', [SiswaPengajuanController::class, 'pengajuan'])->name('siswa.pengajuan');
     Route::post('/siswa/pengajuan', [SiswaPengajuanController::class, 'storePengajuan'])->name('siswa.pengajuan.store');
 
@@ -229,6 +239,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/admin/prodi/{id}', [AdminMasterDataController::class, 'destroyProdi'])->name('admin.destroyProdi');
     Route::put('/admin/konfigurasi-laporan', [AdminMasterDataController::class, 'updateKonfigurasiLaporan'])->name('admin.updateKonfigurasiLaporan');
     Route::get('/admin/konfigurasi-laporan/preview-sertifikat', [AdminMasterDataController::class, 'previewSertifikat'])->name('admin.konfigurasiLaporan.previewSertifikat');
+    // Template sertifikat (gambar tanpa nama) yang diunggah admin + posisi tulisan (cek admin di controller)
+    Route::get('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'index'])->name('admin.templateSertifikat');
+    Route::post('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'unggah'])->name('admin.templateSertifikat.unggah');
+    Route::put('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'simpan'])->name('admin.templateSertifikat.simpan');
+    Route::delete('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'hapus'])->name('admin.templateSertifikat.hapus');
+    Route::get('/admin/template-sertifikat/gambar', [AdminTemplateSertifikatController::class, 'gambar'])->name('admin.templateSertifikat.gambar');
+    Route::get('/admin/template-sertifikat/pratinjau', [AdminTemplateSertifikatController::class, 'pratinjau'])->name('admin.templateSertifikat.pratinjau');
     
     // Profil Admin
     Route::get('/admin/profil', [AuthController::class, 'adminProfil'])->name('admin.profil');

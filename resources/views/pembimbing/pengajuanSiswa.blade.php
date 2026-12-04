@@ -14,7 +14,7 @@
         <div class="page-header animate-fade-in">
             <div class="header-content">
                 <h3 class="header-title">Persetujuan Pengajuan<span class="dot-primary">.</span></h3>
-                <p class="header-subtitle">Kelola request lupa absensi atau kegiatan dari siswa binaan Anda.</p>
+                <p class="header-subtitle">Kelola pengajuan absensi manual (absensi atau kegiatan yang terlewat) dari siswa binaan Anda.</p>
             </div>
         </div>
 
@@ -73,8 +73,8 @@
                             <thead>
                                 <tr>
                                     <th class="col-student">Siswa & Waktu</th>
-                                    <th class="col-info">Informasi Lupa</th>
-                                    <th class="col-reason">Alasan Keterlambatan</th>
+                                    <th class="col-info">Informasi Pengajuan</th>
+                                    <th class="col-reason">Alasan</th>
                                     <th class="col-status">Status</th>
                                     <th class="col-action">Aksi</th>
                                 </tr>
@@ -152,6 +152,15 @@
                                                     <i class="fas fa-times-circle"></i>Ditolak
                                                 </div>
                                             @endif
+                                            @if($p->status != 'pending')
+                                                <div class="small text-muted mt-1">
+                                                    oleh {{ $p->admin?->nama ? 'admin '.$p->admin->nama : ($p->pembimbingPemroses?->nama ?? 'pembimbing') }}
+                                                    @if($p->diproses_pada) · {{ $p->diproses_pada->translatedFormat('d M, H:i') }} @endif
+                                                </div>
+                                                @if($p->catatan_penyetuju)
+                                                    <div class="small mt-1">Catatan: {{ $p->catatan_penyetuju }}</div>
+                                                @endif
+                                            @endif
                                         </td>
 
                                         <!-- Aksi -->
@@ -169,7 +178,9 @@
                                                     <form action="{{ route('pembimbing.pengajuan.update', $p->id_pengajuan) }}" method="POST">
                                                         @csrf
                                                         <input type="hidden" name="action" value="reject">
-                                                        <button type="submit" class="btn-icon-danger" onclick="return confirm('Tolak pengajuan ini?')">
+                                                        <input type="hidden" name="catatan" value="">
+                                                        <button type="submit" class="btn-icon-danger" title="Tolak (alasan wajib diisi)"
+                                                            onclick="var c = prompt('Alasan penolakan (wajib, akan dilihat peserta):'); if (!c || !c.trim()) { return false; } this.form.catatan.value = c.trim(); return true;">
                                                             <i class="fas fa-times"></i>
                                                         </button>
                                                     </form>

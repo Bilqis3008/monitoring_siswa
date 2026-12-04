@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PengaturanAbsensi;
 use Carbon\CarbonInterface;
 
 /**
@@ -20,10 +21,35 @@ class AturanAbsensi
     {
     }
 
-    /** Buat instance dari config/absensi.php. */
+    private const NAMA_HARI = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
+
+    /** Buat instance dari config/absensi.php, ditimpa pengaturan yang disimpan admin (kalau ada). */
     public static function dariConfig(): self
     {
-        return new self(config('absensi'));
+        return new self(PengaturanAbsensi::gabungDenganConfig(config('absensi')));
+    }
+
+    /** Batas pengajuan izin yang berlaku (mundur/maju/durasi hari, ukuran lampiran). */
+    public function izin(): array
+    {
+        return $this->config['izin'];
+    }
+
+    /** Hari kerja dalam kata, mis. "Senin sampai Jumat" atau "Senin, Rabu, Jumat". */
+    public function namaHariKerja(): string
+    {
+        $hari = $this->config['hari_kerja'];
+        sort($hari);
+        if ($hari === []) {
+            return 'tidak ada';
+        }
+
+        $berurutan = $hari === range($hari[0], $hari[count($hari) - 1]);
+        if ($berurutan && count($hari) >= 3) {
+            return self::NAMA_HARI[$hari[0]].' sampai '.self::NAMA_HARI[$hari[count($hari) - 1]];
+        }
+
+        return implode(', ', array_map(fn ($h) => self::NAMA_HARI[$h], $hari));
     }
 
     public function isHariKerja(CarbonInterface $waktu): bool
@@ -34,7 +60,7 @@ class AturanAbsensi
     public function cekMasuk(CarbonInterface $waktu): array
     {
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya Senin sampai Jumat.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya '.$this->namaHariKerja().'.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');
@@ -54,7 +80,7 @@ class AturanAbsensi
     public function cekPulang(CarbonInterface $waktu): array
     {
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya Senin sampai Jumat.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya '.$this->namaHariKerja().'.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');
