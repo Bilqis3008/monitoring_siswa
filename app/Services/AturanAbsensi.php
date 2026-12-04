@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AttendanceSetting;
 use App\Models\Holiday;
+use App\Models\PengaturanAbsensi;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Schema;
 
@@ -30,9 +31,12 @@ class AturanAbsensi
     ) {
     }
 
-    /** Buat instance dari config/absensi.php beserta daftar libur & pengaturan weekend_off di database. */
+    private const NAMA_HARI = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
+
+    /** Buat instance dari config/absensi.php, ditimpa pengaturan admin, beserta daftar libur & pengaturan weekend_off. */
     public static function dariConfig(): self
     {
+        $config = PengaturanAbsensi::gabungDenganConfig(config('absensi'));
         $holidays = [];
         $weekendOff = null;
 
@@ -45,12 +49,40 @@ class AturanAbsensi
                     ];
                 }
             }
-            $weekendOff = AttendanceSetting::weekendOff();
+            if (function_exists('app') && app()->bound('db') && Schema::hasTable('attendance_settings')) {
+                $setting = AttendanceSetting::where('key', 'weekend_off')->first();
+                if ($setting) {
+                    $weekendOff = ($setting->value === '1' || $setting->value === 'true');
+                }
+            }
         } catch (\Throwable $e) {
             // Fallback aman untuk environment tanpa koneksi DB (mis. unit test).
         }
 
-        return new self(config('absensi'), $holidays, $weekendOff);
+        return new self($config, $holidays, $weekendOff);
+    }
+
+    /** Batas pengajuan izin yang berlaku (mundur/maju/durasi hari, ukuran lampiran). */
+    public function izin(): array
+    {
+        return $this->config['izin'];
+    }
+
+    /** Hari kerja dalam kata, mis. "Senin sampai Jumat" atau "Senin, Rabu, Jumat". */
+    public function namaHariKerja(): string
+    {
+        $hari = $this->config['hari_kerja'];
+        sort($hari);
+        if ($hari === []) {
+            return 'tidak ada';
+        }
+
+        $berurutan = $hari === range($hari[0], $hari[count($hari) - 1]);
+        if ($berurutan && count($hari) >= 3) {
+            return self::NAMA_HARI[$hari[0]].' sampai '.self::NAMA_HARI[$hari[count($hari) - 1]];
+        }
+
+        return implode(', ', array_map(fn ($h) => self::NAMA_HARI[$h], $hari));
     }
 
     public function isWeekendOff(): bool
@@ -107,7 +139,7 @@ class AturanAbsensi
         }
 
         $iso = $this->lokal($waktu)->dayOfWeekIso;
-        if (! $this->isWeekendOff() && ($iso === 6 || $iso === 7)) {
+        if ($this->weekendOff === false && ($iso === 6 || $iso === 7)) {
             return true;
         }
 
@@ -119,13 +151,13 @@ class AturanAbsensi
         if ($libur = $this->infoLibur($waktu)) {
             $pesan = $libur['jenis'] === 'nasional'
                 ? "Hari ini libur ({$libur['title']}). Absensi dinonaktifkan."
-                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi dinonaktifkan.';
+                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi hanya '.$this->namaHariKerja().'.';
 
             return $this->tolak($pesan);
         }
 
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya pada hari kerja aktif.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya '.$this->namaHariKerja().'.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');
@@ -147,13 +179,13 @@ class AturanAbsensi
         if ($libur = $this->infoLibur($waktu)) {
             $pesan = $libur['jenis'] === 'nasional'
                 ? "Hari ini libur ({$libur['title']}). Absensi dinonaktifkan."
-                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi dinonaktifkan.';
+                : 'Hari ini bukan hari kerja (akhir pekan libur). Absensi hanya '.$this->namaHariKerja().'.';
 
             return $this->tolak($pesan);
         }
 
         if (! $this->isHariKerja($waktu)) {
-            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya pada hari kerja aktif.');
+            return $this->tolak('Hari ini bukan hari kerja. Absensi hanya '.$this->namaHariKerja().'.');
         }
 
         $jam = $this->lokal($waktu)->format('H:i');

@@ -220,15 +220,17 @@ class AdminMasterDataController extends Controller
         $dummy = (object)[
             'nama' => 'Nama Peserta Magang (Contoh)',
             'nisn' => '1234567890',
+            'sekolah' => 'SMK Contoh',
+            'predikat_nilai' => 'A — Sangat Baik',
+            'nilai_rata' => 87.5,
+            'nama_pembimbing' => 'Nama Pembimbing Lapangan',
             'tgl_mulai_magang' => now()->subMonths(3)->toDateString(),
             'tgl_selesai_magang' => now()->toDateString(),
         ];
         
         $konfigurasi = KonfigurasiLaporan::where('tipe_laporan', 'sertifikat')->first();
         
-        return Pdf::loadView('siswa.sertifikat', [
-            'user' => $dummy,
-            'konfigurasi' => $konfigurasi
-        ])->setPaper('a4', 'landscape')->stream('preview-sertifikat.pdf');
+        // Memakai template yang diunggah admin (kalau ada), kalau tidak tampilan bawaan lama.
+        return app(\App\Services\Sertifikat\SertifikatPdf::class)->buat($dummy, $konfigurasi)->stream('preview-sertifikat.pdf');
     }
 }

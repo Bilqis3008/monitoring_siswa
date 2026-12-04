@@ -113,6 +113,12 @@ class SiswaKegiatanController extends SiswaBaseController
         $jadwalMasuk = $aturan->jadwalMasuk();
         $jadwalPulang = $aturan->jadwalPulang();
 
+        // Riwayat Absensi Manual (dulu halaman "Lupa Isi")
+        $pengajuans = \App\Models\PengajuanSiswa::where('nisn', $user->nisn)
+            ->orderBy('created_at', 'desc')
+            ->limit(20)
+            ->get();
+
         return view('siswa.absensiKegiatan', compact(
             'user',
             'absensis',
@@ -127,7 +133,8 @@ class SiswaKegiatanController extends SiswaBaseController
             'calMonthStart',
             'calendarDays',
             'holidaysInMonth',
-            'rekapBulanIni'
+            'rekapBulanIni',
+            'pengajuans'
         ));
     }
 

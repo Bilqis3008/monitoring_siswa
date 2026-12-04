@@ -96,6 +96,21 @@ class HolidayCalendarTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::create('pengajuan_siswas', function (Blueprint $table) {
+            $table->id('id_pengajuan');
+            $table->string('nisn');
+            $table->string('jenis')->default('absensi');
+            $table->date('tanggal');
+            $table->time('jam_masuk')->nullable();
+            $table->time('jam_pulang')->nullable();
+            $table->text('deskripsi')->nullable();
+            $table->text('alasan_terlambat')->nullable();
+            $table->string('bukti')->nullable();
+            $table->string('status')->default('pending');
+            $table->text('catatan_penyetuju')->nullable();
+            $table->timestamps();
+        });
+
         $migration = require database_path('migrations/2026_12_04_000001_create_holidays_and_settings_tables.php');
         $migration->up();
     }
