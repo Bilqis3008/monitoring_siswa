@@ -252,7 +252,6 @@ Route::middleware('auth')->group(function () {
     // Template sertifikat (gambar tanpa nama) yang diunggah admin + posisi tulisan (cek admin di controller)
     Route::get('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'index'])->name('admin.templateSertifikat');
     Route::post('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'unggah'])->name('admin.templateSertifikat.unggah');
-    Route::put('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'simpan'])->name('admin.templateSertifikat.simpan');
     Route::delete('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'hapus'])->name('admin.templateSertifikat.hapus');
     Route::get('/admin/template-sertifikat/gambar', [AdminTemplateSertifikatController::class, 'gambar'])->name('admin.templateSertifikat.gambar');
     Route::get('/admin/template-sertifikat/pratinjau', [AdminTemplateSertifikatController::class, 'pratinjau'])->name('admin.templateSertifikat.pratinjau');
