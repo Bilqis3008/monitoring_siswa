@@ -197,10 +197,6 @@ class AdminMasterDataController extends Controller
             'konfigurasi.*.header_3' => 'nullable|string|max:255',
             'konfigurasi.*.header_4' => 'nullable|string|max:255',
             'konfigurasi.*.header_5' => 'nullable|string|max:255',
-            'konfigurasi.*.color_primary' => 'nullable|string|max:7',
-            'konfigurasi.*.color_secondary' => 'nullable|string|max:7',
-            'konfigurasi.*.background_color' => 'nullable|string|max:7',
-            'konfigurasi.*.template_isi' => 'nullable|string',
             'konfigurasi.*.predikat_nilai' => 'nullable|string|max:100',
         ]);
 

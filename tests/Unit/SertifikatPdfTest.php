@@ -8,8 +8,11 @@ use PHPUnit\Framework\TestCase;
 
 class SertifikatPdfTest extends TestCase
 {
+    /** Template uji: baris tambahan dimatikan kecuali diatur oleh tesnya. */
     private function template(array $kolom = [], int $lebar = 3508, int $tinggi = 2480): TemplateSertifikat
     {
+        $kolom += ['baris2' => ['aktif' => false], 'baris3' => ['aktif' => false]];
+
         return (new TemplateSertifikat)->forceFill(['lebar_px' => $lebar, 'tinggi_px' => $tinggi, 'kolom' => $kolom]);
     }
 
@@ -28,7 +31,7 @@ class SertifikatPdfTest extends TestCase
         $this->assertSame(21.6, SertifikatPdf::ukuranMuat(str_repeat('A', 500), 36, 600, true)); // batas bawah 60%
     }
 
-    public function test_hanya_nama_yang_aktif_bawaan_dan_posisinya_di_tengah(): void
+    public function test_baris_nama_kapital_dan_posisinya_di_tengah(): void
     {
         $baris = (new SertifikatPdf)->susunBaris($this->template(), ['nama' => 'Ilham Ilham']);
 
@@ -96,11 +99,15 @@ class SertifikatPdfTest extends TestCase
         $this->assertFalse(SertifikatPdf::semuaPenandaKosong('Teks tanpa penanda', $data));
     }
 
-    public function test_warna_tidak_valid_diganti_hitam(): void
+    public function test_tiga_baris_aktif_bawaan(): void
     {
-        $kolom = ['nama' => ['warna' => 'red;background:url(x)']];
-        $baris = (new SertifikatPdf)->susunBaris($this->template($kolom), ['nama' => 'Ilham']);
+        $template = (new TemplateSertifikat)->forceFill(['lebar_px' => 2339, 'tinggi_px' => 1654, 'kolom' => []]);
+        $data = ['nama' => 'Ilham', 'predikat' => 'B — Baik', 'tgl_mulai' => '01 Juli 2026', 'tgl_selesai' => '30 September 2026'];
+        $baris = (new SertifikatPdf)->susunBaris($template, $data);
 
-        $this->assertSame('#000000', $baris[0]['warna']);
+        $this->assertSame(
+            ['ILHAM', 'Dengan Predikat: B — Baik', 'Pada tanggal 01 Juli 2026 – 30 September 2026'],
+            array_column($baris, 'teks'),
+        );
     }
 }

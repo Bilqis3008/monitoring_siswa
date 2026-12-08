@@ -48,22 +48,22 @@ class TemplateSertifikat extends Model
     }
 
     /**
-     * Tiga baris tulisan. Baris "nama" aktif bawaan; dua baris lain disiapkan untuk data tambahan
-     * (predikat, periode magang, dll) dan tinggal diaktifkan admin.
+     * Tiga baris tulisan (nama, predikat, periode magang), semuanya aktif bawaan dan bisa dimatikan admin.
+     * Posisi bawaannya pas dengan template contoh di public/assets/img/sertifikat. Warna tulisan selalu hitam.
      * Posisi dalam persen halaman: x = titik tengah, y = tepi atas, lebar = lebar kotak teks.
      */
     public static function kolomBawaan(): array
     {
-        $dasar = ['aktif' => false, 'x' => 50, 'y' => 50, 'lebar' => 80, 'ukuran' => 24, 'warna' => '#000000',
+        $dasar = ['aktif' => false, 'x' => 50, 'y' => 50, 'lebar' => 80, 'ukuran' => 24, 
             'tebal' => false, 'miring' => false, 'kapital' => false, 'font' => 'times'];
 
         return [
             'nama' => array_merge($dasar, ['aktif' => true, 'label' => 'Nama peserta', 'teks' => '{nama}',
                 'y' => 45, 'ukuran' => 36, 'tebal' => true, 'kapital' => true]),
-            'baris2' => array_merge($dasar, ['label' => 'Teks tambahan 1', 'teks' => 'Dengan Predikat: {predikat}',
+            'baris2' => array_merge($dasar, ['aktif' => true, 'label' => 'Teks tambahan 1', 'teks' => 'Dengan Predikat: {predikat}',
                 'y' => 58, 'lebar' => 60, 'ukuran' => 20]),
-            'baris3' => array_merge($dasar, ['label' => 'Teks tambahan 2', 'teks' => '{tgl_mulai} – {tgl_selesai}',
-                'y' => 65, 'lebar' => 60, 'ukuran' => 18, 'miring' => true]),
+            'baris3' => array_merge($dasar, ['aktif' => true, 'label' => 'Teks tambahan 2', 'teks' => 'Pada tanggal {tgl_mulai} – {tgl_selesai}',
+                'y' => 71, 'lebar' => 70, 'ukuran' => 18, 'miring' => true]),
         ];
     }
 

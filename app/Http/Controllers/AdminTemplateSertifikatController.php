@@ -91,11 +91,10 @@ class AdminTemplateSertifikatController extends Controller
             'kolom.*.y' => ['required', 'numeric', 'between:0,100'],
             'kolom.*.lebar' => ['required', 'numeric', 'between:5,100'],
             'kolom.*.ukuran' => ['required', 'numeric', 'between:6,120'],
-            'kolom.*.warna' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'kolom.*.font' => ['required', 'in:'.implode(',', array_keys(TemplateSertifikat::FONT))],
         ], [], [
             'kolom.*.x' => 'posisi kiri-kanan', 'kolom.*.y' => 'posisi atas-bawah', 'kolom.*.lebar' => 'lebar kotak',
-            'kolom.*.ukuran' => 'ukuran huruf', 'kolom.*.warna' => 'warna', 'kolom.*.teks' => 'teks',
+            'kolom.*.ukuran' => 'ukuran huruf', 'kolom.*.teks' => 'teks',
         ]);
 
         // Tolak teks dengan karakter rusak (bukan UTF-8): kalau disimpan, kolom JSON gagal dibuat.
@@ -115,7 +114,6 @@ class AdminTemplateSertifikatController extends Controller
                 'y' => (float) ($in['y'] ?? $bawaan['y']),
                 'lebar' => (float) ($in['lebar'] ?? $bawaan['lebar']),
                 'ukuran' => (float) ($in['ukuran'] ?? $bawaan['ukuran']),
-                'warna' => $in['warna'] ?? $bawaan['warna'],
                 'tebal' => ! empty($in['tebal']),
                 'miring' => ! empty($in['miring']),
                 'kapital' => ! empty($in['kapital']),

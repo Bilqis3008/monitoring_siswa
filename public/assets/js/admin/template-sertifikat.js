@@ -44,7 +44,6 @@
             el.style.left = ((parseFloat(nilai(kunci, 'x').value) || 0) / 100 * preview.clientWidth - lebarPt * skala / 2) + 'px';
             el.style.top = ((parseFloat(nilai(kunci, 'y').value) || 0) / 100 * preview.clientHeight) + 'px';
             el.style.fontSize = (ukuranMuat(teks, parseFloat(nilai(kunci, 'ukuran').value) || 24, lebarPt, tebal) * skala) + 'px';
-            el.style.color = nilai(kunci, 'warna').value;
             el.style.fontWeight = tebal ? 'bold' : 'normal';
             el.style.fontStyle = nilai(kunci, 'miring').checked ? 'italic' : 'normal';
             el.style.fontFamily = `'${fonts[nilai(kunci, 'font').value] || 'Times New Roman'}', serif`;

@@ -23,6 +23,7 @@
             position: absolute;
             text-align: center;
             line-height: 1.15;
+            color: #000000;
         }
     </style>
 </head>
@@ -30,7 +31,7 @@
     <div class="halaman">
         <img src="{{ $gambar }}" class="latar" alt="">
         @foreach ($baris as $b)
-            <div class="teks" style="left: {{ $b['left'] }}pt; top: {{ $b['top'] }}pt; width: {{ $b['lebar'] }}pt; font-family: '{{ $b['font'] }}', serif; font-size: {{ $b['ukuran'] }}pt; color: {{ $b['warna'] }}; font-weight: {{ $b['tebal'] ? 'bold' : 'normal' }}; font-style: {{ $b['miring'] ? 'italic' : 'normal' }};">{{ $b['teks'] }}</div>
+            <div class="teks" style="left: {{ $b['left'] }}pt; top: {{ $b['top'] }}pt; width: {{ $b['lebar'] }}pt; font-family: '{{ $b['font'] }}', serif; font-size: {{ $b['ukuran'] }}pt; font-weight: {{ $b['tebal'] ? 'bold' : 'normal' }}; font-style: {{ $b['miring'] ? 'italic' : 'normal' }};">{{ $b['teks'] }}</div>
         @endforeach
     </div>
 </body>

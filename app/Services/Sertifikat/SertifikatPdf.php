@@ -79,7 +79,7 @@ class SertifikatPdf
     /**
      * Ubah pengaturan kolom menjadi baris siap cetak: teks sudah terisi, posisi dalam poin.
      *
-     * @return array<int, array{teks:string,left:float,top:float,lebar:float,ukuran:float,warna:string,tebal:bool,miring:bool,font:string}>
+     * @return array<int, array{teks:string,left:float,top:float,lebar:float,ukuran:float,tebal:bool,miring:bool,font:string}>
      */
     public function susunBaris(TemplateSertifikat $template, array $data): array
     {
@@ -112,7 +112,6 @@ class SertifikatPdf
                 'top' => $tinggiHal * (float) $k['y'] / 100,
                 'lebar' => $lebar,
                 'ukuran' => self::ukuranMuat($teks, (float) $k['ukuran'], $lebar, (bool) $k['tebal']),
-                'warna' => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $k['warna']) ? $k['warna'] : '#000000',
                 'tebal' => (bool) $k['tebal'],
                 'miring' => (bool) $k['miring'],
                 'font' => TemplateSertifikat::FONT[$k['font']] ?? 'Times New Roman',
