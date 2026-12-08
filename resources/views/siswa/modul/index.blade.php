@@ -125,6 +125,23 @@
             justify-content: center;
             padding: 18px;
         }
+        .course-banner-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            z-index: 0;
+            display: block;
+        }
+        .course-banner-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.38) 0%, rgba(15, 23, 42, 0.05) 55%, rgba(15, 23, 42, 0.18) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
         .course-banner-svg {
             position: absolute;
             inset: 0;

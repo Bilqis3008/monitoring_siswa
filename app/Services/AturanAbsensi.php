@@ -42,6 +42,9 @@ class AturanAbsensi
 
         try {
             if (function_exists('app') && app()->bound('db') && Schema::hasTable('holidays')) {
+                $tz = $config['timezone'] ?? 'Asia/Jakarta';
+                (new NationalHolidayService())->ensureYearSynced((int) now($tz)->year);
+
                 foreach (Holiday::all(['date', 'title', 'description']) as $h) {
                     $holidays[$h->date->toDateString()] = [
                         'title' => $h->title,

@@ -127,9 +127,14 @@
                 <div class="folder-header-box mb-4 shadow-sm bg-white">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
                         <div class="d-flex align-items-center gap-3">
-                            <div style="width: 50px; height: 50px; border-radius: 14px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #2563eb; flex-shrink: 0;">
-                                <i class="fas fa-folder-open"></i>
-                            </div>
+                            @if($modul->banner_url)
+                                <img src="{{ $modul->banner_url }}" alt="{{ $modul->judul }}"
+                                     style="width: 96px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0;">
+                            @else
+                                <div style="width: 50px; height: 50px; border-radius: 14px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #2563eb; flex-shrink: 0;">
+                                    <i class="fas fa-folder-open"></i>
+                                </div>
+                            @endif
                             <div>
                                 <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-1 small fw-bold">
                                     Modul Pembelajaran
@@ -185,6 +190,9 @@
                                 <label class="form-label fw-bold small text-dark mb-1">Deskripsi Modul (Opsional)</label>
                                 <input type="text" name="deskripsi" class="form-control form-control-sm rounded-3 py-2" placeholder="Deskripsi singkat modul..." value="{{ old('deskripsi', $modul->deskripsi) }}">
                             </div>
+                        </div>
+                        <div class="mt-3">
+                            @include('pembimbing.modul.partials.banner-input', ['modul' => $modul, 'uid' => 'showModulBanner'])
                         </div>
                     </div>
                 </div>

@@ -252,9 +252,15 @@
                                 <td class="text-center text-muted fw-bold">{{ $index + 1 }}</td>
                                 <td>
                                     <div class="d-flex align-items-start gap-2">
-                                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;" class="mt-1">
-                                            <i class="fas fa-folder"></i>
-                                        </div>
+                                        @if($m->banner_url)
+                                            <img src="{{ $m->banner_url }}" alt="{{ $m->judul }}"
+                                                 style="width: 58px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0;"
+                                                 class="mt-1">
+                                        @else
+                                            <div style="width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;" class="mt-1">
+                                                <i class="fas fa-folder"></i>
+                                            </div>
+                                        @endif
                                         <div>
                                             <a href="{{ route('pembimbing.modul.show', $m->id_modul) }}" class="fw-bold text-dark text-decoration-none hover-primary d-block mb-1">
                                                 {{ $m->judul }}

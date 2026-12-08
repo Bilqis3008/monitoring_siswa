@@ -25,7 +25,7 @@
             @endif
 
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST">
+                <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
@@ -46,6 +46,10 @@
                     <div class="mb-4">
                         <label class="form-label fw-bold small text-dark">Deskripsi Modul</label>
                         <textarea name="deskripsi" class="form-control rounded-3" rows="3">{{ old('deskripsi', $modul->deskripsi) }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        @include('pembimbing.modul.partials.banner-input', ['modul' => $modul, 'uid' => 'editModulBanner'])
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">

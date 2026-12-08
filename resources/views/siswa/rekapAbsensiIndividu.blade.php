@@ -50,10 +50,18 @@
                 </tr>
             </thead>
             <tbody>
+                @php $tz = config('absensi.timezone', 'Asia/Jakarta'); @endphp
                 @forelse($absensis as $index => $absen)
+                    @if(!empty($holidayGaps[$index]))
+                        <tr class="holiday-skip-row">
+                            <td colspan="4">
+                                <strong>Hari libur dilewati:</strong> {{ implode(' | ', $holidayGaps[$index]) }}
+                            </td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="text-center">{{ $index + 1 }}</td>
-                        <td>{{ \Carbon\Carbon::parse($absen->tanggal)->translatedFormat('d F Y') }}</td>
+                        <td>{{ \Carbon\Carbon::parse($absen->tanggal, $tz)->locale('id')->translatedFormat('d F Y') }}</td>
                         <td class="text-center">
                             @php
                                 $statusDisplay = $absen->status;

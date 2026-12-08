@@ -55,8 +55,17 @@
                 </tr>
             </thead>
             <tbody>
-                @php $aturanRekap = $aturan ?? \App\Services\AturanAbsensi::dariConfig(); @endphp
+                @php
+                    $tz = config('absensi.timezone', 'Asia/Jakarta');
+                    $todayYmd = \Carbon\Carbon::now($tz)->toDateString();
+                    $aturanRekap = $aturan ?? \App\Services\AturanAbsensi::dariConfig();
+                @endphp
                 @foreach($anggota as $idx => $sis)
+                    @php
+                        $absensiByDate = $sis->absensis->keyBy(fn ($a) => \Carbon\Carbon::parse($a->tanggal, $tz)->toDateString());
+                        $internStartYmd = $sis->tgl_mulai_magang ? \Carbon\Carbon::parse($sis->tgl_mulai_magang, $tz)->toDateString() : null;
+                        $internEndYmd = $sis->tgl_selesai_magang ? \Carbon\Carbon::parse($sis->tgl_selesai_magang, $tz)->toDateString() : null;
+                    @endphp
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>
                         <td class="name-cell">{{ $sis->nama }}</td>
@@ -64,11 +73,16 @@
                         <td class="text-center">{{ $sis->kelas }}</td>
                         @for($d = 1; $d <= $daysInMonth; $d++)
                             @php
-                                $date = \Carbon\Carbon::createFromDate($year, $month, $d);
+                                $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                                $date = \Carbon\Carbon::createFromFormat('Y-m-d', $dateStr, $tz)->startOfDay();
                                 $isHolidayOrWeekend = !$aturanRekap->isHariKerja($date);
-                                $absen = $sis->absensis->firstWhere('tanggal', $date->toDateString());
+                                $absen = $absensiByDate->get($dateStr);
                                 $statusChar = '';
                                 $class = $isHolidayOrWeekend ? 'status-holiday' : '';
+
+                                if ($isHolidayOrWeekend && !$absen) {
+                                    $statusChar = 'L';
+                                }
 
                                 if ($absen) {
                                     $statusMapping = [
@@ -79,15 +93,12 @@
                                         'alpa' => 'A'
                                     ];
                                     $statusChar = $statusMapping[$absen->status] ?? strtoupper(substr($absen->status, 0, 1));
-                                    
+
                                     if (!$isHolidayOrWeekend) {
                                         $class = 'status-' . strtolower(substr($absen->status, 0, 1));
                                     }
-                                } elseif (!$isHolidayOrWeekend && $date->lte(\Carbon\Carbon::today())) {
-                                    // CHECK: Internship start date
-                                    $internStart = $sis->tgl_mulai_magang ? \Carbon\Carbon::parse($sis->tgl_mulai_magang)->startOfDay() : null;
-                                    
-                                    if ($internStart && $date->gte($internStart) && $date->lt(\Carbon\Carbon::today())) {
+                                } elseif (!$isHolidayOrWeekend && $dateStr < $todayYmd) {
+                                    if ($internStartYmd && $dateStr >= $internStartYmd && (!$internEndYmd || $dateStr <= $internEndYmd)) {
                                         $statusChar = 'A';
                                         $class = 'status-a';
                                     }
@@ -99,6 +110,16 @@
                 @endforeach
             </tbody>
         </table>
+
+        <div class="holiday-legend">
+            <strong>Keterangan:</strong> H = Hadir | I = Izin | S = Sakit | A = Alpa | <span class="legend-holiday-box">L</span> = Libur Nasional / Akhir Pekan (dilewati dari wajib absen)
+            @if(!empty($monthData['holidayNotes']))
+                <div class="holiday-note-list">
+                    <strong>Tanggal Merah Bulan {{ $monthName }} {{ $year }}:</strong>
+                    {{ collect($monthData['holidayNotes'])->map(fn ($n) => "{$n['label']} ({$n['date']}) — {$n['title']}")->implode('; ') }}
+                </div>
+            @endif
+        </div>
 
         <div class="footer">
             <div class="footer-content">

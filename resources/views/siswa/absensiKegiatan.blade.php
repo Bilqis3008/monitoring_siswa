@@ -293,20 +293,36 @@
 
                 {{-- KALENDER KEHADIRAN & LIBUR NASIONAL (TAILWIND CSS) --}}
                 @php
-                    $calPrev = $calMonthStart->copy()->subMonth();
-                    $calNext = $calMonthStart->copy()->addMonth();
+                    $calCurrentId = $calMonthStart->copy()->locale('id');
+                    $calPrev = $calMonthStart->copy()->subMonthNoOverflow();
+                    $calNext = $calMonthStart->copy()->addMonthNoOverflow();
+                    $namaBulanList = [
+                        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                    ];
+                    $tahunSekarang = (int) now()->year;
+                    $tahunDipilih = (int) $calMonthStart->year;
+                    $tahunList = range(min($tahunSekarang - 2, $tahunDipilih), max($tahunSekarang + 2, $tahunDipilih));
+                    $isCurrentMonth = $calMonthStart->format('Y-m') === now(config('absensi.timezone'))->format('Y-m');
                 @endphp
                 <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
+                    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 pb-4 mb-4 border-b border-slate-100">
                         <div class="flex items-start gap-3">
                             <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-lg shrink-0">
                                 <i class="fas fa-calendar-alt"></i>
                             </div>
                             <div>
-                                <h5 class="text-base font-bold text-slate-800 m-0">
-                                    Kalender Kehadiran &amp; Libur Nasional — {{ $calMonthStart->translatedFormat('F Y') }}
-                                </h5>
-                                <p class="text-xs text-slate-500 mt-0.5 mb-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h5 class="text-base font-bold text-slate-800 m-0">
+                                        Kalender Kehadiran &amp; Libur Nasional
+                                    </h5>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold bg-blue-600 text-white shadow-sm">
+                                        <i class="far fa-calendar"></i>
+                                        {{ $calCurrentId->translatedFormat('F Y') }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1 mb-0">
                                     Tanggal merah &amp; akhir pekan libur dikecualikan dari hitungan alpa.
                                 </p>
                             </div>
@@ -318,19 +334,41 @@
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Alpa: {{ $rekapBulanIni['alpa'] }}</span>
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Libur: {{ $rekapBulanIni['libur'] }}</span>
 
-                            <div class="inline-flex items-center gap-1 ml-1">
+                            <div class="inline-flex flex-wrap items-center gap-1.5 ml-0 sm:ml-1">
                                 <a href="{{ route('siswa.absensi', ['bulan' => $calPrev->format('Y-m')]) }}"
-                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Sebelumnya">
+                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Sebelumnya ({{ $calPrev->copy()->locale('id')->translatedFormat('F Y') }})">
                                     <i class="fas fa-chevron-left text-xs"></i>
                                 </a>
-                                <a href="{{ route('siswa.absensi') }}"
-                                   class="px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center no-underline transition">
-                                    Bulan Ini
-                                </a>
+
+                                <form method="GET" action="{{ route('siswa.absensi') }}" class="inline-flex items-center gap-1 m-0">
+                                    <input type="hidden" name="bulan" id="calBulanHidden" value="{{ $calMonthStart->format('Y-m') }}">
+                                    <select id="calSelectBulan" aria-label="Pilih Bulan"
+                                            onchange="document.getElementById('calBulanHidden').value = document.getElementById('calSelectTahun').value + '-' + String(this.value).padStart(2, '0'); this.form.submit();"
+                                            class="h-8 px-2 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-800 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                        @foreach($namaBulanList as $num => $namaBln)
+                                            <option value="{{ $num }}" @selected((int) $calMonthStart->month === $num)>{{ $namaBln }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select id="calSelectTahun" aria-label="Pilih Tahun"
+                                            onchange="document.getElementById('calBulanHidden').value = this.value + '-' + String(document.getElementById('calSelectBulan').value).padStart(2, '0'); this.form.submit();"
+                                            class="h-8 px-2 rounded-lg border border-blue-200 bg-blue-50/70 text-blue-800 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                                        @foreach($tahunList as $thn)
+                                            <option value="{{ $thn }}" @selected($tahunDipilih === $thn)>{{ $thn }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+
                                 <a href="{{ route('siswa.absensi', ['bulan' => $calNext->format('Y-m')]) }}"
-                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Berikutnya">
+                                   class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center no-underline transition" title="Bulan Berikutnya ({{ $calNext->copy()->locale('id')->translatedFormat('F Y') }})">
                                     <i class="fas fa-chevron-right text-xs"></i>
                                 </a>
+
+                                @unless($isCurrentMonth)
+                                    <a href="{{ route('siswa.absensi') }}"
+                                       class="px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center no-underline transition">
+                                        Bulan Ini
+                                    </a>
+                                @endunless
                             </div>
                         </div>
                     </div>
@@ -414,13 +452,13 @@
                     @if($holidaysInMonth->isNotEmpty())
                         <div class="mt-3 p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
                             <div class="text-xs font-bold text-rose-700 mb-2 flex items-center gap-1.5">
-                                <i class="fas fa-flag"></i> Daftar Tanggal Merah Bulan {{ $calMonthStart->translatedFormat('F Y') }}:
+                                <i class="fas fa-flag"></i> Daftar Tanggal Merah Bulan {{ $calCurrentId->translatedFormat('F Y') }}:
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                 @foreach($holidaysInMonth as $hol)
                                     <div class="bg-white rounded-lg border border-rose-100 px-3 py-2 flex items-start gap-2.5">
                                         <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold shrink-0">
-                                            {{ $hol->date->translatedFormat('d M') }}
+                                            {{ $hol->date->copy()->locale('id')->translatedFormat('d M') }}
                                         </span>
                                         <div class="min-w-0">
                                             <div class="text-xs font-bold text-slate-800 truncate" title="{{ $hol->title }}">{{ $hol->title }}</div>

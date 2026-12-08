@@ -126,22 +126,28 @@
      data-submateris="{{ json_encode($subMateriPayload) }}">
     <div class="course-card">
         {{-- BANNER THUMBNAIL ATAS --}}
-        <div class="course-card-banner" style="background: {{ $theme['bg'] }};">
-            {{-- Pola gelombang dekoratif ala e-Warkop BPS --}}
-            <svg class="course-banner-svg" viewBox="0 0 320 160" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0,110 C70,70 140,145 220,95 C265,68 295,82 320,70 L320,160 L0,160 Z" fill="{{ $theme['wave1'] }}"/>
-                <path d="M0,130 C90,100 170,155 260,115 C288,103 305,110 320,105 L320,160 L0,160 Z" fill="{{ $theme['wave2'] }}"/>
-                <circle cx="272" cy="36" r="44" fill="{{ $theme['wave2'] }}"/>
-            </svg>
+        @php $customBannerUrl = $m->banner_url; @endphp
+        <div class="course-card-banner" style="{{ $customBannerUrl ? 'background: #0f172a;' : 'background: ' . $theme['bg'] . ';' }}">
+            @if($customBannerUrl)
+                <img src="{{ $customBannerUrl }}" alt="{{ $m->judul }}" class="course-banner-img" loading="lazy">
+                <div class="course-banner-overlay" aria-hidden="true"></div>
+            @else
+                {{-- Pola gelombang dekoratif ala e-Warkop BPS --}}
+                <svg class="course-banner-svg" viewBox="0 0 320 160" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0,110 C70,70 140,145 220,95 C265,68 295,82 320,70 L320,160 L0,160 Z" fill="{{ $theme['wave1'] }}"/>
+                    <path d="M0,130 C90,100 170,155 260,115 C288,103 305,110 320,105 L320,160 L0,160 Z" fill="{{ $theme['wave2'] }}"/>
+                    <circle cx="272" cy="36" r="44" fill="{{ $theme['wave2'] }}"/>
+                </svg>
 
-            <div class="course-banner-center">
-                <div class="course-banner-icon-box" style="color: {{ $theme['accent'] }};">
-                    <i class="fas {{ $theme['icon'] }}"></i>
+                <div class="course-banner-center">
+                    <div class="course-banner-icon-box" style="color: {{ $theme['accent'] }};">
+                        <i class="fas {{ $theme['icon'] }}"></i>
+                    </div>
+                    <div class="course-banner-label" style="color: {{ $theme['accent'] }};">
+                        {{ Str::limit($m->judul, 34) }}
+                    </div>
                 </div>
-                <div class="course-banner-label" style="color: {{ $theme['accent'] }};">
-                    {{ Str::limit($m->judul, 34) }}
-                </div>
-            </div>
+            @endif
 
             {{-- Status Overlay Kiri Atas --}}
             @if($isBelumMulai)

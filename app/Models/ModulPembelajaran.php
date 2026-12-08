@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class ModulPembelajaran extends Model
 {
@@ -17,6 +18,7 @@ class ModulPembelajaran extends Model
         'judul',
         'deskripsi',
         'warna_folder',
+        'gambar_banner',
         'file_pdf',
         'tipe_video',
         'video_url',
@@ -32,6 +34,22 @@ class ModulPembelajaran extends Model
             return null;
         }
         return rtrim(rtrim(number_format((float) $this->jam_pelajaran, 1, '.', ''), '0'), '.');
+    }
+
+    public function getBannerUrlAttribute(): ?string
+    {
+        if (! $this->gambar_banner || ! Storage::disk('public')->exists($this->gambar_banner)) {
+            return null;
+        }
+
+        $version = '';
+        try {
+            $version = '?v=' . Storage::disk('public')->lastModified($this->gambar_banner);
+        } catch (\Throwable $e) {
+            // Abaikan jika timestamp gagal dibaca; URL tetap valid
+        }
+
+        return route('modul.banner', $this->id_modul) . $version;
     }
 
     public function pembimbing()

@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         // Buat akun admin default
         Admin::create([
             'nama'     => 'Bilqis Nabila Ummami',
-            'email'    => 'zuhrimubarak@gmail.com',
+            'email'    => 'admin@gmail.com',
             'password' => 'admin123', // akan otomatis di-hash oleh casts di model
             'role'     => 'Admin',
         ]);

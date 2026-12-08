@@ -9,6 +9,7 @@ use App\Models\ModulSubMateriVideo;
 use App\Models\ModulSoal;
 use App\Models\ModulSiswa;
 use App\Models\Pembimbing;
+use App\Models\Siswa;
 use App\Contracts\HasRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,40 @@ class PembimbingModulController extends Controller
         $role = $user instanceof HasRole ? $user->getRole() : null;
         abort_unless($user && $role === 'pembimbing', 403);
         return $user;
+    }
+
+    protected function hapusGambarBanner(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    public function serveBanner($id)
+    {
+        $user = Auth::user();
+        $role = $user instanceof HasRole ? $user->getRole() : null;
+        abort_unless($user && in_array($role, ['pembimbing', 'siswa', 'admin', 'pimpinan'], true), 403);
+
+        $modul = ModulPembelajaran::findOrFail($id);
+
+        if ($role === 'pembimbing') {
+            abort_unless($modul->id_pembimbing === $user->id_pembimbing, 403);
+        } elseif ($role === 'siswa' && $user instanceof Siswa) {
+            abort_unless($modul->modulSiswas()->where('nisn', $user->nisn)->exists(), 403);
+        }
+
+        if (! $modul->gambar_banner || ! Storage::disk('public')->exists($modul->gambar_banner)) {
+            abort(404, 'Gambar banner modul tidak ditemukan.');
+        }
+
+        $diskPath = Storage::disk('public')->path($modul->gambar_banner);
+        $mime = @mime_content_type($diskPath) ?: 'image/jpeg';
+
+        return response()->file($diskPath, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
     }
 
     public function index()
@@ -56,20 +91,31 @@ class PembimbingModulController extends Controller
             'deskripsi' => 'nullable|string',
             'warna_folder' => 'nullable|string|max:50',
             'jam_pelajaran' => 'required|numeric|min:0.5|max:500',
+            'gambar_banner' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'sub_materi' => 'required|array|min:1',
             'sub_materi.*.judul' => 'required|string|max:255',
             'sub_materi.*.ada_kuis' => 'required|in:0,1',
             'sub_materi.*.deskripsi' => 'nullable|string',
+        ], [
+            'gambar_banner.image' => 'File gambar kartu modul harus berupa gambar yang valid.',
+            'gambar_banner.mimes' => 'Format gambar kartu modul harus JPG, JPEG, PNG, atau WEBP.',
+            'gambar_banner.max' => 'Ukuran gambar kartu modul maksimal 2 MB.',
         ]);
 
+        $uploadedBannerPath = null;
         DB::beginTransaction();
         try {
+            if ($request->hasFile('gambar_banner') && $request->file('gambar_banner')->isValid()) {
+                $uploadedBannerPath = $request->file('gambar_banner')->store('modul_banner', 'public');
+            }
+
             // 1. Simpan Folder Modul Pembelajaran
             $modul = ModulPembelajaran::create([
                 'id_pembimbing' => $pembimbing->id_pembimbing,
                 'judul' => $request->input('judul'),
                 'deskripsi' => $request->input('deskripsi'),
                 'warna_folder' => $request->input('warna_folder', '#2563eb'),
+                'gambar_banner' => $uploadedBannerPath,
                 'durasi_kuis' => 15,
                 'jam_pelajaran' => $request->filled('jam_pelajaran') ? $request->input('jam_pelajaran') : null,
             ]);
@@ -160,6 +206,7 @@ class PembimbingModulController extends Controller
             return redirect()->route('pembimbing.modul.show', $modul->id_modul)->with('success', 'Folder modul pembelajaran berhasil dibuat!');
         } catch (\Exception $e) {
             DB::rollBack();
+            $this->hapusGambarBanner($uploadedBannerPath ?? null);
             return back()->withInput()->with('error', 'Gagal menyimpan modul: ' . $e->getMessage());
         }
     }
@@ -208,13 +255,22 @@ class PembimbingModulController extends Controller
             'deskripsi' => 'nullable|string',
             'warna_folder' => 'nullable|string|max:50',
             'jam_pelajaran' => 'required|numeric|min:0.5|max:500',
+            'gambar_banner' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'hapus_gambar_banner' => 'nullable|boolean',
             'existing_sub_materi.*.ada_kuis' => 'required|in:0,1',
             'new_sub_materi.*.ada_kuis' => 'required|in:0,1',
+        ], [
+            'gambar_banner.image' => 'File gambar kartu modul harus berupa gambar yang valid.',
+            'gambar_banner.mimes' => 'Format gambar kartu modul harus JPG, JPEG, PNG, atau WEBP.',
+            'gambar_banner.max' => 'Ukuran gambar kartu modul maksimal 2 MB.',
         ]);
+
+        $uploadedBannerPath = null;
+        $oldBannerToDelete = null;
 
         DB::beginTransaction();
         try {
-            // 1. Update info modul (judul, deskripsi, JP)
+            // 1. Update info modul (judul, deskripsi, JP, gambar banner)
             $modulUpdate = [];
             if ($request->filled('judul')) {
                 $modulUpdate['judul'] = $request->input('judul');
@@ -223,6 +279,14 @@ class PembimbingModulController extends Controller
             }
             if ($request->has('jam_pelajaran')) {
                 $modulUpdate['jam_pelajaran'] = $request->filled('jam_pelajaran') ? $request->input('jam_pelajaran') : null;
+            }
+            if ($request->hasFile('gambar_banner') && $request->file('gambar_banner')->isValid()) {
+                $uploadedBannerPath = $request->file('gambar_banner')->store('modul_banner', 'public');
+                $oldBannerToDelete = $modul->gambar_banner;
+                $modulUpdate['gambar_banner'] = $uploadedBannerPath;
+            } elseif ($request->boolean('hapus_gambar_banner') && $modul->gambar_banner) {
+                $oldBannerToDelete = $modul->gambar_banner;
+                $modulUpdate['gambar_banner'] = null;
             }
             if (!empty($modulUpdate)) {
                 $modul->update($modulUpdate);
@@ -391,9 +455,11 @@ class PembimbingModulController extends Controller
             }
 
             DB::commit();
+            $this->hapusGambarBanner($oldBannerToDelete);
             return redirect()->route('pembimbing.modul.show', $modul->id_modul)->with('success', 'Seluruh perubahan modul pembelajaran berhasil disimpan!');
         } catch (\Exception $e) {
             DB::rollBack();
+            $this->hapusGambarBanner($uploadedBannerPath);
             return back()->withInput()->with('error', 'Gagal menyimpan perubahan modul: ' . $e->getMessage());
         }
     }
@@ -743,7 +809,8 @@ class PembimbingModulController extends Controller
             ->where('id_modul', $id)
             ->firstOrFail();
 
-        // Clean up root files
+        // Clean up root files & custom banner
+        $this->hapusGambarBanner($modul->gambar_banner);
         if ($modul->file_pdf && Storage::disk('public')->exists($modul->file_pdf)) {
             Storage::disk('public')->delete($modul->file_pdf);
         }

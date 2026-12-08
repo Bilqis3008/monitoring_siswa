@@ -6,6 +6,7 @@ use App\Models\Absensi;
 use App\Models\Holiday;
 use App\Models\LokasiAbsensi;
 use App\Services\AturanAbsensi;
+use App\Services\NationalHolidayService;
 use App\Services\NotifikasiAbsensi;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -44,22 +45,26 @@ class SiswaKegiatanController extends SiswaBaseController
         $liburHariIni = $aturan->infoLibur($now);
         $weekendOff = $aturan->isWeekendOff();
 
-        // Kalender bulanan siswa (menandai tanggal merah, akhir pekan, hadir, izin/sakit, alpa)
-        $calBulan = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('bulan'))
+        // Kalender bulanan siswa (gunakan rentang tanggal penuh YYYY-MM-DD agar aman saat ganti bulan/tahun)
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $calBulan = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('bulan'))
             ? (string) $request->query('bulan')
             : $now->format('Y-m');
-        $calMonthStart = Carbon::createFromFormat('Y-m-d', $calBulan . '-01', config('absensi.timezone'))->startOfDay();
-        $calMonthEnd = $calMonthStart->copy()->endOfMonth();
+        $calMonthStart = Carbon::createFromFormat('Y-m-d', $calBulan . '-01', $tz)->startOfDay();
+        $calMonthEnd = $calMonthStart->copy()->endOfMonth()->startOfDay();
+        $calMonthStartStr = $calMonthStart->toDateString();
+        $calMonthEndStr = $calMonthEnd->toDateString();
 
-        $holidaysInMonth = Holiday::mapBetween($calMonthStart, $calMonthEnd);
+        app(NationalHolidayService::class)->ensureRangeSynced($calMonthStartStr, $calMonthEndStr);
+
+        $holidaysInMonth = Holiday::mapBetween($calMonthStartStr, $calMonthEndStr);
         $absensiInMonth = $user->absensis()
-            ->whereBetween('tanggal', [$calMonthStart->toDateString(), $calMonthEnd->toDateString()])
+            ->whereBetween('tanggal', [$calMonthStartStr, $calMonthEndStr])
             ->get()
             ->keyBy(fn ($a) => Carbon::parse($a->tanggal)->toDateString());
 
-        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang)->startOfDay() : null;
-        $internEnd = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang)->startOfDay() : null;
-        $todayStart = $now->copy()->startOfDay();
+        $internStartStr = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang, $tz)->toDateString() : null;
+        $internEndStr = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang, $tz)->toDateString() : null;
 
         $calendarDays = [];
         $leadingEmpty = $calMonthStart->dayOfWeekIso - 1;
@@ -70,14 +75,13 @@ class SiswaKegiatanController extends SiswaBaseController
         $rekapBulanIni = ['hadir' => 0, 'izin_sakit' => 0, 'alpa' => 0, 'libur' => 0];
         $cursor = $calMonthStart->copy();
 
-        while ($cursor->lte($calMonthEnd)) {
-            $dateStr = $cursor->toDateString();
+        while (($dateStr = $cursor->toDateString()) <= $calMonthEndStr) {
             $holiday = $holidaysInMonth->get($dateStr);
             $absen = $absensiInMonth->get($dateStr);
             $isHariKerja = $aturan->isHariKerja($cursor);
             $isOffDay = ! $isHariKerja;
-            $withinInternship = $internStart && $cursor->gte($internStart) && (! $internEnd || $cursor->lte($internEnd));
-            $isAlpa = ! $absen && $isHariKerja && $cursor->lt($todayStart) && $withinInternship;
+            $withinInternship = $internStartStr && $dateStr >= $internStartStr && (! $internEndStr || $dateStr <= $internEndStr);
+            $isAlpa = ! $absen && $isHariKerja && $dateStr < $today && $withinInternship;
 
             if ($absen) {
                 if (in_array($absen->status, ['hadir', 'terlambat'], true)) {

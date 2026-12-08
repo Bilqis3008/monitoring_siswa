@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/siswa/laporan/sertifikat', [SiswaLaporanController::class, 'cetakSertifikat'])->name('siswa.sertifikat.cetak');
 
     // Modul Pembelajaran Siswa
+    Route::get('/modul/{id}/banner', [\App\Http\Controllers\PembimbingModulController::class, 'serveBanner'])->whereNumber('id')->name('modul.banner');
     Route::get('/siswa/modul', [\App\Http\Controllers\SiswaModulController::class, 'index'])->name('siswa.modul.index');
     Route::get('/siswa/modul/{id}', [\App\Http\Controllers\SiswaModulController::class, 'belajar'])->name('siswa.modul.belajar');
     Route::get('/siswa/modul/{id}/pdf', [\App\Http\Controllers\SiswaModulController::class, 'viewPdf'])->name('siswa.modul.viewPdf');

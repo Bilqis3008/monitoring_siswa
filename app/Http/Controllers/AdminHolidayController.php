@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Contracts\HasRole;
 use App\Models\AttendanceSetting;
 use App\Models\Holiday;
+use App\Services\NationalHolidayService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 
 class AdminHolidayController extends Controller
 {
@@ -31,6 +31,8 @@ class AdminHolidayController extends Controller
         if ($request->filled('year') && ! $request->filled('bulan')) {
             $bulan = sprintf('%04d-%02d', $tahun, $now->month);
         }
+
+        app(NationalHolidayService::class)->ensureYearSynced($tahun);
 
         $holidays = Holiday::whereYear('date', $tahun)
             ->orderBy('date')
@@ -141,7 +143,7 @@ class AdminHolidayController extends Controller
         return back()->with('success', $statusText);
     }
 
-    public function syncNationalHolidays(Request $request)
+    public function syncNationalHolidays(Request $request, NationalHolidayService $holidayService)
     {
         $this->pastikanAdmin();
 
@@ -150,130 +152,15 @@ class AdminHolidayController extends Controller
             return back()->with('error', 'Tahun sinkronisasi harus antara 2020 dan 2035.');
         }
 
-        $items = $this->fetchIndonesianHolidays($year);
+        $result = $holidayService->syncYear($year, allowApi: true, overwriteExisting: true, timeoutSeconds: 10);
 
-        if ($items === null) {
-            return back()->with('error', 'Gagal terhubung ke API hari libur nasional Indonesia. Periksa koneksi internet server atau tambahkan tanggal libur secara manual.');
-        }
-
-        if ($items === []) {
+        if ($result['count'] === 0) {
             return back()->with('warning', "Tidak ada data hari libur nasional yang ditemukan untuk tahun {$year}.");
         }
 
-        $syncedCount = 0;
-        foreach ($items as $item) {
-            Holiday::updateOrCreate(
-                ['date' => $item['date']],
-                [
-                    'title' => $item['title'],
-                    'description' => $item['description'],
-                    'is_national' => true,
-                ]
-            );
-            $syncedCount++;
-        }
+        $sumber = $result['source'] === 'api' ? 'dari API kalender nasional' : 'dari daftar kalender nasional bawaan';
 
-        return back()->with('success', "Berhasil menyinkronkan {$syncedCount} hari libur nasional tahun {$year}.");
-    }
-
-    /**
-     * Ambil daftar libur nasional Indonesia dari API publik dengan fallback.
-     *
-     * @return array<int, array{date: string, title: string, description: string}>|null
-     */
-    private function fetchIndonesianHolidays(int $year): ?array
-    {
-        $endpoints = [
-            "https://api-harilibur.vercel.app/api?year={$year}",
-            "https://dayoffapi.vercel.app/api?year={$year}",
-            "https://libur.deno.dev/api?year={$year}",
-        ];
-
-        $anySuccess = false;
-
-        foreach ($endpoints as $url) {
-            try {
-                $response = Http::timeout(10)->acceptJson()->get($url);
-                if (! $response->successful()) {
-                    continue;
-                }
-
-                $payload = $response->json();
-                if (! is_array($payload)) {
-                    continue;
-                }
-
-                $anySuccess = true;
-                $parsed = $this->normalizeApiPayload($payload, $year);
-                if ($parsed !== []) {
-                    return $parsed;
-                }
-            } catch (\Throwable $e) {
-                continue;
-            }
-        }
-
-        return $anySuccess ? [] : null;
-    }
-
-    /**
-     * @param array<int, mixed> $payload
-     * @return array<int, array{date: string, title: string, description: string}>
-     */
-    private function normalizeApiPayload(array $payload, int $year): array
-    {
-        $results = [];
-
-        foreach ($payload as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-
-            // Format api-harilibur.vercel.app: holiday_date, holiday_name, is_national_holiday
-            if (isset($row['holiday_date'], $row['holiday_name'])) {
-                if (array_key_exists('is_national_holiday', $row) && $row['is_national_holiday'] === false) {
-                    continue;
-                }
-                $rawDate = (string) $row['holiday_date'];
-                $title = trim((string) $row['holiday_name']);
-                $desc = 'Hari Libur Nasional Indonesia';
-            } elseif (isset($row['tanggal'], $row['keterangan'])) {
-                // Format dayoffapi.vercel.app
-                $rawDate = (string) $row['tanggal'];
-                $title = trim((string) $row['keterangan']);
-                $desc = ! empty($row['is_cuti']) ? 'Cuti Bersama Nasional' : 'Hari Libur Nasional Indonesia';
-            } elseif (isset($row['date'], $row['name'])) {
-                // Format libur.deno.dev
-                $rawDate = (string) $row['date'];
-                $title = trim((string) $row['name']);
-                $desc = 'Hari Libur Nasional Indonesia';
-            } else {
-                continue;
-            }
-
-            if ($rawDate === '' || $title === '') {
-                continue;
-            }
-
-            try {
-                $parsedDate = Carbon::parse($rawDate);
-            } catch (\Throwable $e) {
-                continue;
-            }
-
-            if ((int) $parsedDate->year !== $year) {
-                continue;
-            }
-
-            $dateStr = $parsedDate->toDateString();
-            $results[$dateStr] = [
-                'date' => $dateStr,
-                'title' => $title,
-                'description' => $desc,
-            ];
-        }
-
-        return array_values($results);
+        return back()->with('success', "Berhasil menyinkronkan {$result['count']} hari libur nasional tahun {$year} {$sumber}.");
     }
 
     private function pastikanAdmin(): void

@@ -2,16 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\Absensi;
 use App\Models\Admin;
 use App\Models\AttendanceSetting;
 use App\Models\Holiday;
 use App\Models\Siswa;
+use App\Services\NationalHolidayService;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 class HolidayCalendarTest extends TestCase
@@ -43,9 +46,30 @@ class HolidayCalendarTest extends TestCase
             $table->string('jenis_kelamin')->nullable();
             $table->string('status')->default('aktif');
             $table->string('foto_profil')->nullable();
+            $table->string('id_pembimbing')->nullable();
+            $table->string('nisn_ketua')->nullable();
             $table->date('tgl_mulai_magang')->nullable();
             $table->date('tgl_selesai_magang')->nullable();
             $table->rememberToken();
+            $table->timestamps();
+        });
+
+        Schema::create('pembimbing', function (Blueprint $table) {
+            $table->string('id_pembimbing')->primary();
+            $table->string('nama');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->timestamps();
+        });
+
+        Schema::create('konfigurasi_laporans', function (Blueprint $table) {
+            $table->id();
+            $table->string('tipe_laporan');
+            $table->string('header_1')->nullable();
+            $table->string('header_2')->nullable();
+            $table->string('header_3')->nullable();
+            $table->string('header_4')->nullable();
+            $table->string('header_5')->nullable();
             $table->timestamps();
         });
 
@@ -275,6 +299,124 @@ class HolidayCalendarTest extends TestCase
             ]);
             $post->assertStatus(400);
             $this->assertStringContainsString('Hari Libur Nasional Uji', (string) $post->json('message'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_kalender_nasional_otomatis_menandai_natal_dan_imlek_2027_serta_menonaktifkan_absen(): void
+    {
+        $migration = require database_path('migrations/2026_12_04_000002_seed_national_holidays_table.php');
+        $migration->up();
+
+        $this->assertNotNull(Holiday::findByDate('2026-12-25'));
+        $this->assertSame('Hari Raya Natal', Holiday::findByDate('2026-12-25')->title);
+        $this->assertNotNull(Holiday::findByDate('2027-02-06'));
+        $this->assertStringContainsString('Tahun Baru Imlek', Holiday::findByDate('2027-02-06')->title);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-25 07:30:00', 'Asia/Jakarta'));
+
+        try {
+            $siswa = $this->createSiswa('2026-12-01', '2026-12-31');
+
+            $response = $this->actingAs($siswa)->get(route('siswa.absensi'));
+            $response->assertStatus(200);
+            $response->assertSee('ABSENSI DINONAKTIFKAN');
+            $response->assertSee('Hari Raya Natal');
+            $response->assertDontSee('id="formAbsensiMasuk"', false);
+
+            $post = $this->actingAs($siswa)->postJson(route('siswa.absensi.store'), [
+                'type' => 'masuk',
+                'latitude' => -3.65,
+                'longitude' => 103.77,
+                'foto' => UploadedFile::fake()->image('selfie.jpg'),
+            ]);
+            $post->assertStatus(400);
+            $this->assertStringContainsString('Hari Raya Natal', (string) $post->json('message'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_laporan_kehadiran_siswa_melompati_tanggal_merah_antarbulan_dengan_catatan_libur(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2027-01-01 09:00:00', 'Asia/Jakarta'));
+
+        try {
+            $siswa = $this->createSiswa('2026-12-30', '2027-01-05');
+
+            // 2026-12-30 hadir, 2026-12-31 tanggal merah/libur, 2027-01-01 hadir
+            Holiday::create([
+                'date' => '2026-12-31',
+                'title' => 'Libur Akhir Tahun Uji',
+                'description' => 'Tanggal merah lintas bulan/tahun',
+                'is_national' => true,
+            ]);
+
+            Absensi::create([
+                'nisn' => $siswa->nisn,
+                'tanggal' => '2026-12-30',
+                'jam_masuk' => '07:30:00',
+                'status' => 'hadir',
+                'verifikasi' => 'verified',
+            ]);
+
+            Absensi::create([
+                'nisn' => $siswa->nisn,
+                'tanggal' => '2027-01-01',
+                'jam_masuk' => '07:35:00',
+                'status' => 'hadir',
+                'verifikasi' => 'verified',
+            ]);
+
+            // 1. Rekap Individu: melompati 2026-12-31 langsung dari 30 Des 2026 ke 01 Jan 2027 + catatan libur
+            $dataIndividu = null;
+            View::composer('siswa.rekapAbsensiIndividu', function ($view) use (&$dataIndividu) {
+                $dataIndividu = $view->getData();
+            });
+
+            $resIndividu = $this->actingAs($siswa)->get(route('siswa.rekap.individu'));
+            $resIndividu->assertStatus(200);
+            $this->assertStringContainsString('application/pdf', (string) $resIndividu->headers->get('Content-Type'));
+
+            $this->assertNotNull($dataIndividu);
+            $this->assertSame(['2026-12-30', '2027-01-01'], $dataIndividu['absensis']->pluck('tanggal')->all());
+            $this->assertSame(0, $dataIndividu['rekapAbsensi']['alpa']);
+            $this->assertSame(2, $dataIndividu['rekapAbsensi']['hadir']);
+
+            $htmlIndividu = view('siswa.rekapAbsensiIndividu', $dataIndividu)->render();
+            $this->assertStringContainsString('30 Desember 2026', $htmlIndividu);
+            $this->assertStringContainsString('01 Januari 2027', $htmlIndividu);
+            $this->assertStringContainsString('Hari libur dilewati:', $htmlIndividu);
+            $this->assertStringContainsString('31 Des 2026 (2026-12-31): Libur Akhir Tahun Uji', $htmlIndividu);
+            // Pastikan baris tetap langsung dari 30 Des ke 01 Jan (urutan No 1 lalu No 2 tanpa nomor untuk 31 Des)
+            $pos30 = strpos($htmlIndividu, '30 Desember 2026');
+            $posNote = strpos($htmlIndividu, 'Libur Akhir Tahun Uji');
+            $pos01 = strpos($htmlIndividu, '01 Januari 2027');
+            $this->assertTrue($pos30 < $posNote && $posNote < $pos01);
+
+            // 2. Rekap Kelompok: mencakup bulan 2026-12 & 2027-01 dengan penanda L dan catatan tanggal merah
+            $dataKelompok = null;
+            View::composer('siswa.rekapAbsensiKelompok', function ($view) use (&$dataKelompok) {
+                $dataKelompok = $view->getData();
+            });
+
+            $resKelompok = $this->actingAs($siswa)->get(route('siswa.rekap.kelompok'));
+            $resKelompok->assertStatus(200);
+            $this->assertStringContainsString('application/pdf', (string) $resKelompok->headers->get('Content-Type'));
+            $this->assertNotNull($dataKelompok);
+            $this->assertCount(2, $dataKelompok['months']);
+            $htmlKelompok = view('siswa.rekapAbsensiKelompok', $dataKelompok)->render();
+            $this->assertStringContainsString('Desember 2026', $htmlKelompok);
+            $this->assertStringContainsString('Januari 2027', $htmlKelompok);
+            $this->assertStringContainsString('2026-12-31', $htmlKelompok);
+            $this->assertStringContainsString('Libur Akhir Tahun Uji', $htmlKelompok);
+
+            // 3. Sumber data tanggal libur terpisah di config/holidays.php dibaca oleh NationalHolidayService
+            $service = new NationalHolidayService();
+            $items2026 = collect($service->liburBawaanTahun(2026))->keyBy('date');
+            $this->assertTrue($items2026->has('2026-12-25'));
+            $this->assertSame('Hari Raya Natal', $items2026->get('2026-12-25')['title']);
         } finally {
             Carbon::setTestNow();
         }

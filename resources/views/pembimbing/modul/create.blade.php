@@ -119,6 +119,9 @@
                             <label class="form-label fw-bold text-dark small">Deskripsi Ringkas Modul (Opsional)</label>
                             <textarea name="deskripsi" class="form-control rounded-3" rows="2" placeholder="Jelaskan capaian pembelajaran modul ini...">{{ old('deskripsi') }}</textarea>
                         </div>
+                        <div class="col-12">
+                            @include('pembimbing.modul.partials.banner-input', ['uid' => 'createModulBanner'])
+                        </div>
                     </div>
                 </div>
 

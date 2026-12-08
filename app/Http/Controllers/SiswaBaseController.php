@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Absensi;
 use App\Services\AturanAbsensi;
+use App\Services\NationalHolidayService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -53,57 +54,59 @@ class SiswaBaseController extends Controller
      */
     protected function getFullAttendanceData($user, $startDate = null, $endDate = null)
     {
-        // Internship bound dates
-        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang)->startOfDay() : null;
-        $internEnd   = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang)->startOfDay() : null;
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->startOfDay();
+        $todayStr = $today->toDateString();
+
+        // Internship bound dates (format YYYY-MM-DD)
+        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang, $tz)->startOfDay() : null;
+        $internEnd   = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang, $tz)->startOfDay() : null;
+        $internStartStr = $internStart?->toDateString();
+        $internEndStr   = $internEnd?->toDateString();
 
         // Jika siswa belum memiliki tanggal mulai magang atau tanggal mulai magang belum tiba, jangan buat riwayat alpa lampau
-        if (!$internStart || Carbon::now()->startOfDay()->lt($internStart)) {
-            // Hanya kembalikan data absensi nyata yang ada di database
+        if (! $internStartStr || $todayStr < $internStartStr) {
             return $user->absensis()->get();
         }
 
-        // Use student's internship start date or current month's start
-        $start = $startDate ? Carbon::parse($startDate) : ($internStart ?: Carbon::now()->startOfMonth());
-        $end   = $endDate   ? Carbon::parse($endDate)   : Carbon::now();
+        $startStr = $startDate ? Carbon::parse($startDate, $tz)->toDateString() : $internStartStr;
+        $endStr   = $endDate ? Carbon::parse($endDate, $tz)->toDateString() : $todayStr;
 
-        // Cap the end to internship end date so post-internship dates are never included
-        if ($internEnd && $end->gt($internEnd)) {
-            $end = $internEnd->copy();
+        // Batasi agar tidak melewati tanggal selesai magang
+        if ($internEndStr && $endStr > $internEndStr) {
+            $endStr = $internEndStr;
         }
 
-        // Cap calculations to today
-        $today = Carbon::now()->startOfDay();
+        if ($startStr > $endStr) {
+            return collect();
+        }
+
+        app(NationalHolidayService::class)->ensureRangeSynced($startStr, $endStr);
 
         $absensis = $user->absensis()
-            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            ->whereBetween('tanggal', [$startStr, $endStr])
             ->get()
-            ->keyBy('tanggal');
+            ->keyBy(fn ($item) => Carbon::parse($item->tanggal)->toDateString());
 
         $aturan = AturanAbsensi::dariConfig();
         $fullHistory = [];
-        $current = $start->copy();
+        $current = Carbon::createFromFormat('Y-m-d', $startStr, $tz)->startOfDay();
 
-        while ($current <= $end) {
-            $dateStr = $current->toDateString();
-
+        while (($dateStr = $current->toDateString()) <= $endStr) {
             if (isset($absensis[$dateStr])) {
                 $fullHistory[] = $absensis[$dateStr];
             } else {
-                // No attendance record found in DB
-                // CHECK: Must be a workday (excludes weekends when weekend_off & holidays), in the past, within internship period
-                $afterStart  = $internStart && $current->gte($internStart);
-                $beforeEnd   = !$internEnd   || $current->lte($internEnd);
-                if ($aturan->isHariKerja($current) && $current->lt($today) && $afterStart && $beforeEnd) {
-                    // It's a past workday during internship period -> Alpha
-                    $fullHistory[] = (object)[
-                        'tanggal'    => $dateStr,
-                        'jam_masuk'  => null,
-                        'jam_pulang' => null,
-                        'status'     => 'alpa',
-                        'verifikasi' => 'pending',
-                        'foto_masuk' => null,
-                        'foto_pulang'=> null,
+                // Kecualikan hari libur/akhir pekan (weekend_off) dan hari berjalan/masa depan
+                $inPeriod = $dateStr >= $internStartStr && (! $internEndStr || $dateStr <= $internEndStr);
+                if ($aturan->isHariKerja($current) && $dateStr < $todayStr && $inPeriod) {
+                    $fullHistory[] = (object) [
+                        'tanggal'     => $dateStr,
+                        'jam_masuk'   => null,
+                        'jam_pulang'  => null,
+                        'status'      => 'alpa',
+                        'verifikasi'  => 'pending',
+                        'foto_masuk'  => null,
+                        'foto_pulang' => null,
                     ];
                 }
             }
@@ -118,42 +121,48 @@ class SiswaBaseController extends Controller
      */
     protected function getFullLogbookData($user, $startDate = null, $endDate = null)
     {
-        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang)->startOfDay() : null;
-        $internEnd   = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang)->startOfDay() : null;
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->startOfDay();
+        $todayStr = $today->toDateString();
 
-        if (!$internStart || Carbon::now()->startOfDay()->lt($internStart)) {
+        $internStart = $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang, $tz)->startOfDay() : null;
+        $internEnd   = $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang, $tz)->startOfDay() : null;
+        $internStartStr = $internStart?->toDateString();
+        $internEndStr   = $internEnd?->toDateString();
+
+        if (! $internStartStr || $todayStr < $internStartStr) {
             return $user->logbooks()->get();
         }
 
-        $start = $startDate ? Carbon::parse($startDate) : ($internStart ?: Carbon::now()->startOfMonth());
-        $end   = $endDate   ? Carbon::parse($endDate)   : Carbon::now();
+        $startStr = $startDate ? Carbon::parse($startDate, $tz)->toDateString() : $internStartStr;
+        $endStr   = $endDate ? Carbon::parse($endDate, $tz)->toDateString() : $todayStr;
 
-        // Cap the end to internship end date so post-internship dates are never included
-        if ($internEnd && $end->gt($internEnd)) {
-            $end = $internEnd->copy();
+        if ($internEndStr && $endStr > $internEndStr) {
+            $endStr = $internEndStr;
         }
 
-        $today = Carbon::now()->startOfDay();
+        if ($startStr > $endStr) {
+            return collect();
+        }
+
+        app(NationalHolidayService::class)->ensureRangeSynced($startStr, $endStr);
 
         $logbooks = $user->logbooks()
-            ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+            ->whereBetween('tanggal', [$startStr, $endStr])
             ->get()
-            ->keyBy('tanggal');
+            ->keyBy(fn ($item) => Carbon::parse($item->tanggal)->toDateString());
 
         $aturan = AturanAbsensi::dariConfig();
         $fullHistory = [];
-        $current = $start->copy();
+        $current = Carbon::createFromFormat('Y-m-d', $startStr, $tz)->startOfDay();
 
-        while ($current <= $end) {
-            $dateStr = $current->toDateString();
-
+        while (($dateStr = $current->toDateString()) <= $endStr) {
             if (isset($logbooks[$dateStr])) {
                 $fullHistory[] = $logbooks[$dateStr];
             } else {
-                $afterStart = $internStart && $current->gte($internStart);
-                $beforeEnd  = !$internEnd   || $current->lte($internEnd);
-                if ($aturan->isHariKerja($current) && $current->lt($today) && $afterStart && $beforeEnd) {
-                    $fullHistory[] = (object)[
+                $inPeriod = $dateStr >= $internStartStr && (! $internEndStr || $dateStr <= $internEndStr);
+                if ($aturan->isHariKerja($current) && $dateStr < $todayStr && $inPeriod) {
+                    $fullHistory[] = (object) [
                         'tanggal'            => $dateStr,
                         'kegiatan'           => 'Alpha',
                         'status'             => 'pending',

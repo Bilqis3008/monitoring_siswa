@@ -56,6 +56,14 @@ body {
     text-align: center !important;
 }
 
+.holiday-skip-row td {
+    background-color: #fffbeb;
+    color: #7c2d12;
+    font-size: 9.5px;
+    font-style: italic;
+    padding: 5px 8px;
+}
+
 .clr-both {
     clear: both;
 }

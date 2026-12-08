@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
-use App\Models\Siswa;
 use App\Models\KonfigurasiLaporan;
+use App\Models\Siswa;
+use App\Services\AturanAbsensi;
+use App\Services\NationalHolidayService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -132,10 +134,11 @@ class SiswaLaporanController extends SiswaBaseController
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
 
-        // Fetch attendance including dynamic Alphas
+        // Fetch attendance including dynamic Alphas (sudah mengecualikan tanggal merah/akhir pekan)
         $absensis = $this->getFullAttendanceData($user)
-            ->sortBy('tanggal')
+            ->sortBy(fn ($item) => Carbon::parse($item->tanggal, $tz)->toDateString())
             ->values();
 
         // Hitung juga ringkasannya
@@ -146,18 +149,89 @@ class SiswaLaporanController extends SiswaBaseController
             'alpa' => $absensis->where('status', 'alpa')->count(),
         ];
 
+        $aturan = AturanAbsensi::dariConfig();
+        $holidayGaps = [];
+
+        if ($absensis->count() > 1) {
+            for ($i = 1; $i < $absensis->count(); $i++) {
+                $prevStr = Carbon::parse($absensis[$i - 1]->tanggal, $tz)->toDateString();
+                $currStr = Carbon::parse($absensis[$i]->tanggal, $tz)->toDateString();
+                $notes = $this->collectHolidayNotesBetween($prevStr, $currStr, $aturan, $tz);
+                if ($notes !== []) {
+                    $holidayGaps[$i] = $notes;
+                }
+            }
+        }
+
         $fileName = "Rekap_Absensi_Individu_{$user->nisn}_" . date('d_M_Y') . ".pdf";
         $pdf = Pdf::loadView('siswa.rekapAbsensiIndividu', [
             'user' => $user,
             'absensis' => $absensis,
             'rekapAbsensi' => $rekapAbsensi,
-            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'absensi_individu')->first()
+            'holidayGaps' => $holidayGaps,
+            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'absensi_individu')->first(),
         ]);
-        
+
         if ($request->has('download')) {
             return $pdf->download($fileName);
         }
+
         return $pdf->stream($fileName);
+    }
+
+    /**
+     * Kumpulkan catatan ringkas hari libur yang dilewati di antara dua tanggal absensi (format YYYY-MM-DD, eksklusif).
+     *
+     * @return string[]
+     */
+    private function collectHolidayNotesBetween(string $prevDateStr, string $currDateStr, AturanAbsensi $aturan, string $tz): array
+    {
+        $cursor = Carbon::createFromFormat('Y-m-d', $prevDateStr, $tz)->startOfDay()->addDay();
+        $endExclusive = Carbon::createFromFormat('Y-m-d', $currDateStr, $tz)->startOfDay();
+
+        $notes = [];
+        $weekendRunStart = null;
+        $weekendRunEnd = null;
+
+        $flushWeekendRun = function () use (&$notes, &$weekendRunStart, &$weekendRunEnd) {
+            if (! $weekendRunStart) {
+                return;
+            }
+            $sLabel = $weekendRunStart->copy()->locale('id')->translatedFormat('d M Y');
+            $sYmd = $weekendRunStart->toDateString();
+            if ($weekendRunEnd && $weekendRunEnd->toDateString() !== $sYmd) {
+                $eLabel = $weekendRunEnd->copy()->locale('id')->translatedFormat('d M Y');
+                $eYmd = $weekendRunEnd->toDateString();
+                $notes[] = "{$sLabel} s.d. {$eLabel} ({$sYmd} s/d {$eYmd}): Akhir Pekan Libur";
+            } else {
+                $notes[] = "{$sLabel} ({$sYmd}): Akhir Pekan Libur";
+            }
+            $weekendRunStart = null;
+            $weekendRunEnd = null;
+        };
+
+        while ($cursor->lt($endExclusive)) {
+            $info = $aturan->infoLibur($cursor);
+            if ($info !== null) {
+                if ($info['jenis'] === 'nasional') {
+                    $flushWeekendRun();
+                    $label = $cursor->copy()->locale('id')->translatedFormat('d M Y');
+                    $notes[] = "{$label} ({$cursor->toDateString()}): {$info['title']}";
+                } else {
+                    if (! $weekendRunStart) {
+                        $weekendRunStart = $cursor->copy();
+                    }
+                    $weekendRunEnd = $cursor->copy();
+                }
+            } else {
+                $flushWeekendRun();
+            }
+            $cursor->addDay();
+        }
+
+        $flushWeekendRun();
+
+        return $notes;
     }
 
     /**
@@ -167,41 +241,65 @@ class SiswaLaporanController extends SiswaBaseController
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
 
         // Find the earliest and latest attendance record date for the group
-        $groupNisns = function($query) use ($user) {
+        $groupNisns = function ($query) use ($user) {
             $query->select('nisn')->from('siswa')
-                  ->where('nisn_ketua', $user->nisn_ketua ?: $user->nisn)
-                  ->orWhere('nisn', $user->nisn_ketua ?: $user->nisn);
+                ->where('nisn_ketua', $user->nisn_ketua ?: $user->nisn)
+                ->orWhere('nisn', $user->nisn_ketua ?: $user->nisn);
         };
 
         $firstAbsen = Absensi::whereIn('nisn', $groupNisns)->min('tanggal');
         $latestAbsen = Absensi::whereIn('nisn', $groupNisns)->max('tanggal');
 
-        $startRange = $firstAbsen ? Carbon::parse($firstAbsen)->startOfMonth() : Carbon::now()->startOfMonth();
-        $endRange = $latestAbsen ? Carbon::parse($latestAbsen)->endOfMonth() : Carbon::now()->endOfMonth();
-        
+        $startRange = $firstAbsen
+            ? Carbon::parse($firstAbsen, $tz)->startOfMonth()->startOfDay()
+            : Carbon::now($tz)->startOfMonth()->startOfDay();
+        $endMonthStart = $latestAbsen
+            ? Carbon::parse($latestAbsen, $tz)->startOfMonth()->startOfDay()
+            : Carbon::now($tz)->startOfMonth()->startOfDay();
+        $endRangeFull = $endMonthStart->copy()->endOfMonth()->toDateString();
+
+        app(NationalHolidayService::class)->ensureRangeSynced($startRange->toDateString(), $endRangeFull);
+        $aturan = AturanAbsensi::dariConfig();
+
         // Calculate months between start of first attendance and end of latest attendance
         $months = [];
         $current = $startRange->copy();
-        
-        while ($current <= $endRange) {
+
+        while ($current->toDateString() <= $endMonthStart->toDateString()) {
             $month = $current->month;
             $year = $current->year;
-            
+            $monthStartStr = $current->toDateString();
+            $monthEndStr = $current->copy()->endOfMonth()->toDateString();
+
             // Fetch all group members if any
-            $anggota = [];
             if ($user->nisn_ketua) {
-                $anggota = Siswa::where('nisn_ketua', $user->nisn_ketua)->with(['absensis' => function($q) use ($month, $year) {
-                    $q->whereMonth('tanggal', $month)->whereYear('tanggal', $year);
+                $anggota = Siswa::where('nisn_ketua', $user->nisn_ketua)->with(['absensis' => function ($q) use ($monthStartStr, $monthEndStr) {
+                    $q->whereBetween('tanggal', [$monthStartStr, $monthEndStr]);
                 }])->get();
             } else {
-                // If not in a group, just the user
                 $userClone = clone $user;
-                $userClone->load(['absensis' => function($q) use ($month, $year) {
-                    $q->whereMonth('tanggal', $month)->whereYear('tanggal', $year);
+                $userClone->load(['absensis' => function ($q) use ($monthStartStr, $monthEndStr) {
+                    $q->whereBetween('tanggal', [$monthStartStr, $monthEndStr]);
                 }]);
                 $anggota = collect([$userClone]);
+            }
+
+            // Catat daftar hari libur nasional di bulan ini (format YYYY-MM-DD) untuk keterangan laporan
+            $monthHolidayNotes = [];
+            $cursor = $current->copy();
+            while (($dStr = $cursor->toDateString()) <= $monthEndStr) {
+                $info = $aturan->infoLibur($cursor);
+                if ($info && $info['jenis'] === 'nasional') {
+                    $monthHolidayNotes[] = [
+                        'date' => $dStr,
+                        'label' => $cursor->copy()->locale('id')->translatedFormat('d M Y'),
+                        'title' => $info['title'],
+                    ];
+                }
+                $cursor->addDay();
             }
 
             $months[] = [
@@ -209,10 +307,11 @@ class SiswaLaporanController extends SiswaBaseController
                 'year' => $year,
                 'anggota' => $anggota,
                 'daysInMonth' => $current->daysInMonth,
-                'monthName' => $current->translatedFormat('F')
+                'monthName' => $current->copy()->locale('id')->translatedFormat('F'),
+                'holidayNotes' => $monthHolidayNotes,
             ];
-            
-            $current->addMonth();
+
+            $current->addMonthsNoOverflow();
         }
 
         $fileName = "Rekap_Absensi_Kelompok_{$user->nisn}.pdf";
@@ -220,12 +319,14 @@ class SiswaLaporanController extends SiswaBaseController
         $pdf = Pdf::loadView('siswa.rekapAbsensiKelompok', [
             'user' => $user,
             'months' => $months,
-            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'absensi_kelompok')->first()
+            'aturan' => $aturan,
+            'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'absensi_kelompok')->first(),
         ]);
-        
+
         if ($request->has('download')) {
             return $pdf->download($fileName);
         }
+
         return $pdf->stream($fileName);
     }
 
