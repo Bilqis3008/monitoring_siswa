@@ -8,7 +8,7 @@
     <style>
         .sert-preview { position: relative; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
         .sert-preview img { display: block; width: 100%; height: auto; }
-        .sert-teks { position: absolute; text-align: center; line-height: 1.15; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .sert-teks { position: absolute; color: #000; text-align: center; line-height: 1.15; white-space: pre-wrap; overflow-wrap: anywhere; }
         .sert-kolom { border: 1px solid #e2e8f0; border-radius: 12px; padding: .85rem; margin-bottom: .85rem; }
         .sert-kolom.nonaktif .sert-isi { opacity: .45; }
         .sert-kolom label.small { margin-bottom: .15rem; }
@@ -39,6 +39,8 @@
         <div class="alert alert-danger">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
     @endif
 
+    @include('admin.partials.panduan-template-sertifikat')
+
     {{-- Unggah / ganti template --}}
     <div class="izin-card mb-3">
         <h5 class="izin-card__title">{{ $template ? 'Ganti Template' : 'Unggah Template' }}</h5>
@@ -48,7 +50,7 @@
                 <input type="file" name="template" class="form-control" accept=".png,.jpg,.jpeg" required aria-label="File template sertifikat">
                 <div class="form-text">
                     PNG atau JPG, maksimal 8 MB, berbentuk A4 (mis. 3508×2480 px mendatar atau 2480×3508 px tegak).
-                    Gambar tidak boleh berisi nama peserta.
+                    Gambar tidak boleh berisi nama peserta, predikat, atau tanggal magang (lihat panduan di atas).
                 </div>
             </div>
             <div class="col-md-4">
@@ -111,7 +113,6 @@
                                         <div class="col-4"><label class="small text-muted">Atas-bawah %</label><input type="number" step="0.5" min="0" max="100" name="kolom[{{ $kunci }}][y]" class="form-control form-control-sm" value="{{ $k['y'] }}"></div>
                                         <div class="col-4"><label class="small text-muted">Lebar kotak %</label><input type="number" step="1" min="5" max="100" name="kolom[{{ $kunci }}][lebar]" class="form-control form-control-sm" value="{{ $k['lebar'] }}"></div>
                                         <div class="col-4"><label class="small text-muted">Ukuran (pt)</label><input type="number" step="1" min="6" max="120" name="kolom[{{ $kunci }}][ukuran]" class="form-control form-control-sm" value="{{ $k['ukuran'] }}"></div>
-                                        <div class="col-4"><label class="small text-muted">Warna</label><input type="color" name="kolom[{{ $kunci }}][warna]" class="form-control form-control-sm form-control-color w-100" value="{{ $k['warna'] }}"></div>
                                         <div class="col-4"><label class="small text-muted">Huruf</label>
                                             <select name="kolom[{{ $kunci }}][font]" class="form-select form-select-sm">
                                                 @foreach ($fonts as $v => $nama)<option value="{{ $v }}" {{ $k['font'] === $v ? 'selected' : '' }}>{{ $nama }}</option>@endforeach
