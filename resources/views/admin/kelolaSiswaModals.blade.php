@@ -61,18 +61,18 @@
                                             </div>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="edit-field-label">No. WA Orang Tua/Wali</label>
+                                            <label class="edit-field-label">No. WA Orang Tua/Wali <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-user-friends input-icon"></i>
-                                                <input type="tel" name="no_hp_ortu" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
+                                                <input type="tel" name="no_hp_ortu" required class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
                                             <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="edit-field-label">No. WA Pembimbing Sekolah</label>
+                                            <label class="edit-field-label">No. WA Pembimbing Sekolah <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-chalkboard-teacher input-icon"></i>
-                                                <input type="tel" name="no_hp_pembimbing" class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
+                                                <input type="tel" name="no_hp_pembimbing" required class="p-input with-icon" inputmode="tel" maxlength="25" placeholder="628xxxxxxxxxx">
                                             </div>
                                             <small class="text-muted d-block mt-1">Awali dengan <strong>62</strong>, contoh: 628210000001</small>
                                         </div>
@@ -181,10 +181,10 @@
                                             </div>
                                         </div>
                                         <div class="col-12">
-                                            <label class="edit-field-label">Pembimbing Lapangan (BPS)</label>
+                                            <label class="edit-field-label">Pembimbing Lapangan (BPS) <span class="req">*</span></label>
                                             <div class="p-input-wrapper">
                                                 <i class="fas fa-user-tie input-icon"></i>
-                                                <select name="id_pembimbing" class="p-input with-icon">
+                                                <select name="id_pembimbing" required class="p-input with-icon">
                                                     <option value="">Pilih Pembimbing </option>
                                                     @foreach($pembimbings as $d)
                                                         <option value="{{ $d->id_pembimbing }}">{{ $d->nama }}</option>

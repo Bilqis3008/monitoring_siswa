@@ -291,13 +291,14 @@ class AdminSiswaController extends Controller
             'nisn_ketua' => ['nullable', 'string', 'max:20'],
             'id_tahun_ajaran' => ['nullable', 'exists:tahun_ajaran,id_tahun_ajaran'],
             'surat_balasan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-            'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
+            'id_pembimbing' => ['required', 'exists:pembimbing,id_pembimbing'],
             'tgl_mulai_magang' => ['nullable', 'date'],
             'tgl_selesai_magang' => ['nullable', 'date'],
             // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
-            'no_hp_ortu' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
-            'no_hp_pembimbing' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_ortu' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
         ], [], [
+            'id_pembimbing' => 'Pembimbing Lapangan',
             'no_hp_ortu' => 'WA orang tua/wali',
             'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
         ]);

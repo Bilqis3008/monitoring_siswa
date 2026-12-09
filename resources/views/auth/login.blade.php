@@ -83,7 +83,7 @@
                     </form>
 
                     <div class="text-center mt-3 pt-2" style="font-size: 0.9rem; color: #64748b;">
-                        Belum punya akun? <a href="{{ route('register') }}" style="color: #2563eb; font-weight: 700; text-decoration: none;">Daftar Siswa Baru</a>
+                        Akun dibuat oleh Admin BPS. Belum punya atau lupa kata sandi? Hubungi Admin.
                     </div>
                 </div>
             </div>

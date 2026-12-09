@@ -25,52 +25,6 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function showRegisterForm()
-    {
-        $periodeOptions = \App\Models\TahunAjaran::getOtomatis();
-        $pembimbings = \App\Models\Pembimbing::orderBy('nama')->get();
-        return view('auth.register', compact('periodeOptions', 'pembimbings'));
-    }
-
-    public function register(Request $request)
-    {
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:siswa,email'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'nisn' => ['required', 'string', 'max:20', 'unique:siswa,nisn'],
-            'no_hp' => ['nullable', 'string', 'max:20'],
-            'jenis_kelamin' => ['required', 'in:L,P'],
-            'kelas' => ['required', 'string', 'max:50'],
-            'jurusan' => ['required', 'string', 'max:100'],
-            'sekolah' => ['required', 'string', 'max:150'],
-            'id_tahun_ajaran' => ['required', 'exists:tahun_ajaran,id_tahun_ajaran'],
-            'tipe_magang' => ['required', 'in:individu,kelompok'],
-            'nisn_ketua' => ['nullable', 'string', 'max:20'],
-            'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
-            'tgl_mulai_magang' => ['nullable', 'date'],
-            'tgl_selesai_magang' => ['nullable', 'date'],
-            // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
-            'no_hp_ortu' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
-            'no_hp_pembimbing' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
-        ], [], [
-            'no_hp_ortu' => 'WA orang tua/wali',
-            'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
-        ]);
-
-        // Simpan dalam format seragam 628xx supaya siap dipakai Fonnte.
-        $validated['no_hp_ortu'] = \App\Support\NomorHp::normalisasi($validated['no_hp_ortu']);
-        $validated['no_hp_pembimbing'] = \App\Support\NomorHp::normalisasi($validated['no_hp_pembimbing']);
-
-        $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
-        $validated['perusahaan'] = 'BPS Kabupaten Muara Enim';
-        $validated['status'] = 'aktif';
-
-        \App\Models\Siswa::create($validated);
-
-        return redirect()->route('login')->with('success', 'Registrasi berhasil! Silakan masuk dengan email dan kata sandi Anda.');
-    }
-
     public function login(Request $request)
     {
         $credentials = $request->validate([

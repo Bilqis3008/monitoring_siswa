@@ -38,9 +38,6 @@ Route::get('/', [AuthController::class, 'index'])
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::get('/api/schools/{npsn}', [SchoolApiController::class, 'getSchoolByNpsn'])->name('api.schools.show');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -49,6 +46,8 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Halaman peran (siswa, guru, pembimbing, admin)
 Route::middleware('auth')->group(function () {
+    // Cari data sekolah dari NPSN, dipakai form akun di halaman admin.
+    Route::get('/api/schools/{npsn}', [SchoolApiController::class, 'getSchoolByNpsn'])->name('api.schools.show');
     Route::get('/siswa/siswa', [SiswaDashboardController::class, 'dashboard'])->name('siswa.siswa');
     Route::get('/siswa/absensi', [SiswaKegiatanController::class, 'absensiKegiatan'])->name('siswa.absensi');
     Route::get('/siswa/absensi/detail', [SiswaKegiatanController::class, 'getAbsensiDetail'])->name('siswa.absensi.detail');
