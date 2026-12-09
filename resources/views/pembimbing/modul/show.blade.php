@@ -117,6 +117,16 @@
                     <i class="fas fa-exclamation-triangle fs-5 me-2"></i> <div>{{ session('error') }}</div>
                 </div>
             @endif
+            @if($errors->any())
+                <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center bg-danger-subtle text-danger-emphasis">
+                    <i class="fas fa-exclamation-triangle fs-5 me-2"></i>
+                    <div>
+                        @foreach(array_unique($errors->all()) as $pesanGalat)
+                            <div>{{ $pesanGalat }}</div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             {{-- FORM UTAMA UNTUK UPDATE SELURUH PERUBAHAN MODUL (TANPA MODAL POP-UP) --}}
             <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data" id="formUpdateModul">
