@@ -16,6 +16,7 @@ use App\Http\Controllers\SiswaDashboardController;
 use App\Http\Controllers\SiswaKegiatanController;
 use App\Http\Controllers\SiswaPengajuanController;
 use App\Http\Controllers\SiswaProfilController;
+use App\Http\Controllers\SopController;
 use App\Http\Controllers\SiswaLaporanController;
 use App\Http\Controllers\PembimbingSiswaController;
 use App\Http\Controllers\PembimbingEvaluasiController;
@@ -38,9 +39,6 @@ Route::get('/', [AuthController::class, 'index'])
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::get('/api/schools/{npsn}', [SchoolApiController::class, 'getSchoolByNpsn'])->name('api.schools.show');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -49,6 +47,11 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Halaman peran (siswa, guru, pembimbing, admin)
 Route::middleware('auth')->group(function () {
+    // SOP penggunaan aplikasi; hak akses dicek di SopController.
+    Route::get('/sop/unduh', [SopController::class, 'unduh'])->name('sop.unduh');
+    Route::post('/admin/sop', [SopController::class, 'unggah'])->name('admin.sop.unggah');
+    // Cari data sekolah dari NPSN, dipakai form akun di halaman admin.
+    Route::get('/api/schools/{npsn}', [SchoolApiController::class, 'getSchoolByNpsn'])->name('api.schools.show');
     Route::get('/siswa/siswa', [SiswaDashboardController::class, 'dashboard'])->name('siswa.siswa');
     Route::get('/siswa/absensi', [SiswaKegiatanController::class, 'absensiKegiatan'])->name('siswa.absensi');
     Route::get('/siswa/absensi/detail', [SiswaKegiatanController::class, 'getAbsensiDetail'])->name('siswa.absensi.detail');
@@ -134,7 +137,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/pembimbing/siswa', [PembimbingSiswaController::class, 'daftarSiswa'])->name('pembimbing.siswa');
     Route::post('/pembimbing/siswa/{nisn}/assign-modul', [PembimbingSiswaController::class, 'assignModul'])->name('pembimbing.siswa.assignModul');
     Route::post('/pembimbing/siswa/{nisn}/sync-modul', [PembimbingSiswaController::class, 'syncModulSiswa'])->name('pembimbing.siswa.syncModul');
-    Route::post('/pembimbing/siswa/{nisn}/nilai-sertifikat', [PembimbingSiswaController::class, 'updateNilaiSertifikat'])->name('pembimbing.siswa.nilaiSertifikat');
     Route::put('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'updateModulSiswa'])->name('pembimbing.modulSiswa.update');
     Route::delete('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'deleteModulSiswa'])->name('pembimbing.modulSiswa.delete');
     Route::get('/pembimbing/siswa/{nisn}/absensi', [PembimbingSiswaController::class, 'absensiSiswa'])->name('pembimbing.absensi');
@@ -254,7 +256,6 @@ Route::middleware('auth')->group(function () {
     // Template sertifikat (gambar tanpa nama) yang diunggah admin + posisi tulisan (cek admin di controller)
     Route::get('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'index'])->name('admin.templateSertifikat');
     Route::post('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'unggah'])->name('admin.templateSertifikat.unggah');
-    Route::put('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'simpan'])->name('admin.templateSertifikat.simpan');
     Route::delete('/admin/template-sertifikat', [AdminTemplateSertifikatController::class, 'hapus'])->name('admin.templateSertifikat.hapus');
     Route::get('/admin/template-sertifikat/gambar', [AdminTemplateSertifikatController::class, 'gambar'])->name('admin.templateSertifikat.gambar');
     Route::get('/admin/template-sertifikat/pratinjau', [AdminTemplateSertifikatController::class, 'pratinjau'])->name('admin.templateSertifikat.pratinjau');

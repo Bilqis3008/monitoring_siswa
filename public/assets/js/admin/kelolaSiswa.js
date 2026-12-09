@@ -365,6 +365,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const errorEl = document.getElementById('pdfErrorMsg');
 
         container.querySelectorAll('canvas, img').forEach(c => c.remove());
+        // Pesan bawaan dikembalikan karena bisa tertimpa alasan penolakan dari server.
+        errorEl.dataset.bawaan = errorEl.dataset.bawaan || errorEl.innerHTML;
+        errorEl.innerHTML = errorEl.dataset.bawaan;
         loadingEl.style.display = 'flex';
         errorEl.classList.add('d-none');
         container.scrollTop = 0;
@@ -393,7 +396,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
         try {
             await new Promise(resolve => setTimeout(resolve, 200));
-            const pdfDoc = await pdfjsLib.getDocument(url).promise;
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, */*' }
+            });
+            if (!response.ok && (response.headers.get('content-type') || '').includes('application/json')) {
+                const data = await response.json();
+                if (currentTaskId !== taskId) return;
+                errorEl.textContent = data.message || 'Dokumen belum tersedia.';
+                loadingEl.style.display = 'none';
+                errorEl.classList.remove('d-none');
+                return;
+            }
+            const pdfDoc = await pdfjsLib.getDocument({ data: await response.arrayBuffer() }).promise;
             let containerWidth = container.clientWidth - 40;
             if (containerWidth <= 0) containerWidth = 800;
             const outputScale = window.devicePixelRatio || 1;

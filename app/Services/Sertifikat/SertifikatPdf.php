@@ -12,9 +12,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Membuat PDF sertifikat. Dipakai semua tempat cetak (peserta, admin, pembimbing, guru, pratinjau).
  *
- * - Ada template yang diunggah admin: gambar template dipasang sebagai latar, lalu tulisan
- *   (nama peserta, dll) ditempel di posisi yang diatur admin.
- * - Belum ada template: dipakai tampilan lama (siswa/sertifikat.blade.php), jadi tidak ada yang rusak.
+ * - Latar: gambar yang diunggah admin, atau latar bawaan berlogo kalau belum ada.
+ * - Semua tulisan diisi sistem. Teks tetapnya diatur admin di Data Master (konfigurasi sertifikat).
  */
 class SertifikatPdf
 {
@@ -24,18 +23,45 @@ class SertifikatPdf
     public function buat(object $siswa, ?KonfigurasiLaporan $konfigurasi = null)
     {
         $konfigurasi ??= KonfigurasiLaporan::where('tipe_laporan', 'sertifikat')->first();
-        $template = TemplateSertifikat::aktif();
 
-        if ($template === null || ! Storage::disk('local')->exists($template->file_path)) {
-            return Pdf::loadView('siswa.sertifikat', ['user' => $siswa, 'konfigurasi' => $konfigurasi])
-                ->setPaper('a4', 'landscape');
+        return Pdf::loadView('siswa.sertifikat', $this->susunIsi($siswa, $konfigurasi) + [
+            'user' => $siswa,
+            'latar' => $this->latar(),
+        ])->setPaper('a4', 'landscape');
+    }
+
+    /** Tulisan yang dicetak: apa yang diisi admin di Data Master, ditambah data peserta. */
+    public function susunIsi(object $siswa, ?KonfigurasiLaporan $konfigurasi = null): array
+    {
+        $data = $this->dataSiswa($siswa, $konfigurasi);
+        $teks = fn (string $kolom) => trim(self::isiPenanda((string) ($konfigurasi->{$kolom} ?? ''), $data));
+
+        $kalimat = [];
+        foreach (preg_split('/\R/u', (string) ($konfigurasi->template_isi ?? '')) as $baris) {
+            // Baris yang semua penandanya kosong dilewati (mis. "Pembimbing: {pembimbing}" untuk
+            // peserta tanpa pembimbing), supaya tidak tercetak label tanpa isi.
+            if (trim($baris) !== '' && ! self::semuaPenandaKosong($baris, $data)) {
+                $kalimat[] = trim(self::isiPenanda($baris, $data));
+            }
         }
 
-        return Pdf::loadView('siswa.sertifikat-template', [
-            'gambar' => $this->gambarSebagaiDataUri($template),
-            'halaman' => $template->ukuranHalamanPt(),
-            'baris' => $this->susunBaris($template, $this->dataSiswa($siswa, $konfigurasi)),
-        ])->setPaper('a4', $template->isPotret() ? 'portrait' : 'landscape');
+        $nama = mb_strtoupper($data['nama']);
+        $panjang = mb_strlen(implode(' ', $kalimat));
+        $selesai = ($siswa->tgl_selesai_magang ?? null) ?: Carbon::today();
+
+        return [
+            'judul' => $teks('header_1'),
+            'subjudul' => $teks('header_2'),
+            'nama' => $nama,
+            'ukuranNama' => self::ukuranMuat($nama, 48, 820, true),
+            'predikat' => $data['predikat'],
+            'kalimat' => $kalimat,
+            'ukuranKalimat' => $panjang > 350 ? 15 : ($panjang > 220 ? 17 : 20),
+            'jabatan' => $teks('header_3'),
+            'namaTtd' => $teks('header_4'),
+            'nip' => $teks('header_5'),
+            'tglTtd' => Carbon::parse($selesai)->locale('id')->translatedFormat('d F Y'),
+        ];
     }
 
     /** Data untuk mengisi penanda {nama}, {predikat}, dst. */
@@ -55,11 +81,11 @@ class SertifikatPdf
         ];
     }
 
-    /** Nilai rata-rata dari penilaian pembimbing ("85,50"); kosong kalau belum ada penilaian. */
+    /** Nilai rata-rata pada Penilaian Akhir Magang ("85,50"); kosong kalau belum ada. */
     private function nilaiRata(object $siswa): string
     {
         if ($siswa instanceof Siswa) {
-            $rata = $siswa->penilaians()->where('pemberi_nilai', 'Dosen Pembimbing')->avg('rata_rata');
+            $rata = $siswa->penilaianAkhir()?->rata_rata;
         } else {
             $rata = $siswa->nilai_rata ?? null; // objek contoh (pratinjau)
         }
@@ -74,52 +100,6 @@ class SertifikatPdf
         }
 
         return (string) ($siswa->nama_pembimbing ?? '');
-    }
-
-    /**
-     * Ubah pengaturan kolom menjadi baris siap cetak: teks sudah terisi, posisi dalam poin.
-     *
-     * @return array<int, array{teks:string,left:float,top:float,lebar:float,ukuran:float,warna:string,tebal:bool,miring:bool,font:string}>
-     */
-    public function susunBaris(TemplateSertifikat $template, array $data): array
-    {
-        [$lebarHal, $tinggiHal] = $template->ukuranHalamanPt();
-        $hasil = [];
-
-        foreach ($template->kolomLengkap() as $k) {
-            if (! $k['aktif']) {
-                continue;
-            }
-
-            // Baris yang semua penandanya kosong dilewati (mis. "Pembimbing: {pembimbing}" untuk peserta
-            // tanpa pembimbing), supaya tidak tercetak label tanpa isi.
-            if (self::semuaPenandaKosong((string) $k['teks'], $data)) {
-                continue;
-            }
-
-            $teks = self::isiPenanda((string) $k['teks'], $data);
-            if (trim($teks) === '') {
-                continue;
-            }
-            if ($k['kapital']) {
-                $teks = mb_strtoupper($teks);
-            }
-
-            $lebar = $lebarHal * max(5, min(100, (float) $k['lebar'])) / 100;
-            $hasil[] = [
-                'teks' => $teks,
-                'left' => $lebarHal * (float) $k['x'] / 100 - $lebar / 2,
-                'top' => $tinggiHal * (float) $k['y'] / 100,
-                'lebar' => $lebar,
-                'ukuran' => self::ukuranMuat($teks, (float) $k['ukuran'], $lebar, (bool) $k['tebal']),
-                'warna' => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $k['warna']) ? $k['warna'] : '#000000',
-                'tebal' => (bool) $k['tebal'],
-                'miring' => (bool) $k['miring'],
-                'font' => TemplateSertifikat::FONT[$k['font']] ?? 'Times New Roman',
-            ];
-        }
-
-        return $hasil;
     }
 
     /** Benar kalau teks punya penanda dikenal dan nilai semuanya kosong. */
@@ -144,7 +124,7 @@ class SertifikatPdf
 
     /**
      * Kecilkan ukuran huruf kalau teks terlalu panjang untuk satu baris, supaya nama panjang
-     * tidak turun ke baris kedua. Paling kecil 60% dari ukuran yang diatur admin.
+     * tidak turun ke baris kedua. Paling kecil 60% dari ukuran normal.
      */
     public static function ukuranMuat(string $teks, float $ukuran, float $lebarPt, bool $tebal): float
     {
@@ -155,11 +135,17 @@ class SertifikatPdf
         return round(max($ukuran * 0.6, min($ukuran, $muat)), 1);
     }
 
-    private function gambarSebagaiDataUri(TemplateSertifikat $template): string
+    /** Gambar latar: unggahan admin (sebagai data URI karena disimpan privat), atau latar bawaan. */
+    private function latar(): string
     {
-        $isi = Storage::disk('local')->get($template->file_path);
+        $template = TemplateSertifikat::aktif();
+
+        if ($template === null || ! Storage::disk('local')->exists($template->file_path)) {
+            return public_path('images/template-sertifikat-bg.jpg');
+        }
+
         $mime = str_ends_with(strtolower($template->file_path), '.png') ? 'image/png' : 'image/jpeg';
 
-        return 'data:'.$mime.';base64,'.base64_encode($isi);
+        return 'data:'.$mime.';base64,'.base64_encode(Storage::disk('local')->get($template->file_path));
     }
 }

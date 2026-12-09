@@ -108,6 +108,7 @@ class AdminMasterDataController extends Controller
             'misi.*'                    => 'nullable|string',
             'sejarah'                   => 'nullable|string',
             'jam_operasional'           => 'nullable|string|max:100',
+            'jam_singkat'               => 'nullable|string|max:60',
             'deskripsi_jam_operasional' => 'nullable|string',
             'alamat_lokasi'             => 'nullable|string',
             'link_maps'                 => 'nullable|string|max:500',
@@ -127,6 +128,7 @@ class AdminMasterDataController extends Controller
             'misi'                      => json_encode($misiArray),
             'sejarah'                   => $validated['sejarah'] ?? $informasi->sejarah,
             'jam_operasional'           => $validated['jam_operasional'] ?? $informasi->jam_operasional,
+            'jam_singkat'               => $validated['jam_singkat'] ?? $informasi->jam_singkat,
             'deskripsi_jam_operasional' => $validated['deskripsi_jam_operasional'] ?? $informasi->deskripsi_jam_operasional,
             'alamat_lokasi'             => $validated['alamat_lokasi'] ?? $informasi->alamat_lokasi,
             'link_maps'                 => $validated['link_maps'] ?? $informasi->link_maps,
@@ -197,10 +199,7 @@ class AdminMasterDataController extends Controller
             'konfigurasi.*.header_3' => 'nullable|string|max:255',
             'konfigurasi.*.header_4' => 'nullable|string|max:255',
             'konfigurasi.*.header_5' => 'nullable|string|max:255',
-            'konfigurasi.*.color_primary' => 'nullable|string|max:7',
-            'konfigurasi.*.color_secondary' => 'nullable|string|max:7',
-            'konfigurasi.*.background_color' => 'nullable|string|max:7',
-            'konfigurasi.*.template_isi' => 'nullable|string',
+            'konfigurasi.*.template_isi' => 'nullable|string|max:500',
             'konfigurasi.*.predikat_nilai' => 'nullable|string|max:100',
         ]);
 
@@ -221,7 +220,7 @@ class AdminMasterDataController extends Controller
             'nama' => 'Nama Peserta Magang (Contoh)',
             'nisn' => '1234567890',
             'sekolah' => 'SMK Contoh',
-            'predikat_nilai' => 'A — Sangat Baik',
+            'predikat_nilai' => null, // supaya predikat bawaan yang dipilih terlihat di pratinjau
             'nilai_rata' => 87.5,
             'nama_pembimbing' => 'Nama Pembimbing Lapangan',
             'tgl_mulai_magang' => now()->subMonths(3)->toDateString(),
@@ -230,7 +229,7 @@ class AdminMasterDataController extends Controller
         
         $konfigurasi = KonfigurasiLaporan::where('tipe_laporan', 'sertifikat')->first();
         
-        // Memakai template yang diunggah admin (kalau ada), kalau tidak tampilan bawaan lama.
+        // Latar unggahan admin (kalau ada) atau latar bawaan; tulisan dari konfigurasi di atas.
         return app(\App\Services\Sertifikat\SertifikatPdf::class)->buat($dummy, $konfigurasi)->stream('preview-sertifikat.pdf');
     }
 }

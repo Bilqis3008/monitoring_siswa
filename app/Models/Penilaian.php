@@ -12,6 +12,20 @@ class Penilaian extends Model
     protected $table = 'penilaian';
     protected $primaryKey = 'id_penilaian';
 
+    public const PEMBIMBING = 'Dosen Pembimbing'; // nilai kolom pemberi_nilai untuk Pembimbing Lapangan
+
+    public const KATEGORI_AKHIR = 'Penilaian Akhir Magang';
+
+    public const KATEGORI = [self::KATEGORI_AKHIR, 'Evaluasi Bulan 1', 'Evaluasi Bulan 2', 'Evaluasi Bulan 3'];
+
+    /** Predikat sertifikat => rentang nilai yang ditampilkan sebagai petunjuk. */
+    public const PREDIKAT = [
+        'A — Sangat Baik' => '90 - 100',
+        'B — Baik' => '80 - 89',
+        'C — Cukup' => '70 - 79',
+        'D — Kurang' => '< 70',
+    ];
+
     protected $fillable = [
         'nisn',
         'pemberi_nilai',
@@ -27,6 +41,19 @@ class Penilaian extends Model
         'saran',
         'kategori',
     ];
+
+    /**
+     * Nilai kumulatif: rata-rata tiap kelompok (sikap kerja, kompetensi keahlian), lalu dirata-ratakan.
+     * Kelompok yang tidak punya kriteria tidak ikut dihitung (bukan dianggap nol).
+     */
+    public static function hitungKumulatif($details): float
+    {
+        return (float) collect($details)
+            ->groupBy(fn ($d) => $d->kriteria?->tipe)
+            ->only(['sikap_kerja', 'kompetensi_keahlian'])
+            ->map(fn ($kelompok) => $kelompok->avg('skor'))
+            ->avg();
+    }
 
     public function siswa()
     {

@@ -33,6 +33,14 @@
             @endif
         </div>
 
+        @if($errors->any())
+            <div class="alert alert-danger" role="alert">
+                @foreach($errors->all() as $pesan)
+                    <div>{{ $pesan }}</div>
+                @endforeach
+            </div>
+        @endif
+
         @if(session('success'))
             <div class="ui-alert ui-alert-success">
                 <i class="fas fa-check-circle"></i>
@@ -130,10 +138,7 @@
                                         @php
                                             $p = $s->penilaians->where('pemberi_nilai', 'Dosen Pembimbing')->first();
                                             
-                                            // Hitung nilai kumulatif (rata-rata sikap + rata-rata kompetensi) / 2
-                                            $sikapAvg = $p ? ($p->penilaianDetails->where('kriteria.tipe', 'sikap_kerja')->avg('skor') ?? 0) : 0;
-                                            $kompetensiAvg = $p ? ($p->penilaianDetails->where('kriteria.tipe', 'kompetensi_keahlian')->avg('skor') ?? 0) : 0;
-                                            $cumulative = ($sikapAvg + $kompetensiAvg) / 2;
+                                            $cumulative = $p ? \App\Models\Penilaian::hitungKumulatif($p->penilaianDetails) : 0;
                                         @endphp
                                         <tr>
                                             <td><strong>{{ $s->nama }}</strong></td>
@@ -245,12 +250,22 @@
                     
                     <div class="form-group mb-4">
                         <label class="form-label">Kategori Penilaian</label>
-                        <select name="kategori" class="form-control" required>
-                            <option value="Penilaian Akhir Magang" {{ old('kategori', $penilaian ? $penilaian->kategori : '') == 'Penilaian Akhir Magang' ? 'selected' : '' }}>Penilaian Akhir Magang</option>
-                            <option value="Evaluasi Bulan 1" {{ old('kategori', $penilaian ? $penilaian->kategori : '') == 'Evaluasi Bulan 1' ? 'selected' : '' }}>Evaluasi Bulan 1</option>
-                            <option value="Evaluasi Bulan 2" {{ old('kategori', $penilaian ? $penilaian->kategori : '') == 'Evaluasi Bulan 2' ? 'selected' : '' }}>Evaluasi Bulan 2</option>
-                            <option value="Evaluasi Bulan 3" {{ old('kategori', $penilaian ? $penilaian->kategori : '') == 'Evaluasi Bulan 3' ? 'selected' : '' }}>Evaluasi Bulan 3</option>
+                        <select name="kategori" id="kategoriPenilaian" class="form-control" required>
+                            @foreach(\App\Models\Penilaian::KATEGORI as $kategori)
+                                <option value="{{ $kategori }}" {{ old('kategori', $penilaian?->kategori) === $kategori ? 'selected' : '' }}>{{ $kategori }}</option>
+                            @endforeach
                         </select>
+                    </div>
+
+                    <div class="form-group mb-4" id="blokPredikat" data-kategori-akhir="{{ \App\Models\Penilaian::KATEGORI_AKHIR }}">
+                        <label class="form-label">Predikat Sertifikat</label>
+                        <select name="predikat_nilai" id="predikatNilai" class="form-control" required>
+                            <option value="">-- Pilih Predikat --</option>
+                            @foreach(\App\Models\Penilaian::PREDIKAT as $predikat => $rentang)
+                                <option value="{{ $predikat }}" {{ old('predikat_nilai', $siswa->predikat_nilai) === $predikat ? 'selected' : '' }}>{{ $predikat }} ({{ $rentang }})</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted d-block mt-1">Tercetak di sertifikat. Sertifikat baru bisa diunduh setelah Penilaian Akhir Magang disimpan.</small>
                     </div>
 
                     <div class="criteria-section mb-4">

@@ -420,12 +420,9 @@ class SiswaKegiatanController extends SiswaBaseController
         }
 
         $validated = $request->validate([
-            'tanggal' => ['nullable', 'date'],
             'kegiatan' => ['required', 'string'],
             'foto' => ['nullable', 'image', 'max:2048'], // Max 2MB
         ]);
-
-        $tanggal = $validated['tanggal'] ?? $todayString;
 
         $fotoPath = null;
         if ($request->hasFile('foto')) {
@@ -433,7 +430,8 @@ class SiswaKegiatanController extends SiswaBaseController
         }
 
         $user->logbooks()->create([
-            'tanggal' => $tanggal,
+            // Logbook selalu untuk hari ini; tanggal kiriman browser tidak dipakai.
+            'tanggal' => $todayString,
             'kegiatan' => $validated['kegiatan'],
             'foto' => $fotoPath,
             'status' => 'pending',

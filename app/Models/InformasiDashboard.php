@@ -21,6 +21,8 @@ class InformasiDashboard extends Model
         'website_kontak',
         'nama_fakultas',
         'deskripsi_banner',
+        'file_sop',
+        'jam_singkat',
     ];
 
     /**

@@ -35,6 +35,32 @@ class PembimbingModulController extends Controller
         }
     }
 
+    /** Batas ukuran materi modul, dalam KB. */
+    private const MAKS_PDF_KB = 20 * 1024;
+    private const MAKS_VIDEO_KB = 200 * 1024;
+
+    /**
+     * Jenis berkas dibaca dari isinya, bukan dari nama atau label yang dikirim browser.
+     * Tanpa ini berkas apa pun (mis. .html) bisa tersimpan di folder publik.
+     */
+    private function aturanBerkas(string $kunciPdf, string $kunciVideo): array
+    {
+        return [
+            $kunciPdf => ['nullable', 'file', 'mimes:pdf', 'max:'.self::MAKS_PDF_KB],
+            $kunciVideo => ['nullable', 'file', 'mimetypes:video/mp4,video/x-m4v,video/webm,video/ogg,video/quicktime', 'max:'.self::MAKS_VIDEO_KB],
+        ];
+    }
+
+    private function pesanBerkas(string $kunciPdf, string $kunciVideo): array
+    {
+        return [
+            "$kunciPdf.mimes" => 'Bahan ajar harus berupa berkas PDF.',
+            "$kunciPdf.max" => 'Ukuran satu PDF maksimal '.(self::MAKS_PDF_KB / 1024).' MB.',
+            "$kunciVideo.mimetypes" => 'Video harus berformat MP4, WebM, OGG, atau MOV.',
+            "$kunciVideo.max" => 'Ukuran satu video maksimal '.(self::MAKS_VIDEO_KB / 1024).' MB. Kompres dulu, atau pakai link YouTube.',
+        ];
+    }
+
     public function serveBanner($id)
     {
         $user = Auth::user();
@@ -361,11 +387,11 @@ class PembimbingModulController extends Controller
             'sub_materi.*.judul' => 'required|string|max:255',
             'sub_materi.*.ada_kuis' => 'required|in:0,1',
             'sub_materi.*.deskripsi' => 'nullable|string',
-        ], [
+        ] + $this->aturanBerkas('sub_materi.*.files.*', 'sub_materi.*.videos.*.file'), [
             'gambar_banner.image' => 'File gambar kartu modul harus berupa gambar yang valid.',
             'gambar_banner.mimes' => 'Format gambar kartu modul harus JPG, JPEG, PNG, atau WEBP.',
             'gambar_banner.max' => 'Ukuran gambar kartu modul maksimal 2 MB.',
-        ]);
+        ] + $this->pesanBerkas('sub_materi.*.files.*', 'sub_materi.*.videos.*.file'));
 
         $uploadedBannerPath = null;
         DB::beginTransaction();
@@ -503,11 +529,15 @@ class PembimbingModulController extends Controller
             'hapus_gambar_banner' => 'nullable|boolean',
             'existing_sub_materi.*.ada_kuis' => 'required|in:0,1',
             'new_sub_materi.*.ada_kuis' => 'required|in:0,1',
-        ], [
+        ]
+            + $this->aturanBerkas('existing_sub_materi.*.files.*', 'existing_sub_materi.*.videos.*.file')
+            + $this->aturanBerkas('new_sub_materi.*.files.*', 'new_sub_materi.*.videos.*.file'), [
             'gambar_banner.image' => 'File gambar kartu modul harus berupa gambar yang valid.',
             'gambar_banner.mimes' => 'Format gambar kartu modul harus JPG, JPEG, PNG, atau WEBP.',
             'gambar_banner.max' => 'Ukuran gambar kartu modul maksimal 2 MB.',
-        ]);
+        ]
+            + $this->pesanBerkas('existing_sub_materi.*.files.*', 'existing_sub_materi.*.videos.*.file')
+            + $this->pesanBerkas('new_sub_materi.*.files.*', 'new_sub_materi.*.videos.*.file'));
 
         $uploadedBannerPath = null;
         $oldBannerToDelete = null;
@@ -676,7 +706,7 @@ class PembimbingModulController extends Controller
             'deskripsi' => 'nullable|string',
             'ada_kuis' => 'required|in:0,1',
             'durasi_kuis' => 'nullable|integer|min:1|max:180',
-        ]);
+        ] + $this->aturanBerkas('files.*', 'video_files.*'), $this->pesanBerkas('files.*', 'video_files.*'));
 
         DB::beginTransaction();
         try {
@@ -774,7 +804,7 @@ class PembimbingModulController extends Controller
             'deskripsi' => 'nullable|string',
             'ada_kuis' => 'required|in:0,1',
             'durasi_kuis' => 'nullable|integer|min:1|max:180',
-        ]);
+        ] + $this->aturanBerkas('files.*', 'video_files.*'), $this->pesanBerkas('files.*', 'video_files.*'));
 
         DB::beginTransaction();
         try {

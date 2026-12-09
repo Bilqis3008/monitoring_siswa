@@ -513,25 +513,4 @@ class PembimbingSiswaController extends PembimbingBaseController
         return redirect()->back()->with('info', 'Tidak ada logbook dengan status pending untuk divalidasi.');
     }
 
-    /**
-     * Menyimpan / memperbarui nilai atau predikat sertifikat siswa oleh pembimbing
-     */
-    public function updateNilaiSertifikat(Request $request, $nisn)
-    {
-        /** @var \App\Models\Pembimbing $pembimbing */
-        $pembimbing = Auth::user();
-        $siswa = Siswa::where('id_pembimbing', $pembimbing->id_pembimbing)
-            ->where('nisn', $nisn)
-            ->firstOrFail();
-
-        $request->validate([
-            'predikat_nilai' => 'required|in:A — Sangat Baik,B — Baik,C — Cukup,D — Kurang',
-        ]);
-
-        $siswa->update([
-            'predikat_nilai' => $request->predikat_nilai,
-        ]);
-
-        return back()->with('success', "Nilai sertifikat untuk {$siswa->nama} berhasil disimpan ({$request->predikat_nilai}).");
-    }
 }

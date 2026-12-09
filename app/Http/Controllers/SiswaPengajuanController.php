@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\PengajuanSiswa;
+use App\Services\AturanAbsensi;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -31,7 +33,7 @@ class SiswaPengajuanController extends SiswaBaseController
 
         // Error disimpan di bag 'manual' supaya tidak tercampur dengan form logbook di halaman yang sama.
         $validated = $request->validateWithBag('manual', [
-            'tanggal' => ['required', 'date'],
+            'tanggal' => ['required', 'date_format:Y-m-d'],
             'jenis' => ['required', 'in:absensi,kegiatan'],
             'jam_masuk' => ['nullable', 'date_format:H:i'],
             'jam_pulang' => ['nullable', 'date_format:H:i'],
@@ -56,6 +58,26 @@ class SiswaPengajuanController extends SiswaBaseController
 
         if ($validated['jenis'] === 'kegiatan' && empty($validated['deskripsi'])) {
             return back()->with('error', 'Untuk jenis kegiatan, Deskripsi Kegiatan wajib diisi.')->with('active_tab', 'manual')->withInput();
+        }
+
+        $tz = config('absensi.timezone');
+        $cek = AturanAbsensi::dariConfig()->cekTanggalSusulan(
+            Carbon::createFromFormat('Y-m-d', $validated['tanggal'], $tz)->startOfDay(),
+            Carbon::now($tz),
+            $user->tgl_mulai_magang ? Carbon::parse($user->tgl_mulai_magang, $tz) : null,
+            $user->tgl_selesai_magang ? Carbon::parse($user->tgl_selesai_magang, $tz) : null,
+        );
+        if (! $cek['boleh']) {
+            return back()->with('error', $cek['pesan'])->with('active_tab', 'manual')->withInput();
+        }
+
+        $masihMenunggu = PengajuanSiswa::where('nisn', $user->nisn)
+            ->where('jenis', $validated['jenis'])
+            ->whereDate('tanggal', $validated['tanggal'])
+            ->where('status', 'pending')
+            ->exists();
+        if ($masihMenunggu) {
+            return back()->with('error', 'Pengajuan untuk tanggal itu masih menunggu persetujuan.')->with('active_tab', 'manual')->withInput();
         }
 
         $buktiPath = null;

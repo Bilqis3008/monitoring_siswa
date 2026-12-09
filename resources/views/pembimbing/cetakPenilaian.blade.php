@@ -182,7 +182,8 @@
 
         $avgSikap = $sikapDetails->avg('skor') ?? 0;
         $avgKompetensi = $kompetensiDetails->avg('skor') ?? 0;
-        $cumulative = ($avgSikap + $avgKompetensi) / 2;
+        $cumulative = \App\Models\Penilaian::hitungKumulatif($latestPenilaian?->penilaianDetails ?? []);
+        $duaKelompok = $sikapDetails->isNotEmpty() && $kompetensiDetails->isNotEmpty();
     @endphp
 
     <table class="main-table">
@@ -226,11 +227,15 @@
                             <div style="display: table-cell; vertical-align: middle; width: 140px;" class="fw-bold">
                                 Nilai Kumulatif = </div>
                             <div style="display: table-cell; vertical-align: middle;">
+                                @if($duaKelompok)
                                 <div style="display: inline-block; vertical-align: middle; text-align: center;">
                                     <div style="border-bottom: 1px solid #000; padding: 0 10px;">Nilai rata-rata sikap
                                         kerja + nilai rata-rata kompetensi keahlian</div>
                                     <div>2</div>
                                 </div>
+                                @else
+                                    Nilai rata-rata {{ $sikapDetails->isNotEmpty() ? 'sikap kerja' : 'kompetensi keahlian' }}
+                                @endif
                                 <span class="fw-bold" style="margin-left: 15px; font-size: 14pt;">=
                                     {{ number_format($cumulative, 1) }}</span>
                             </div>

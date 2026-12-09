@@ -134,34 +134,20 @@ class AdminSiswaController extends Controller
 
     public function absensiSiswa($nisn)
     {
-        $admin = $this->authorizeAdmin();
+        $this->authorizeAdmin();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
-        $absensis = Absensi::where('nisn', $nisn)->orderBy('tanggal', 'desc')->paginate(15);
-        
-        $rekap = [
-            'total' => Absensi::where('nisn', $nisn)->count(),
-            'hadir' => Absensi::where('nisn', $nisn)->whereIn('status', ['hadir', 'terlambat'])->count(),
-            'izin' => Absensi::where('nisn', $nisn)->where('status', 'izin')->count(),
-            'sakit' => Absensi::where('nisn', $nisn)->where('status', 'sakit')->count(),
-            'alpa' => Absensi::where('nisn', $nisn)->where('status', 'alpa')->count(),
-        ];
 
-        return view('admin.absensiSiswa', compact('admin', 'siswa', 'absensis', 'rekap'));
+        // Rincian absensi per peserta sudah ada di halaman Koreksi Absensi.
+        return redirect()->route('admin.absensi', ['nisn' => $siswa->nisn]);
     }
 
     public function logbookSiswa(Request $request, $nisn)
     {
-        $admin = $this->authorizeAdmin();
+        $this->authorizeAdmin();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
-        $status = $request->input('status');
-        
-        $query = Logbook::where('nisn', $nisn);
-        if ($status) {
-            $query->where('status', $status);
-        }
-        $logbooks = $query->orderBy('tanggal', 'desc')->get();
 
-        return view('admin.logbookSiswa', compact('admin', 'siswa', 'logbooks', 'status'));
+        // Admin tidak punya halaman logbook tersendiri; jurnalnya diunduh dari Kelola Siswa.
+        return redirect()->route('admin.kelolaSiswa', ['search' => $siswa->nisn]);
     }
 
     /**
@@ -305,13 +291,14 @@ class AdminSiswaController extends Controller
             'nisn_ketua' => ['nullable', 'string', 'max:20'],
             'id_tahun_ajaran' => ['nullable', 'exists:tahun_ajaran,id_tahun_ajaran'],
             'surat_balasan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-            'id_pembimbing' => ['nullable', 'exists:pembimbing,id_pembimbing'],
+            'id_pembimbing' => ['required', 'exists:pembimbing,id_pembimbing'],
             'tgl_mulai_magang' => ['nullable', 'date'],
             'tgl_selesai_magang' => ['nullable', 'date'],
             // Nomor tujuan notifikasi WA kehadiran (menempel di akun peserta).
-            'no_hp_ortu' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
-            'no_hp_pembimbing' => ['nullable', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_ortu' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
+            'no_hp_pembimbing' => ['required', 'string', 'max:25', new \App\Rules\NomorWa],
         ], [], [
+            'id_pembimbing' => 'Pembimbing Lapangan',
             'no_hp_ortu' => 'WA orang tua/wali',
             'no_hp_pembimbing' => 'WA guru pembimbing sekolah',
         ]);
@@ -421,7 +408,7 @@ class AdminSiswaController extends Controller
             }, 'penilaians.penilaianDetails.kriteria', 'absensis', 'logbooks', 'tahunAjaran'])
             ->firstOrFail();
 
-        $penilaian = $siswa->penilaians->first();
+        $penilaian = $siswa->penilaianUtama()?->load('penilaianDetails.kriteria');
         if (!$penilaian) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['message' => 'Penilaian belum diinputkan oleh Pembimbing.'], 404);
@@ -434,6 +421,7 @@ class AdminSiswaController extends Controller
         $pdf = Pdf::loadView('pembimbing.cetakPenilaian', [
             'pembimbing' => $pembimbing, 
             'siswa' => $siswa,
+            'penilaian' => $penilaian,
             'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'penilaian_pembimbing')->first()
         ]);
         return $pdf->stream($fileName);
@@ -473,6 +461,13 @@ class AdminSiswaController extends Controller
     {
         $this->authorizeReportViewer();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
+
+        if (!$siswa->bolehSertifikat()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['message' => Siswa::PESAN_SERTIFIKAT_BELUM], 404);
+            }
+            return back()->with('info', Siswa::PESAN_SERTIFIKAT_BELUM);
+        }
 
         $siswa->load(['pembimbing', 'tahunAjaran']);
         $fileName = "Sertifikat_Magang_{$siswa->nisn}.pdf";

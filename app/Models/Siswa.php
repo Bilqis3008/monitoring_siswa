@@ -127,6 +127,33 @@ class Siswa extends Authenticatable implements HasRole
         return $this->hasMany(Logbook::class, 'nisn', 'nisn');
     }
 
+    public const PESAN_SERTIFIKAT_BELUM = 'Sertifikat tersedia setelah Pembimbing Lapangan mengisi Penilaian Akhir Magang beserta predikat.';
+
+    /** Penilaian Akhir Magang terbaru dari Pembimbing Lapangan. */
+    public function penilaianAkhir(): ?Penilaian
+    {
+        return $this->penilaians()
+            ->where('pemberi_nilai', Penilaian::PEMBIMBING)
+            ->where('kategori', Penilaian::KATEGORI_AKHIR)
+            ->latest('updated_at')->latest('id_penilaian')
+            ->first();
+    }
+
+    /** Yang dicetak sebagai lembar penilaian: nilai akhir kalau ada, kalau belum evaluasi terbaru. */
+    public function penilaianUtama(): ?Penilaian
+    {
+        return $this->penilaianAkhir() ?? $this->penilaians()
+            ->where('pemberi_nilai', Penilaian::PEMBIMBING)
+            ->latest('updated_at')->latest('id_penilaian')
+            ->first();
+    }
+
+    /** Syarat unduh sertifikat, sama untuk peserta, pembimbing, dan admin. */
+    public function bolehSertifikat(): bool
+    {
+        return filled($this->predikat_nilai) && $this->penilaianAkhir() !== null;
+    }
+
     public function penilaians()
     {
         return $this->hasMany(Penilaian::class, 'nisn', 'nisn');

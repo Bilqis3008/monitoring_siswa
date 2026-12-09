@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             // \App\Http\Middleware\EnforceHttps::class,
+            // Batasi /siswa, /pembimbing, /admin, /pimpinan sesuai peran yang login
+            \App\Http\Middleware\PastikanPeran::class,
         ]);
         $middleware->trustProxies(at: '*');
     })

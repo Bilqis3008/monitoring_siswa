@@ -480,7 +480,7 @@
                                 @endphp
                                 @if($ytCode)
                                     <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm bg-black" style="max-height: 480px;">
-                                        <iframe src="https://www.youtube.com/embed/{{ $ytCode }}" allowfullscreen class="w-100 h-100 border-0"></iframe>
+                                        <iframe src="https://www.youtube.com/embed/{{ $ytCode }}" loading="lazy" allowfullscreen class="w-100 h-100 border-0"></iframe>
                                     </div>
                                 @else
                                     <div class="p-4 text-center bg-white rounded-3 border">
@@ -504,7 +504,7 @@
                                     </div>
                                 @else
                                     <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm bg-black" style="max-height: 480px;">
-                                        <video controls class="w-100 h-100" style="object-fit: contain;">
+                                        <video controls preload="none" class="w-100 h-100" style="object-fit: contain;">
                                             <source src="{{ $videoStreamUrl }}" type="video/mp4">
                                             Browser Anda tidak mendukung tag video HTML5.
                                         </video>

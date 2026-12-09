@@ -17,8 +17,7 @@
 <body class="@yield('body-class', 'bg-light')">
     <div class="top-info-bar d-none d-md-block">
         <div class="container">
-            <div><i class="fas fa-clock"></i> 8:00AM - 4:00PM | Senin - Jum'at</div>
-            <div><i class="fas fa-envelope"></i> bps1603@bps.go.id</div>
+            @include('partials.info-atas')
         </div>
     </div>
     <nav class="custom-navbar">

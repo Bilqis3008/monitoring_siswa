@@ -65,6 +65,17 @@
             {{-- ============================================================
                  NOTIFICATION
             ============================================================ --}}
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <strong>Data belum tersimpan.</strong>
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $pesan)
+                            <li>{{ $pesan }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @if (session('success'))
                 <div class="custom-alert alert-success-custom">
                     <span><i class="fas fa-check-circle me-2"></i> {{ session('success') }}</span>

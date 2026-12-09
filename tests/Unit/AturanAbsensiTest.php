@@ -245,4 +245,20 @@ class AturanAbsensiTest extends TestCase
         $this->assertTrue($aturanWeekendMasuk->isHariKerja($sabtu));
         $this->assertTrue($aturanWeekendMasuk->cekMasuk($sabtu)['boleh']);
     }
+
+    public function test_tanggal_susulan_hanya_hari_kerja_yang_sudah_lewat_di_masa_magang(): void
+    {
+        $tgl = fn (string $t) => Carbon::parse($t, 'Asia/Jakarta');
+        $cek = fn (string $t) => $this->aturan->cekTanggalSusulan($tgl($t), $tgl('2026-11-30'), $tgl('2026-11-02'), $tgl('2026-12-31'));
+
+        $this->assertTrue($cek('2026-11-30')['boleh'], 'hari ini');
+        $this->assertTrue($cek('2026-11-02')['boleh'], 'hari pertama magang');
+        $this->assertStringContainsString('belum terjadi', $cek('2026-12-01')['pesan']);
+        $this->assertStringContainsString('sebelum masa magang', $cek('2026-10-30')['pesan']);
+        $this->assertStringContainsString('bukan hari kerja', $cek('2026-11-29')['pesan']);
+        $this->assertStringContainsString(
+            'sesudah masa magang',
+            $this->aturan->cekTanggalSusulan($tgl('2026-11-27'), $tgl('2026-11-30'), null, $tgl('2026-11-20'))['pesan']
+        );
+    }
 }

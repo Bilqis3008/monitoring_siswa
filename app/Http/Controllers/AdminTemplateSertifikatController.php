@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Admin: unggah template sertifikat (gambar tanpa nama) dan atur posisi tulisan di atasnya.
+ * Admin: unggah gambar latar sertifikat. Tulisannya diatur di Data Master.
  */
 class AdminTemplateSertifikatController extends Controller
 {
@@ -21,13 +21,8 @@ class AdminTemplateSertifikatController extends Controller
     {
         $this->pastikanAdmin();
 
-        $template = TemplateSertifikat::aktif();
-
         return view('admin.templateSertifikat', [
-            'template' => $template,
-            'kolom' => $template?->kolomLengkap() ?? TemplateSertifikat::kolomBawaan(),
-            'penanda' => TemplateSertifikat::PENANDA,
-            'fonts' => TemplateSertifikat::FONT,
+            'template' => TemplateSertifikat::aktif(),
         ]);
     }
 
@@ -51,22 +46,20 @@ class AdminTemplateSertifikatController extends Controller
 
         [$lebar, $tinggi] = $ukuran;
         $rasio = max($lebar, $tinggi) / max(1, min($lebar, $tinggi));
-        if (abs($rasio - self::RASIO_A4) / self::RASIO_A4 > self::TOLERANSI) {
-            return back()->with('error', "Ukuran gambar {$lebar}×{$tinggi} px tidak berbentuk A4. Gunakan rasio A4, mis. 3508×2480 px (mendatar) atau 2480×3508 px (tegak), supaya hasil cetak tidak melar.");
+        if ($lebar < $tinggi || abs($rasio - self::RASIO_A4) / self::RASIO_A4 > self::TOLERANSI) {
+            return back()->with('error', "Ukuran gambar {$lebar}×{$tinggi} px tidak berbentuk A4 mendatar. Gunakan mis. 3508×2480 px, supaya hasil cetak tidak melar.");
         }
 
         $lama = TemplateSertifikat::aktif();
         $path = $file->store('sertifikat', 'local');
 
-        // Posisi tulisan lama dipertahankan kalau template hanya diganti gambarnya.
-        $kolom = $lama?->kolom ?? TemplateSertifikat::kolomBawaan();
         TemplateSertifikat::query()->delete();
         TemplateSertifikat::create([
             'file_path' => $path,
             'nama_asli' => mb_substr($file->getClientOriginalName(), 0, 255),
             'lebar_px' => $lebar,
             'tinggi_px' => $tinggi,
-            'kolom' => $kolom,
+            'kolom' => [],
             'diubah_oleh' => Auth::user()->getKey(),
         ]);
 
@@ -75,57 +68,7 @@ class AdminTemplateSertifikatController extends Controller
         }
 
         return redirect()->route('admin.templateSertifikat')
-            ->with('success', 'Template sertifikat diunggah. Atur posisi tulisan di bawah, lalu simpan.');
-    }
-
-    public function simpan(Request $request)
-    {
-        $this->pastikanAdmin();
-        $template = TemplateSertifikat::aktif();
-        abort_if($template === null, 404);
-
-        $request->validate([
-            'kolom' => ['required', 'array'],
-            'kolom.*.teks' => ['nullable', 'string', 'max:300'],
-            'kolom.*.x' => ['required', 'numeric', 'between:0,100'],
-            'kolom.*.y' => ['required', 'numeric', 'between:0,100'],
-            'kolom.*.lebar' => ['required', 'numeric', 'between:5,100'],
-            'kolom.*.ukuran' => ['required', 'numeric', 'between:6,120'],
-            'kolom.*.warna' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'kolom.*.font' => ['required', 'in:'.implode(',', array_keys(TemplateSertifikat::FONT))],
-        ], [], [
-            'kolom.*.x' => 'posisi kiri-kanan', 'kolom.*.y' => 'posisi atas-bawah', 'kolom.*.lebar' => 'lebar kotak',
-            'kolom.*.ukuran' => 'ukuran huruf', 'kolom.*.warna' => 'warna', 'kolom.*.teks' => 'teks',
-        ]);
-
-        // Tolak teks dengan karakter rusak (bukan UTF-8): kalau disimpan, kolom JSON gagal dibuat.
-        foreach ((array) $request->input('kolom') as $isi) {
-            if (is_array($isi) && isset($isi['teks']) && ! mb_check_encoding((string) $isi['teks'], 'UTF-8')) {
-                return back()->withInput()->with('error', 'Teks mengandung karakter yang tidak dikenali. Ketik ulang teksnya.');
-            }
-        }
-
-        $baru = [];
-        foreach (TemplateSertifikat::kolomBawaan() as $kunci => $bawaan) {
-            $in = $request->input("kolom.$kunci", []);
-            $baru[$kunci] = [
-                'aktif' => ! empty($in['aktif']),
-                'teks' => (string) ($in['teks'] ?? $bawaan['teks']),
-                'x' => (float) ($in['x'] ?? $bawaan['x']),
-                'y' => (float) ($in['y'] ?? $bawaan['y']),
-                'lebar' => (float) ($in['lebar'] ?? $bawaan['lebar']),
-                'ukuran' => (float) ($in['ukuran'] ?? $bawaan['ukuran']),
-                'warna' => $in['warna'] ?? $bawaan['warna'],
-                'tebal' => ! empty($in['tebal']),
-                'miring' => ! empty($in['miring']),
-                'kapital' => ! empty($in['kapital']),
-                'font' => $in['font'] ?? $bawaan['font'],
-            ];
-        }
-
-        $template->update(['kolom' => $baru, 'diubah_oleh' => Auth::user()->getKey()]);
-
-        return redirect()->route('admin.templateSertifikat')->with('success', 'Pengaturan tulisan sertifikat disimpan.');
+            ->with('success', 'Template sertifikat diunggah. Cek hasilnya lewat tombol Pratinjau PDF.');
     }
 
     public function hapus()
@@ -138,10 +81,10 @@ class AdminTemplateSertifikatController extends Controller
         TemplateSertifikat::query()->delete();
 
         return redirect()->route('admin.templateSertifikat')
-            ->with('success', 'Template dihapus. Sertifikat kembali memakai tampilan bawaan.');
+            ->with('success', 'Template dihapus. Sertifikat kembali memakai latar bawaan berlogo BPS.');
     }
 
-    /** Gambar template untuk pratinjau di halaman admin (file disimpan privat, tidak bisa dibuka lewat /storage). */
+    /** Gambar template yang sedang dipakai (file disimpan privat, tidak bisa dibuka lewat /storage). */
     public function gambar()
     {
         $this->pastikanAdmin();
@@ -163,7 +106,7 @@ class AdminTemplateSertifikatController extends Controller
             'nama' => 'Nama Peserta Magang',
             'nisn' => '1234567890',
             'sekolah' => 'SMK Contoh',
-            'predikat_nilai' => 'A — Sangat Baik',
+            'predikat_nilai' => null, // supaya predikat bawaan dari Data Master terlihat
             'nilai_rata' => 87.5,
             'nama_pembimbing' => 'Nama Pembimbing Lapangan',
             'tgl_mulai_magang' => now()->subMonths(3)->toDateString(),

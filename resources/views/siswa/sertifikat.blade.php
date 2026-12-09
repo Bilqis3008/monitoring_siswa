@@ -73,7 +73,6 @@
         }
 
         .student-name {
-            font-size: 48px;
             font-weight: bold;
             font-style: italic;
             color: #8c5e1b;
@@ -108,14 +107,15 @@
         }
 
         .signature-wrapper {
-            margin-top: 10mm;
-            padding-right: 55mm;
-            text-align: right;
+            position: absolute;
+            top: 565px;
+            right: 62mm;
+            width: 380px;
+            z-index: 10;
         }
+        /* Lebar tetap + rata tengah: tanggal, jabatan, nama, dan NIP berbagi satu sumbu tengah */
         .signature-inner {
-            display: inline-block;
-            text-align: left;
-            min-width: 220px;
+            text-align: center;
         }
         .sig-date {
             font-size: 20px;
@@ -127,79 +127,60 @@
             font-size: 20px;
             font-style: italic;
             color: #111111;
-            margin-bottom: 75px;
+            margin-bottom: 62px;
         }
         .sig-name {
             font-size: 20px;
             font-weight: bold;
             color: #111111;
-            border-top: 1.5px solid #333333;
-            padding-top: 15px;
-            min-width: 200px;
+        }
+        .sig-nip {
+            font-size: 16px;
+            color: #111111;
         }
     </style>
 </head>
 <body>
-    @php
-        $bgPath = public_path('images/template-sertifikat-bg.jpg');
-
-        $tglMulaiFormatted = $user->tgl_mulai_magang 
-            ? \Carbon\Carbon::parse($user->tgl_mulai_magang)->translatedFormat('d F Y') 
-            : '28 Juli 2025';
-        $tglSelesaiFormatted = $user->tgl_selesai_magang 
-            ? \Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y') 
-            : '17 Oktober 2025';
-
-        $tglTtd = $user->tgl_selesai_magang 
-            ? \Carbon\Carbon::parse($user->tgl_selesai_magang)->translatedFormat('d F Y') 
-            : \Carbon\Carbon::today()->translatedFormat('d F Y');
-
-        $finalPredikat = $user->predikat_nilai ?: ($konfigurasi->predikat_nilai ?? 'A — Sangat Baik');
-
-        $kepalaName = !empty($konfigurasi->header_4) && !str_contains($konfigurasi->header_4, 'Erwin') 
-            ? $konfigurasi->header_4 
-            : 'Mukti Riadi, SST., M.Si';
-        $jabatanKepala = !empty($konfigurasi->header_3) && !str_contains($konfigurasi->header_3, 'Dekan') 
-            ? $konfigurasi->header_3 
-            : 'Kepala';
-    @endphp
-
     <div class="cert-page">
-        {{-- High-Res Background (Corners + Gold Double Frame + 3 Crisp Logos) --}}
-        <img src="{{ $bgPath }}" class="bg-layer" alt="Background Sertifikat">
-        
-        {{-- Content Layer (Strictly 1 Page) --}}
-        <div class="content-layer">
-            <div>
-                <h1 class="main-title">SERTIFIKAT</h1>
-            </div>
+        {{-- Latar: gambar unggahan admin, atau latar bawaan berlogo --}}
+        <img src="{{ $latar }}" class="bg-layer" alt="Latar sertifikat">
 
-            <div class="given-text">Diberikan kepada</div>
+        {{-- Semua tulisan diisi sistem; teksnya diatur admin di Data Master (lihat SertifikatPdf::susunIsi) --}}
+        <div class="content-layer">
+            @if ($judul !== '')
+                <div><h1 class="main-title">{{ $judul }}</h1></div>
+            @endif
+
+            @if ($subjudul !== '')
+                <div class="given-text">{{ $subjudul }}</div>
+            @endif
 
             <div class="name-wrapper">
-                <div class="student-name">{{ strtoupper($user->nama) }}</div>
+                <div class="student-name" style="font-size: {{ $ukuranNama }}px;">{{ $nama }}</div>
             </div>
 
-            {{-- Predikat Nilai --}}
-            @if(!empty($finalPredikat))
+            @if ($predikat !== '')
                 <div class="predikat-wrapper">
-                    Dengan Predikat : <span class="predikat-val">{{ $finalPredikat }}</span>
+                    Dengan Predikat : <span class="predikat-val">{{ $predikat }}</span>
                 </div>
             @endif
 
-            {{-- Keterangan Magang --}}
-            <div class="description-text">
-                <div>Yang telah melaksanakan Magang/Job Training di Badan Pusat Statistik Kabupaten Muara Enim</div>
-                <div>Pada tanggal {{ $tglMulaiFormatted }} – {{ $tglSelesaiFormatted }}</div>
+            <div class="description-text" style="font-size: {{ $ukuranKalimat }}px;">
+                @foreach ($kalimat as $baris)
+                    <div>{{ $baris }}</div>
+                @endforeach
             </div>
+        </div>
 
-            {{-- Tanda Tangan --}}
-            <div class="signature-wrapper">
-                <div class="signature-inner">
-                    <div class="sig-date">Muara Enim, {{ $tglTtd }}</div>
-                    <div class="sig-role">{{ $jabatanKepala }}</div>
-                    <div class="sig-name">{{ $kepalaName }}</div>
-                </div>
+        {{-- Tanda tangan: posisinya tetap supaya tidak terdorong kalimat yang panjang --}}
+        <div class="signature-wrapper">
+            <div class="signature-inner">
+                <div class="sig-date">Muara Enim, {{ $tglTtd }}</div>
+                <div class="sig-role">{{ $jabatan }}</div>
+                <div class="sig-name">{{ $namaTtd }}</div>
+                @if ($nip !== '')
+                    <div class="sig-nip">{{ $nip }}</div>
+                @endif
             </div>
         </div>
     </div>
