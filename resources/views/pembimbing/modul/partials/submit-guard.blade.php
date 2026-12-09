@@ -69,9 +69,9 @@
                     return;
                 }
 
-                var maxBytes = type === 'pdf' ? 50 * 1024 * 1024 : 256 * 1024 * 1024;
+                var maxBytes = 250 * 1024 * 1024;
                 if (file.size > maxBytes) {
-                    statusEl.innerHTML = '<span class="badge bg-danger-subtle text-danger">Ukuran melebihi batas (' + formatBytesMb(file.size) + ')</span>';
+                    statusEl.innerHTML = '<span class="badge bg-danger-subtle text-danger">Ukuran melebihi batas maks 250 MB (' + formatBytesMb(file.size) + ')</span>';
                     return;
                 }
 

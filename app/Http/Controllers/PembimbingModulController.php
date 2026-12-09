@@ -35,9 +35,9 @@ class PembimbingModulController extends Controller
         }
     }
 
-    /** Batas ukuran materi modul, dalam KB. */
-    private const MAKS_PDF_KB = 20 * 1024;
-    private const MAKS_VIDEO_KB = 200 * 1024;
+    /** Batas ukuran materi modul, dalam KB (selaras dengan php.ini 256M). */
+    private const MAKS_PDF_KB = 250 * 1024;
+    private const MAKS_VIDEO_KB = 250 * 1024;
 
     /**
      * Jenis berkas dibaca dari isinya, bukan dari nama atau label yang dikirim browser.
@@ -140,10 +140,10 @@ class PembimbingModulController extends Controller
         fclose($out);
 
         clearstatcache(true, $tmpFull);
-        $maxTotalBytes = $type === 'pdf' ? 50 * 1024 * 1024 : 256 * 1024 * 1024;
+        $maxTotalBytes = $type === 'pdf' ? self::MAKS_PDF_KB * 1024 : self::MAKS_VIDEO_KB * 1024;
         if (filesize($tmpFull) > $maxTotalBytes) {
             @unlink($tmpFull);
-            return response()->json(['success' => false, 'message' => 'Ukuran file melebihi batas maksimal.'], 422);
+            return response()->json(['success' => false, 'message' => 'Ukuran file melebihi batas maksimal 250 MB.'], 422);
         }
 
         if ($chunkIndex + 1 < $totalChunks) {
