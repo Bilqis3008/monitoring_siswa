@@ -134,34 +134,20 @@ class AdminSiswaController extends Controller
 
     public function absensiSiswa($nisn)
     {
-        $admin = $this->authorizeAdmin();
+        $this->authorizeAdmin();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
-        $absensis = Absensi::where('nisn', $nisn)->orderBy('tanggal', 'desc')->paginate(15);
-        
-        $rekap = [
-            'total' => Absensi::where('nisn', $nisn)->count(),
-            'hadir' => Absensi::where('nisn', $nisn)->whereIn('status', ['hadir', 'terlambat'])->count(),
-            'izin' => Absensi::where('nisn', $nisn)->where('status', 'izin')->count(),
-            'sakit' => Absensi::where('nisn', $nisn)->where('status', 'sakit')->count(),
-            'alpa' => Absensi::where('nisn', $nisn)->where('status', 'alpa')->count(),
-        ];
 
-        return view('admin.absensiSiswa', compact('admin', 'siswa', 'absensis', 'rekap'));
+        // Rincian absensi per peserta sudah ada di halaman Koreksi Absensi.
+        return redirect()->route('admin.absensi', ['nisn' => $siswa->nisn]);
     }
 
     public function logbookSiswa(Request $request, $nisn)
     {
-        $admin = $this->authorizeAdmin();
+        $this->authorizeAdmin();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
-        $status = $request->input('status');
-        
-        $query = Logbook::where('nisn', $nisn);
-        if ($status) {
-            $query->where('status', $status);
-        }
-        $logbooks = $query->orderBy('tanggal', 'desc')->get();
 
-        return view('admin.logbookSiswa', compact('admin', 'siswa', 'logbooks', 'status'));
+        // Admin tidak punya halaman logbook tersendiri; jurnalnya diunduh dari Kelola Siswa.
+        return redirect()->route('admin.kelolaSiswa', ['search' => $siswa->nisn]);
     }
 
     /**

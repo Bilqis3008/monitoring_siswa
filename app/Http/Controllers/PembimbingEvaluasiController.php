@@ -132,21 +132,8 @@ class PembimbingEvaluasiController extends PembimbingBaseController
      */
     public function kriteriaPenilaian()
     {
-        /** @var \App\Models\Pembimbing $pembimbing */
-        $pembimbing = Auth::user();
-        $supervisorId = (string) $pembimbing->id_pembimbing;
-        
-        $kriteriaKustom = KriteriaPenilaian::where('id_pembimbing', $supervisorId)
-            ->orderBy('tipe')
-            ->orderBy('urutan')
-            ->get();
-
-        $kriteriaDefault = KriteriaPenilaian::whereNull('id_pembimbing')
-            ->orderBy('tipe')
-            ->orderBy('urutan')
-            ->get();
-
-        return view('pembimbing.kriteria', compact('pembimbing', 'kriteriaKustom', 'kriteriaDefault'));
+        // Kriteria dikelola dari halaman Penilaian; alamat ini dipertahankan untuk tautan lama.
+        return redirect()->route('pembimbing.evaluasi');
     }
 
     /**
