@@ -302,7 +302,7 @@
                                         </div>
                                         <div class="me-auto">
                                             <h6 class="fw-bold mb-0">Template Sertifikat</h6>
-                                            <small class="text-muted">Unggah template sertifikat (gambar tanpa nama) dan atur posisi tulisan. Nama peserta serta predikat dan nilai dari pembimbing terisi otomatis.</small>
+                                            <small class="text-muted">Ganti gambar latar sertifikat (logo, bingkai, hiasan). Tulisannya diatur pada kartu di bawah.</small>
                                         </div>
                                         <a href="{{ route('admin.templateSertifikat') }}" class="btn btn-primary btn-sm rounded-pill px-3">
                                             <i class="fas fa-upload me-1"></i> Upload Template Sertifikat
@@ -319,7 +319,7 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="fw-bold mb-0">Konfigurasi Sertifikat Magang</h6>
-                                                        <small class="text-muted">Desain, warna, dan konten sertifikat</small>
+                                                        <small class="text-muted">Semua tulisan yang tercetak di sertifikat</small>
                                                     </div>
                                                 </div>
                                             </div>
@@ -328,19 +328,27 @@
 
                                                 <div class="alert alert-info small">
                                                     <i class="fas fa-info-circle me-1"></i>
-                                                    Pengaturan di bawah ini hanya dipakai kalau <strong>template sertifikat belum diunggah</strong>.
-                                                    Setelah template diunggah, tulisan diatur di halaman <a href="{{ route('admin.templateSertifikat') }}">Template Sertifikat</a>.
+                                                    Tulisan di bawah ini dicetak di atas latar bawaan maupun latar yang diunggah.
+                                                    Nama peserta dan tanggal magang terisi otomatis. Klik <strong>Simpan Perubahan</strong> untuk melihat hasilnya.
                                                 </div>
                                                 
                                                 <div class="row g-4">
                                                     <div class="col-md-7">
                                                         <div class="mb-3">
                                                             <label class="label-premium">Judul Sertifikat</label>
-                                                            <input type="text" name="konfigurasi[{{ $index }}][header_1]" class="form-control input-premium" value="{{ $lap->header_1 }}" placeholder="Contoh: SERTIFIKAT">
+                                                            <input type="text" name="konfigurasi[{{ $index }}][header_1]" class="form-control input-premium" maxlength="255" value="{{ $lap->header_1 }}" placeholder="Contoh: SERTIFIKAT">
                                                         </div>
                                                         <div class="mb-3">
-                                                            <label class="label-premium">Sub-judul (Diberikan Kepada)</label>
-                                                            <input type="text" name="konfigurasi[{{ $index }}][header_2]" class="form-control input-premium" value="{{ $lap->header_2 }}" placeholder="Contoh: DIBERIKAN KEPADA :">
+                                                            <label class="label-premium">Sub-judul</label>
+                                                            <input type="text" name="konfigurasi[{{ $index }}][header_2]" class="form-control input-premium" maxlength="255" value="{{ $lap->header_2 }}" placeholder="Contoh: Diberikan kepada">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="label-premium">Kalimat Isi</label>
+                                                            <textarea name="konfigurasi[{{ $index }}][template_isi]" class="form-control input-premium" rows="4" maxlength="500">{{ $lap->template_isi }}</textarea>
+                                                            <small class="text-muted mt-1 d-block">
+                                                                Tekan Enter untuk baris baru. Bisa memakai:
+                                                                @foreach (\App\Models\TemplateSertifikat::PENANDA as $penanda => $arti)<code title="{{ $arti }}">{{ $penanda }}</code> @endforeach
+                                                            </small>
                                                         </div>
                                                         <div class="mb-3">
                                                             <label class="label-premium">Nilai / Predikat Kelulusan</label>
@@ -352,49 +360,27 @@
                                                                 <option value="D — Kurang" {{ ($lap->predikat_nilai == 'D — Kurang') ? 'selected' : '' }}>D — Kurang</option>
                                                             </select>
                                                             <small class="text-muted mt-1 d-block">
-                                                                Pilih predikat nilai sertifikat (misal: <strong>A — Sangat Baik</strong>). Tersedia juga placeholder <strong>{predikat}</strong> dalam kalimat isi.
-                                                            </small>
-                                                        </div>
-                                                        <div class="mb-3">
-                                                            <label class="label-premium">Template Kalimat Isi</label>
-                                                            <textarea name="konfigurasi[{{ $index }}][template_isi]" class="form-control input-premium" rows="6">{{ $lap->template_isi }}</textarea>
-                                                            <small class="text-muted mt-1 d-block">
-                                                                Dapat menggunakan <strong>{tgl_mulai}</strong>, <strong>{tgl_selesai}</strong>, dan <strong>{predikat}</strong>.
+                                                                Dipakai untuk peserta yang belum diberi predikat oleh pembimbing.
                                                             </small>
                                                         </div>
                                                     </div>
                                                     <div class="col-md-5">
-                                                        <div class="card bg-light border-0 rounded-4 p-3 mb-4">
+                                                        <div class="card bg-light border-0 rounded-4 p-3">
                                                             <h6 class="fw-bold mb-3">Tanda Tangan (Footer)</h6>
                                                             <div class="mb-2">
                                                                 <label class="small fw-semibold text-muted">Jabatan Penyetuju</label>
-                                                                <input type="text" name="konfigurasi[{{ $index }}][header_3]" class="form-control form-control-sm" value="{{ $lap->header_3 }}" placeholder="Contoh: Dekan,">
+                                                                <input type="text" name="konfigurasi[{{ $index }}][header_3]" class="form-control form-control-sm" value="{{ $lap->header_3 }}" placeholder="Contoh: Kepala,">
                                                             </div>
                                                             <div class="mb-2">
                                                                 <label class="small fw-semibold text-muted">Nama Penandatangan</label>
-                                                                <input type="text" name="konfigurasi[{{ $index }}][header_4]" class="form-control form-control-sm" value="{{ $lap->header_4 }}" placeholder="Contoh: Prof. Dr. Erwin...">
+                                                                <input type="text" name="konfigurasi[{{ $index }}][header_4]" class="form-control form-control-sm" value="{{ $lap->header_4 }}" placeholder="Nama lengkap dan gelar">
                                                             </div>
                                                             <div class="mb-0">
-                                                                <label class="small fw-semibold text-muted">NIP Penandatangan</label>
+                                                                <label class="small fw-semibold text-muted">NIP (boleh kosong)</label>
                                                                 <input type="text" name="konfigurasi[{{ $index }}][header_5]" class="form-control form-control-sm" value="{{ $lap->header_5 }}" placeholder="Contoh: NIP. 1974...">
                                                             </div>
                                                         </div>
 
-                                                        <h6 class="fw-bold mb-3">Palet Warna</h6>
-                                                        <div class="row g-2">
-                                                            <div class="col-4">
-                                                                <label class="small fw-semibold text-muted d-block mb-1">Utama</label>
-                                                                <input type="color" name="konfigurasi[{{ $index }}][color_primary]" class="form-control form-control-color w-100 border-0 p-0 rounded-3" value="{{ $lap->color_primary ?: '#1a56db' }}" style="height: 40px;">
-                                                            </div>
-                                                            <div class="col-4">
-                                                                <label class="small fw-semibold text-muted d-block mb-1">Aksen</label>
-                                                                <input type="color" name="konfigurasi[{{ $index }}][color_secondary]" class="form-control form-control-color w-100 border-0 p-0 rounded-3" value="{{ $lap->color_secondary ?: '#fbc02d' }}" style="height: 40px;">
-                                                            </div>
-                                                            <div class="col-4">
-                                                                <label class="small fw-semibold text-muted d-block mb-1">Background</label>
-                                                                <input type="color" name="konfigurasi[{{ $index }}][background_color]" class="form-control form-control-color w-100 border-0 p-0 rounded-3" value="{{ $lap->background_color ?: '#fdfaf2' }}" style="height: 40px;">
-                                                            </div>
-                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
