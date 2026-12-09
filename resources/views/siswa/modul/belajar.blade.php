@@ -104,6 +104,13 @@
     $videoDone = $isSubMode ? (bool) ($activeSubProgress->video_selesai ?? false) : (bool) $modulSiswa->video_selesai;
     $kuisDone = $isSubMode ? (bool) ($activeSubProgress->kuis_selesai ?? false) : (bool) $modulSiswa->kuis_selesai;
     $nilaiKuis = $isSubMode ? ($activeSubProgress->nilai_kuis ?? null) : $modulSiswa->nilai_kuis;
+    $maxPercobaan = $quizAttemptStats['maxPercobaan'] ?? \App\Models\ModulSiswa::MAX_ATTEMPTS;
+    $jumlahPercobaan = $quizAttemptStats['jumlahPercobaan'] ?? (int) ($isSubMode ? ($activeSubProgress->jumlah_percobaan ?? 0) : ($modulSiswa->jumlah_percobaan ?? 0));
+    $sisaKesempatan = $quizAttemptStats['sisaKesempatan'] ?? max(0, $maxPercobaan - $jumlahPercobaan);
+    $hasActiveAttempt = !empty($quizAttemptStats['activeAttempt']);
+    $skorTerakhir = $quizAttemptStats['skorTerakhir'] ?? ($kuisDone ? $nilaiKuis : null);
+    $formatSkor = fn($val) => $val === null ? '-' : (fmod((float) $val, 1) == 0.0 ? number_format((float) $val, 0) : number_format((float) $val, 2));
+    $canStartOrRepeatQuiz = !$isBelumMulai && !$isKadaluarsa && ($sisaKesempatan > 0 || $hasActiveAttempt);
 
     $pdfUrl = $isSubMode
         ? route('siswa.modul.belajar', ['id' => $modulSiswa->id_modul_siswa, 'sub' => $activeSubMateri->id_sub_materi, 'step' => 'pdf'])
@@ -160,6 +167,10 @@
     @elseif($isKadaluarsa && !$modulSiswa->kuis_selesai)
         <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
             <i class="fas fa-exclamation-triangle me-2"></i> Waktu pengerjaan modul ini telah berakhir pada <strong>{{ \Carbon\Carbon::parse($effectiveSelesai)->translatedFormat('d F Y') }}</strong>. Anda tidak dapat lagi mengerjakan Post Test modul ini.
+        </div>
+    @elseif($isKadaluarsa && $modulSiswa->kuis_selesai)
+        <div class="alert alert-warning border-0 rounded-4 shadow-sm mb-4">
+            <i class="fas fa-lock me-2"></i> Batas tanggal akses modul ini telah berakhir pada <strong>{{ \Carbon\Carbon::parse($effectiveSelesai)->translatedFormat('d F Y') }}</strong>. Akses mengulang Post Test dinonaktifkan dan nilai percobaan terakhir Anda otomatis dikunci.
         </div>
     @endif
 
@@ -285,15 +296,22 @@
                         <span class="badge rounded-circle p-1 bg-white text-success" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">✓</span>
                         <span>3. Tanpa Post Test (Selesai)</span>
                     </span>
-                @elseif($kuisDone)
+                @elseif($kuisDone && !$hasActiveAttempt)
                     <a href="{{ $kuisHasilUrl }}" class="step-pill completed">
                         <span class="badge rounded-circle p-1 bg-white text-success" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">✓</span>
-                        <span>3. Post Test Selesai ({{ $nilaiKuis }})</span>
+                        <span>3. Post Test Selesai ({{ $formatSkor($skorTerakhir) }})</span>
                     </a>
+                @elseif(!$canStartOrRepeatQuiz)
+                    <span class="step-pill disabled" title="{{ $isKadaluarsa ? 'Batas waktu akses modul berakhir' : 'Batas maksimal percobaan telah habis' }}">
+                        <span class="badge rounded-circle p-1 bg-secondary text-white" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-lock" style="font-size: 0.7rem;"></i>
+                        </span>
+                        <span>3. Post Test (Terkunci)</span>
+                    </span>
                 @else
                     <button type="button" class="step-pill btn p-0 border-0 text-success fw-bold bg-success-subtle px-3 py-2" data-bs-toggle="modal" data-bs-target="#modalMulaiKuis">
                         <span class="badge rounded-circle p-1 bg-success text-white" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">3</span>
-                        <span>3. Post Test ({{ $durasiMenit }} Mnt)</span>
+                        <span>3. {{ $hasActiveAttempt ? 'Lanjutkan Post Test' : 'Post Test' }} ({{ $durasiMenit }} Mnt)</span>
                     </button>
                 @endif
             @else
@@ -536,16 +554,33 @@
                         <span class="text-success fw-bold">
                             <i class="fas fa-check-circle me-1"></i> Video Pembelajaran telah ditandai selesai.
                         </span>
-                        @if($hasQuiz && !$kuisDone)
-                            <button type="button" class="btn btn-success rounded-pill px-5 py-3 fw-bold fs-6 shadow" data-bs-toggle="modal" data-bs-target="#modalMulaiKuis">
-                                <i class="fas fa-pen-alt me-2"></i> Lanjutkan &amp; Mulai Post Test
-                            </button>
+                        @if($hasQuiz && ($hasActiveAttempt || !$kuisDone))
+                            @if($canStartOrRepeatQuiz)
+                                <button type="button" class="btn btn-success rounded-pill px-5 py-3 fw-bold fs-6 shadow" data-bs-toggle="modal" data-bs-target="#modalMulaiKuis">
+                                    <i class="fas fa-pen-alt me-2"></i> {{ $hasActiveAttempt ? 'Lanjutkan Post Test' : 'Lanjutkan & Mulai Post Test' }}
+                                </button>
+                            @else
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 fw-bold">
+                                    <i class="fas fa-lock me-1"></i> {{ $isKadaluarsa ? 'Deadline Lewat — Post Test Terkunci' : 'Batas Percobaan (3/3) Habis' }}
+                                </span>
+                            @endif
                         @elseif($hasQuiz && $kuisDone)
                             <a href="{{ $kuisHasilUrl }}" class="btn btn-outline-success rounded-pill px-4 py-2 fw-bold">
-                                <i class="fas fa-trophy me-2"></i> Lihat Hasil Post Test (Nilai: {{ $nilaiKuis }})
+                                <i class="fas fa-trophy me-2"></i> Lihat Hasil Post Test (Skor Terakhir: {{ $formatSkor($skorTerakhir) }})
                             </a>
                         @endif
                     </div>
+
+                    @if($hasQuiz)
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-center flex-wrap gap-3 small text-muted">
+                            <span>Percobaan: <strong class="text-dark">{{ $jumlahPercobaan }} / {{ $maxPercobaan }}</strong></span>
+                            <span>&bull; Sisa Kesempatan: <strong class="{{ $sisaKesempatan > 0 && !$isKadaluarsa ? 'text-success' : 'text-danger' }}">{{ $isKadaluarsa ? 0 : $sisaKesempatan }}x</strong></span>
+                            <span>&bull; Skor Percobaan Terakhir: <strong class="text-primary">{{ $formatSkor($skorTerakhir) }}</strong></span>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Nilai akhir yang dipakai sistem adalah nilai dari percobaan paling terakhir.
+                        </div>
+                    @endif
                 @endif
             </div>
         </div>
@@ -572,7 +607,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 text-center">
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-3">
                     <div class="col-6">
                         <div class="p-3 bg-light rounded-4 border">
                             <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Waktu Pengerjaan</small>
@@ -585,22 +620,40 @@
                             <span class="fs-4 fw-bold text-success">{{ $totalSoal }} Butir Soal</span>
                         </div>
                     </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-4 border">
+                            <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Sisa Kesempatan</small>
+                            <span class="fs-5 fw-bold text-dark">{{ $isKadaluarsa ? 0 : $sisaKesempatan }} / {{ $maxPercobaan }}x</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-4 border">
+                            <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Skor Terakhir</small>
+                            <span class="fs-5 fw-bold text-primary">{{ $formatSkor($skorTerakhir) }}</span>
+                        </div>
+                    </div>
                 </div>
 
                 <p class="text-dark mb-2 fw-semibold">
                     Anda telah menyelesaikan Bahan Ajar PDF dan Video Pembelajaran!
                 </p>
                 <p class="text-muted small mb-0">
-                    Pastikan Anda telah memahami seluruh materi dengan baik. Begitu Anda menekan tombol <strong>Lanjutkan</strong>, waktu pengerjaan Post Test akan otomatis mulai berjalan.
+                    Maksimal <strong>{{ $maxPercobaan }}x percobaan</strong> sebelum batas tanggal akses modul berakhir. <strong>Nilai akhir yang masuk ke rekap adalah nilai dari percobaan paling terakhir</strong> (menimpa nilai sebelumnya).
                 </p>
             </div>
             <div class="modal-footer border-top p-3 px-4 d-flex justify-content-between">
                 <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">
                     Batal / Pelajari Ulang
                 </button>
-                <a href="{{ $kuisStartUrl }}" class="btn btn-success rounded-pill px-5 py-2 fw-bold shadow">
-                    <i class="fas fa-play me-2"></i> Lanjutkan &amp; Mulai Post Test
-                </a>
+                @if($canStartOrRepeatQuiz)
+                    <a href="{{ $kuisStartUrl }}" class="btn btn-success rounded-pill px-5 py-2 fw-bold shadow">
+                        <i class="fas fa-play me-2"></i> Lanjutkan &amp; Mulai Post Test
+                    </a>
+                @else
+                    <button type="button" class="btn btn-secondary rounded-pill px-4 py-2 fw-bold" disabled>
+                        <i class="fas fa-lock me-1"></i> Post Test Terkunci
+                    </button>
+                @endif
             </div>
         </div>
     </div>

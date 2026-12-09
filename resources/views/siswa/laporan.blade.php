@@ -66,6 +66,14 @@
                         <h5 class="page-title mb-1-5">Pengumpulan Laporan Akhir Magang</h5>
 
                         @if($laporanAkhir)
+                            @php
+                                $statusLabelMap = [
+                                    'pending' => 'Menunggu Pemeriksaan Pembimbing (Pending)',
+                                    'approved' => 'Disetujui Pembimbing',
+                                    'rejected' => 'Perlu Revisi / Ditolak',
+                                ];
+                                $statusLabel = $statusLabelMap[$laporanAkhir->status] ?? ucfirst($laporanAkhir->status);
+                            @endphp
                             <div class="file-status-bar">
                                 <div
                                     class="status-icon {{ $laporanAkhir->status == 'approved' ? 'status-approved' : ($laporanAkhir->status == 'rejected' ? 'status-rejected' : 'status-pending') }}">
@@ -74,13 +82,22 @@
                                 </div>
                                 <div class="flex-grow-1">
                                     <h6 class="m-0 fw-700">File: {{ basename($laporanAkhir->file) }}</h6>
-                                    <small class="page-subtitle">Status: <span
-                                            class="text-capitalize fw-700">{{ $laporanAkhir->status }}</span></small>
+                                    <small class="page-subtitle">Status: <span class="fw-700">{{ $statusLabel }}</span></small>
                                 </div>
                                 <a href="javascript:void(0)" data-url="{{ route('siswa.laporan.downloadAkhir') }}" class="tab-button btn-preview-pdf btn-preview-inline">
                                     Lihat File
                                 </a>
                             </div>
+
+                            @if($laporanAkhir->status === 'pending')
+                                <div class="ui-alert ui-alert-info alert-compact mb-3">
+                                    <div>
+                                        <p class="m-0 fs-0-85">
+                                            <i class="fas fa-hourglass-half me-1"></i> Laporan akhir Anda sedang menunggu pemeriksaan dan persetujuan oleh Pembimbing Lapangan.
+                                        </p>
+                                    </div>
+                                </div>
+                            @endif
 
                             @if($laporanAkhir->catatan)
                                 <div class="ui-alert {{ $laporanAkhir->status == 'rejected' ? 'ui-alert-danger' : 'ui-alert-info' }} alert-compact">
@@ -93,15 +110,17 @@
 
                             @if($laporanAkhir->status != 'approved')
                                 <div class="text-center mb-1-5">
-                                    <p class="page-subtitle fs-0-85">Ingin mengganti file? Silakan upload
-                                        kembali di bawah ini.</p>
+                                    <p class="page-subtitle fs-0-85">
+                                        {{ $laporanAkhir->status === 'rejected' ? 'Silakan perbaiki dan unggah ulang revisi laporan di bawah ini.' : 'Ingin mengganti file? Silakan upload kembali di bawah ini.' }}
+                                    </p>
                                 </div>
                             @else
                                 <div class="ui-alert ui-alert-success flex-col text-center p-5">
                                     <i class="fas fa-award fa-3x mb-1"></i>
                                     <h5 class="fw-800 mb-1">Laporan Sudah Disetujui!</h5>
-                                    <p class="m-0 fs-0-9 opacity-75">Selamat! Laporan akhir magang Anda telah
-                                        diverifikasi oleh pembimbing.</p>
+                                    <p class="m-0 fs-0-9 opacity-75">
+                                        Diverifikasi oleh {{ $laporanAkhir->pemeriksa?->nama ?? 'Pembimbing Lapangan' }}@if($laporanAkhir->diperiksa_pada) pada {{ $laporanAkhir->diperiksa_pada->locale('id')->translatedFormat('d F Y') }}@endif.
+                                    </p>
                                 </div>
                             @endif
                         @endif
@@ -223,7 +242,7 @@
                                 <i class="fas fa-info-circle text-primary fs-4"></i>
                                 <div>
                                     <div class="fw-bold text-dark">Informasi Sertifikat Magang</div>
-                                    <small class="text-muted">{{ \App\Models\Siswa::PESAN_SERTIFIKAT_BELUM }}</small>
+                                    <small class="text-muted">{{ $user->pesanSyaratSertifikat() }}</small>
                                 </div>
                             </div>
                         @endif

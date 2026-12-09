@@ -49,9 +49,32 @@
                         <a class="nav-link {{ Route::is('pembimbing.siswa') ? 'active' : '' }}"
                             href="{{ route('pembimbing.siswa') }}">Daftar Siswa</a>
                     </li>
+                    @php
+                        $pbPendingCount = 0;
+                        $pbPendingLaporanCount = 0;
+                        if (auth()->check() && auth()->user() instanceof \App\Models\Pembimbing) {
+                            try {
+                                $pbId = auth()->user()->id_pembimbing;
+                                $pbPendingCount = \App\Models\PengajuanSiswa::where('status', 'pending')
+                                    ->whereHas('siswa', fn ($q) => $q->where('id_pembimbing', $pbId))
+                                    ->count();
+                                $pbPendingLaporanCount = \App\Models\LaporanAkhir::where('status', 'pending')
+                                    ->whereHas('siswa', fn ($q) => $q->where('id_pembimbing', $pbId))
+                                    ->count();
+                            } catch (\Throwable $e) {
+                                $pbPendingCount = 0;
+                                $pbPendingLaporanCount = 0;
+                            }
+                        }
+                    @endphp
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('pembimbing.pengajuan') ? 'active' : '' }}"
-                            href="{{ route('pembimbing.pengajuan') }}">Persetujuan</a>
+                            href="{{ route('pembimbing.pengajuan') }}">
+                            Persetujuan
+                            @if($pbPendingCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-1" style="font-size: 0.7rem; padding: 0.25em 0.55em; vertical-align: text-top;">{{ $pbPendingCount }}</span>
+                            @endif
+                        </a>
                     </li>
 
                     <li class="nav-item">
@@ -59,8 +82,13 @@
                             href="{{ route('pembimbing.modul.index') }}">Modul</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ Route::is('pembimbing.evaluasi') ? 'active' : '' }}"
-                            href="{{ route('pembimbing.evaluasi') }}">Penilaian</a>
+                        <a class="nav-link {{ Route::is('pembimbing.evaluasi*') ? 'active' : '' }}"
+                            href="{{ route('pembimbing.evaluasi') }}">
+                            Penilaian
+                            @if($pbPendingLaporanCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-1" style="font-size: 0.7rem; padding: 0.25em 0.55em; vertical-align: text-top;">{{ $pbPendingLaporanCount }}</span>
+                            @endif
+                        </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ Route::is('pembimbing.profil') ? 'active' : '' }}"

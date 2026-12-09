@@ -3,10 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\KriteriaPenilaian;
+use App\Models\Pembimbing;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class PembimbingBaseController extends Controller
 {
+    /**
+     * Memastikan pengguna yang masuk adalah Pembimbing yang sah.
+     */
+    protected function pastikanPembimbing(): Pembimbing
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof Pembimbing, 403, 'Akses ditolak.');
+        return $user;
+    }
     /**
      * Helper to calculate student internship progress percentage
      */

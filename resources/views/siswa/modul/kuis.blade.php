@@ -14,6 +14,13 @@
     $ulangKuisUrl = $activeSub
         ? route('siswa.modul.subMateri.ulangKuis', [$modulSiswa->id_modul_siswa, $activeSub->id_sub_materi])
         : route('siswa.modul.ulangKuis', $modulSiswa->id_modul_siswa);
+    $attemptNo = $percobaanKe ?? 1;
+    $maxAttempt = $maxPercobaan ?? \App\Models\ModulSiswa::MAX_ATTEMPTS;
+    $sisaSetelahIni = $sisaKesempatan ?? max(0, $maxAttempt - $attemptNo);
+    $skorLalu = $skorSebelumnya ?? null;
+    $kadaluarsa = $isKadaluarsa ?? $modulSiswa->isPastDeadline();
+    $bisaUlangTimeout = $canRetakeAfterTimeout ?? (!$kadaluarsa && (($jumlahPercobaan ?? 0) < $maxAttempt));
+    $formatSkor = fn($val) => $val === null ? '-' : (fmod((float) $val, 1) == 0.0 ? number_format((float) $val, 0) : number_format((float) $val, 2));
 @endphp
 
 @push('styles')
@@ -99,7 +106,15 @@
                 <i class="fas fa-info-circle me-1"></i> Sesuai aturan, Anda dapat <strong>mengulang kembali Post Test</strong> setelah jeda waktu tunggu selama <strong>1 menit (60 detik)</strong>.
             </div>
 
-            @if($sisaCooldown > 0)
+            @if(!$bisaUlangTimeout)
+                <div class="alert alert-danger border-0 rounded-3 small mb-4">
+                    <i class="fas fa-lock me-1"></i>
+                    {{ $kadaluarsa ? 'Batas waktu akses modul sudah lewat sehingga Post Test tidak dapat diulang.' : 'Kesempatan percobaan kuis sudah mencapai batas maksimal.' }}
+                </div>
+                <a href="{{ $belajarUrl }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border">
+                    Kembali ke Materi
+                </a>
+            @elseif($sisaCooldown > 0)
                 <div class="cooldown-clock-box">
                     <span class="text-muted small text-uppercase fw-bold d-block mb-1" style="font-size: 0.72rem;">Dapat Mengulang Dalam</span>
                     <span id="cooldownTimerText" class="fs-1 fw-bold text-danger font-monospace">
@@ -145,7 +160,7 @@
                     <i class="fas fa-edit text-primary me-2"></i>
                     Post Test: {{ $activeSub ? $activeSub->judul : $modulSiswa->modul->judul }}
                 </h5>
-                <small class="text-muted">
+                    <small class="text-muted">
                     @if($activeSub)
                         Modul: <strong>{{ $modulSiswa->modul->judul }}</strong> &bull;
                     @endif
@@ -160,6 +175,34 @@
                     <div class="small fw-bold text-muted text-uppercase" style="font-size: 0.7rem;">Sisa Waktu Pengerjaan</div>
                     <div class="fw-bold fs-4 text-danger font-monospace" id="countdownTimer">--:--</div>
                 </div>
+            </div>
+        </div>
+
+        {{-- Info Percobaan, Skor Terakhir & Ketentuan Penilaian --}}
+        <div class="alert alert-info border-0 rounded-4 shadow-sm mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="badge bg-primary rounded-pill px-3 py-2 fw-bold">
+                        Percobaan ke-{{ $attemptNo }} dari {{ $maxAttempt }}
+                    </span>
+                    <span class="badge bg-white text-dark border rounded-pill px-3 py-2 fw-semibold">
+                        Sisa Kesempatan Mengulang: {{ $sisaSetelahIni }}x
+                    </span>
+                    @if($skorLalu !== null)
+                        <span class="badge bg-warning-subtle text-dark border rounded-pill px-3 py-2 fw-semibold">
+                            Skor Percobaan Terakhir: {{ $formatSkor($skorLalu) }}
+                        </span>
+                    @endif
+                </div>
+                @if($modulSiswa->effective_tgl_selesai)
+                    <span class="small fw-semibold text-danger">
+                        <i class="far fa-calendar-alt me-1"></i> Batas Akses: {{ \Carbon\Carbon::parse($modulSiswa->effective_tgl_selesai)->translatedFormat('d M Y') }}
+                    </span>
+                @endif
+            </div>
+            <div class="small text-dark mt-1">
+                <i class="fas fa-info-circle me-1"></i>
+                Nilai akhir yang masuk ke rekap sistem adalah <strong>nilai dari percobaan paling terakhir</strong> (menimpa nilai percobaan sebelumnya).
             </div>
         </div>
 
@@ -213,8 +256,8 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4 text-center">
-                        <p class="fs-6 text-dark mb-0">Apakah Anda yakin ingin mengumpulkan seluruh jawaban Post Test ini sekarang?</p>
-                        <small class="text-muted d-block mt-2">Setelah dikumpulkan, jawaban akan langsung dinilai oleh sistem.</small>
+                        <p class="fs-6 text-dark mb-0">Apakah Anda yakin ingin mengumpulkan seluruh jawaban Post Test (Percobaan ke-{{ $attemptNo }} dari {{ $maxAttempt }})?</p>
+                        <small class="text-muted d-block mt-2">Nilai percobaan ini akan otomatis menjadi nilai terakhir yang dipakai oleh sistem.</small>
                     </div>
                     <div class="modal-footer border-top p-3 px-4 d-flex justify-content-between">
                         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Periksa Kembali</button>
@@ -265,12 +308,17 @@
         const timerText = document.getElementById('cooldownTimerText');
         const actionBox = document.getElementById('cooldownActionContainer');
 
+        const canRetakeTimeout = {{ $bisaUlangTimeout ? 'true' : 'false' }};
         if (cooldownSeconds > 0 && timerText) {
             const cooldownInterval = setInterval(function() {
                 cooldownSeconds--;
                 if (cooldownSeconds <= 0) {
                     clearInterval(cooldownInterval);
                     timerText.textContent = "00:00";
+                    if (!canRetakeTimeout) {
+                        actionBox.innerHTML = `<a href="{{ $belajarUrl }}" class="btn btn-light rounded-pill px-4 py-3 fw-bold border">Kembali ke Materi</a>`;
+                        return;
+                    }
                     timerText.parentElement.className = "cooldown-clock-box bg-success-subtle border-success";
                     timerText.parentElement.innerHTML = `
                         <span class="text-success small text-uppercase fw-bold d-block mb-1" style="font-size: 0.72rem;">Status Jeda</span>

@@ -208,6 +208,7 @@ class PembimbingSiswaController extends PembimbingBaseController
         if ($request->input('reset_kuis') == '1') {
             $updateData['kuis_selesai'] = false;
             $updateData['nilai_kuis'] = null;
+            $updateData['jumlah_percobaan'] = 0;
             $updateData['kuis_dimulai_pada'] = null;
             $updateData['kuis_selesai_pada'] = null;
         }
@@ -218,9 +219,11 @@ class PembimbingSiswaController extends PembimbingBaseController
             $modulSiswa->subMateriProgress()->update([
                 'kuis_selesai' => false,
                 'nilai_kuis' => null,
+                'jumlah_percobaan' => 0,
                 'kuis_dimulai_pada' => null,
                 'kuis_selesai_pada' => null,
             ]);
+            $modulSiswa->kuisRiwayats()->delete();
         }
 
         return back()->with('success', 'Jadwal dan ketentuan modul berhasil direvisi.');

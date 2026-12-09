@@ -3,9 +3,12 @@
     $today = \Carbon\Carbon::today()->toDateString();
     $effectiveMulai = $ms->effective_tgl_mulai;
     $effectiveSelesai = $ms->effective_tgl_selesai;
-    $isBelumMulai = $effectiveMulai && $today < $effectiveMulai;
-    $isKadaluarsa = $effectiveSelesai && $today > $effectiveSelesai;
+    $isBelumMulai = $ms->isBeforeStartDate();
+    $isKadaluarsa = $ms->isPastDeadline();
     $isLocked = $isBelumMulai || ($isKadaluarsa && !$ms->kuis_selesai);
+    $maxAttempts = \App\Models\ModulSiswa::MAX_ATTEMPTS;
+    $legacyPercobaan = (int) ($ms->jumlah_percobaan ?? 0);
+    $legacySisa = max(0, $maxAttempts - $legacyPercobaan);
 
     $subMateris = $m->subMateris ?? collect();
     $subCount = $subMateris->count();
@@ -287,11 +290,16 @@
                         <strong>{{ $progressPercent }}%</strong> Modul Selesai
                     </span>
                     @if($ms->kuis_selesai && $ms->nilai_kuis !== null)
-                        <span class="badge bg-success-subtle text-success fw-bold rounded-pill px-2 py-1" style="font-size: 0.72rem;">
-                            Nilai: {{ number_format($ms->nilai_kuis, 0) }}
+                        <span class="badge bg-success-subtle text-success fw-bold rounded-pill px-2 py-1" style="font-size: 0.72rem;" title="Nilai dari percobaan paling terakhir">
+                            Nilai Akhir: {{ fmod((float) $ms->nilai_kuis, 1) == 0.0 ? number_format((float) $ms->nilai_kuis, 0) : number_format((float) $ms->nilai_kuis, 2) }}
+                            @if($isKadaluarsa)
+                                <i class="fas fa-lock ms-1" title="Deadline berakhir, nilai dikunci"></i>
+                            @elseif($subCount === 0)
+                                &bull; {{ $legacyPercobaan }}/{{ $maxAttempts }}x
+                            @endif
                         </span>
                     @elseif($soalCount > 0)
-                        <span class="text-muted" style="font-size: 0.72rem;">{{ $soalCount }} Soal Post Test</span>
+                        <span class="text-muted" style="font-size: 0.72rem;">{{ $soalCount }} Soal Post Test (Maks {{ $maxAttempts }}x)</span>
                     @endif
                 </div>
 

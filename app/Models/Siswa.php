@@ -127,7 +127,17 @@ class Siswa extends Authenticatable implements HasRole
         return $this->hasMany(Logbook::class, 'nisn', 'nisn');
     }
 
-    public const PESAN_SERTIFIKAT_BELUM = 'Sertifikat tersedia setelah Pembimbing Lapangan mengisi Penilaian Akhir Magang beserta predikat.';
+    public const PESAN_SERTIFIKAT_BELUM = 'Sertifikat tersedia setelah Laporan Akhir Magang disetujui dan Pembimbing Lapangan mengisi Penilaian Akhir Magang beserta predikat.';
+
+    /** Apakah Laporan Akhir Magang terbaru siswa sudah disetujui pembimbing. */
+    public function laporanDisetujui(): bool
+    {
+        $laporan = $this->relationLoaded('laporanAkhir')
+            ? $this->laporanAkhir
+            : $this->laporanAkhir()->first();
+
+        return $laporan !== null && $laporan->status === 'approved';
+    }
 
     /** Penilaian Akhir Magang terbaru dari Pembimbing Lapangan. */
     public function penilaianAkhir(): ?Penilaian
@@ -151,7 +161,30 @@ class Siswa extends Authenticatable implements HasRole
     /** Syarat unduh sertifikat, sama untuk peserta, pembimbing, dan admin. */
     public function bolehSertifikat(): bool
     {
-        return filled($this->predikat_nilai) && $this->penilaianAkhir() !== null;
+        return $this->laporanDisetujui()
+            && filled($this->predikat_nilai)
+            && $this->penilaianAkhir() !== null;
+    }
+
+    /** Pesan spesifik syarat mana yang belum terpenuhi untuk sertifikat. */
+    public function pesanSyaratSertifikat(): string
+    {
+        if (! $this->laporanDisetujui()) {
+            $laporan = $this->relationLoaded('laporanAkhir')
+                ? $this->laporanAkhir
+                : $this->laporanAkhir()->first();
+
+            if (! $laporan) {
+                return 'Sertifikat belum tersedia karena Anda belum mengunggah Laporan Akhir Magang.';
+            }
+            if ($laporan->status === 'rejected') {
+                return 'Sertifikat belum tersedia karena Laporan Akhir Magang masih perlu revisi.';
+            }
+
+            return 'Sertifikat belum tersedia karena Laporan Akhir Magang masih menunggu persetujuan Pembimbing Lapangan.';
+        }
+
+        return self::PESAN_SERTIFIKAT_BELUM;
     }
 
     public function penilaians()

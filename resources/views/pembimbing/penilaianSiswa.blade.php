@@ -48,23 +48,39 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="ui-alert ui-alert-danger alert-danger alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
         @if(isset($siswasPending) && isset($siswasDone))
-            
+            @php
+                $curTab = $activeTab ?? 'pending';
+                $laporanList = $laporanAkhirs ?? collect();
+                $jmlLaporanPending = $pendingLaporanCount ?? 0;
+            @endphp
 
             {{-- Tab Navigasi --}}
             <div class="tabs-wrapper mb-4">
                 <div class="tabs-nav" role="tablist">
-                    <button class="tab-button active" id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending"
+                    <button class="tab-button {{ $curTab === 'pending' ? 'active' : '' }}" id="pending-tab" data-bs-toggle="pill" data-bs-target="#pending"
                         type="button" role="tab">
                         <i class="fas fa-hourglass-half"></i>
                         <span>Menunggu Penilaian ({{ $siswasPending->count() }})</span>
                     </button>
-                    <button class="tab-button" id="history-tab" data-bs-toggle="pill" data-bs-target="#history"
+                    <button class="tab-button {{ $curTab === 'laporan' ? 'active' : '' }}" id="laporan-tab" data-bs-toggle="pill" data-bs-target="#laporan"
+                        type="button" role="tab">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>Laporan Akhir ({{ $jmlLaporanPending }})</span>
+                    </button>
+                    <button class="tab-button {{ $curTab === 'history' ? 'active' : '' }}" id="history-tab" data-bs-toggle="pill" data-bs-target="#history"
                         type="button" role="tab">
                         <i class="fas fa-check-double"></i>
                         <span>Riwayat Penilaian ({{ $siswasDone->count() }}{{ isset($periodeId) && $periodeId ? ' • filtered' : '' }})</span>
                     </button>
-                    <button class="tab-button" id="kriteria-tab" data-bs-toggle="pill" data-bs-target="#kriteria"
+                    <button class="tab-button {{ $curTab === 'kriteria' ? 'active' : '' }}" id="kriteria-tab" data-bs-toggle="pill" data-bs-target="#kriteria"
                         type="button" role="tab">
                         <i class="fas fa-sliders-h"></i>
                         <span>Kategori Penilaian</span>
@@ -74,7 +90,7 @@
 
             <div class="tab-content">
                 {{-- Tab Menunggu Penilaian --}}
-                <div class="tab-pane fade show active" id="pending" role="tabpanel">
+                <div class="tab-pane fade {{ $curTab === 'pending' ? 'show active' : '' }}" id="pending" role="tabpanel">
                     <div class="ui-card">
                         <div class="table-wrapper">
                             <table class="data-table">
@@ -83,16 +99,29 @@
                                         <th>Nama Siswa</th>
                                         <th>NISN</th>
                                         <th>Instansi</th>
+                                        <th>Laporan Akhir</th>
                                         <th>Status</th>
                                         <th class="text-end">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse($siswasPending as $s)
+                                        @php $lapStatus = $s->laporanAkhir?->status; @endphp
                                         <tr>
                                             <td><strong>{{ $s->nama }}</strong></td>
                                             <td>{{ $s->nisn }}</td>
                                             <td>{{ $s->perusahaan }}</td>
+                                            <td>
+                                                @if($lapStatus === 'approved')
+                                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Disetujui</span>
+                                                @elseif($lapStatus === 'pending')
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1">Pending</span>
+                                                @elseif($lapStatus === 'rejected')
+                                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">Perlu Revisi</span>
+                                                @else
+                                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1">Belum Upload</span>
+                                                @endif
+                                            </td>
                                             <td><span class="badge-status status-pending">Belum Dinilai</span></td>
                                             <td class="text-end">
                                                 <a href="{{ route('pembimbing.evaluasi.input', $s->nisn) }}" class="btn-action btn-primary">
@@ -102,14 +131,14 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="5" class="empty-state">
+                                            <td colspan="6" class="empty-state">
                                                 <i class="fas fa-clipboard-check mb-3 fa-3x text-muted"></i>
                                                 <p>Tidak ada siswa yang menunggu penilaian.</p>
                                             </td>
                                         </tr>
                                     @endforelse
                                     <tr id="noResultsPending" style="display: none;">
-                                        <td colspan="5" class="empty-state text-center py-4 text-muted">
+                                        <td colspan="6" class="empty-state text-center py-4 text-muted">
                                             Tidak ada siswa yang cocok dengan pencarian di tab ini.
                                         </td>
                                     </tr>
@@ -119,8 +148,130 @@
                     </div>
                 </div>
 
+                {{-- Tab Pemeriksaan Laporan Akhir --}}
+                <div class="tab-pane fade {{ $curTab === 'laporan' ? 'show active' : '' }}" id="laporan" role="tabpanel">
+                    <div class="ui-card mb-3 p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark">
+                                <i class="fas fa-file-alt text-primary me-2"></i>Pemeriksaan Laporan Akhir Siswa
+                            </h6>
+                            <small class="text-muted">Periksa berkas laporan akhir sebelum melakukan Penilaian Akhir Magang &amp; penerbitan sertifikat.</small>
+                        </div>
+                        <form action="{{ route('pembimbing.evaluasi') }}" method="GET" class="d-flex align-items-center gap-2">
+                            <input type="hidden" name="tab" value="laporan">
+                            <select name="status_laporan" class="form-select form-select-sm rounded-pill px-3" onchange="this.form.submit()">
+                                <option value="semua" {{ ($statusLaporan ?? 'semua') === 'semua' ? 'selected' : '' }}>Semua Status</option>
+                                <option value="pending" {{ ($statusLaporan ?? '') === 'pending' ? 'selected' : '' }}>Menunggu Pemeriksaan</option>
+                                <option value="approved" {{ ($statusLaporan ?? '') === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                                <option value="rejected" {{ ($statusLaporan ?? '') === 'rejected' ? 'selected' : '' }}>Perlu Revisi</option>
+                            </select>
+                        </form>
+                    </div>
+
+                    <div class="ui-card">
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Siswa</th>
+                                        <th>NISN</th>
+                                        <th>Berkas Laporan</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($laporanList as $lap)
+                                        <tr>
+                                            <td>
+                                                <strong>{{ $lap->siswa->nama ?? '-' }}</strong>
+                                                <div class="text-muted small">
+                                                    Diunggah: {{ $lap->created_at ? $lap->created_at->translatedFormat('d M Y, H:i') : '-' }}
+                                                </div>
+                                            </td>
+                                            <td>{{ $lap->nisn }}</td>
+                                            <td>
+                                                <div class="small fw-semibold text-dark">{{ basename($lap->file) }}</div>
+                                                <a href="{{ route('pembimbing.laporanAkhir.preview', $lap->id_laporan) }}" target="_blank" class="small text-primary fw-bold text-decoration-none">
+                                                    <i class="fas fa-eye me-1"></i> Lihat / Unduh File
+                                                </a>
+                                            </td>
+                                            <td>
+                                                @if($lap->status === 'pending')
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-1 fw-bold">
+                                                        <i class="fas fa-hourglass-half me-1"></i> Pending
+                                                    </span>
+                                                @elseif($lap->status === 'approved')
+                                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-bold">
+                                                        <i class="fas fa-check-circle me-1"></i> Disetujui
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-bold">
+                                                        <i class="fas fa-times-circle me-1"></i> Perlu Revisi
+                                                    </span>
+                                                @endif
+
+                                                @if($lap->catatan)
+                                                    <div class="small text-dark mt-1">Catatan: {{ $lap->catatan }}</div>
+                                                @endif
+                                                @if($lap->diperiksa_pada)
+                                                    <div class="small text-muted mt-1">
+                                                        oleh {{ $lap->pemeriksa?->nama ?? 'Pembimbing' }} · {{ $lap->diperiksa_pada->translatedFormat('d M, H:i') }}
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            <td class="col-aksi">
+                                                <div class="table-aksi-flex justify-content-end">
+                                                    @if($lap->status !== 'approved')
+                                                        <form action="{{ route('pembimbing.laporanAkhir.verifikasi', $lap->id_laporan) }}" method="POST" class="d-inline">
+                                                            @csrf
+                                                            <input type="hidden" name="action" value="approve">
+                                                            <input type="hidden" name="status_laporan" value="{{ $statusLaporan ?? 'semua' }}">
+                                                            <button type="submit" class="btn-action btn-success" title="Setujui Laporan Akhir"
+                                                                onclick="return confirm('Setujui Laporan Akhir siswa ini?')">
+                                                                <i class="fas fa-check"></i> Setujui
+                                                            </button>
+                                                        </form>
+
+                                                        <form action="{{ route('pembimbing.laporanAkhir.verifikasi', $lap->id_laporan) }}" method="POST" class="d-inline">
+                                                            @csrf
+                                                            <input type="hidden" name="action" value="reject">
+                                                            <input type="hidden" name="status_laporan" value="{{ $statusLaporan ?? 'semua' }}">
+                                                            <input type="hidden" name="catatan" value="">
+                                                            <button type="submit" class="btn-action btn-danger" title="Minta Revisi (alasan wajib diisi)"
+                                                                onclick="var c = prompt('Catatan revisi laporan (wajib diisi, akan dilihat siswa):'); if (!c || !c.trim()) { return false; } this.form.catatan.value = c.trim(); return true;">
+                                                                <i class="fas fa-times"></i> Revisi
+                                                            </button>
+                                                        </form>
+                                                    @else
+                                                        <span class="text-muted small fw-semibold">
+                                                            <i class="fas fa-check-double text-success me-1"></i> Selesai
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="empty-state">
+                                                <i class="fas fa-file-alt mb-3 fa-3x text-muted"></i>
+                                                <p>Belum ada Laporan Akhir dengan filter status yang dipilih.</p>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                    <tr id="noResultsLaporan" style="display: none;">
+                                        <td colspan="5" class="empty-state text-center py-4 text-muted">
+                                            Tidak ada laporan siswa yang cocok dengan pencarian di tab ini.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Tab Riwayat Penilaian --}}
-                <div class="tab-pane fade" id="history" role="tabpanel">
+                <div class="tab-pane fade {{ $curTab === 'history' ? 'show active' : '' }}" id="history" role="tabpanel">
                     <div class="ui-card">
                         <div class="table-wrapper">
                             <table class="data-table">
@@ -177,7 +328,7 @@
                 </div>
 
                 {{-- Tab Kriteria Penilaian --}}
-                <div class="tab-pane fade" id="kriteria" role="tabpanel">
+                <div class="tab-pane fade {{ $curTab === 'kriteria' ? 'show active' : '' }}" id="kriteria" role="tabpanel">
                     <div class="kriteria-header">
                         <div>
                             <h4 class="kriteria-title"><i class="fas fa-sliders-h"></i> Pengaturan Kriteria Penilaian</h4>
@@ -243,6 +394,39 @@
                     <h4 class="card-title">Form Penilaian Siswa</h4>
                     <p class="card-description">Nama: <strong>{{ $siswa->nama }}</strong> | NISN: <strong>{{ $siswa->nisn }}</strong></p>
                 </div>
+
+                @php
+                    $lapSiswa = $siswa->laporanAkhir;
+                    $lapApproved = $lapSiswa && $lapSiswa->status === 'approved';
+                @endphp
+                @if($lapApproved)
+                    <div class="alert alert-success border-0 rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+                        <div>
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>Laporan Akhir Disetujui:</strong> Siswa memenuhi syarat untuk disimpan <em>Penilaian Akhir Magang</em> dan penerbitan sertifikat.
+                        </div>
+                    </div>
+                @else
+                    <div class="alert alert-warning border-0 rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+                        <div>
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Status Laporan Akhir:</strong>
+                            @if(!$lapSiswa)
+                                Siswa belum mengunggah Laporan Akhir Magang.
+                            @elseif($lapSiswa->status === 'rejected')
+                                Laporan Akhir masih berstatus <strong>Perlu Revisi</strong>.
+                            @else
+                                Laporan Akhir masih berstatus <strong>Menunggu Pemeriksaan (Pending)</strong>.
+                            @endif
+                            <div class="small text-muted mt-1">
+                                <em>Penilaian Akhir Magang</em> &amp; sertifikat baru dapat diproses setelah Laporan Akhir disetujui (evaluasi bulanan tetap bisa diisi).
+                            </div>
+                        </div>
+                        <a href="{{ route('pembimbing.pengajuan', ['tab' => 'laporan', 'status_laporan' => 'pending']) }}" class="btn btn-sm btn-warning fw-bold rounded-pill px-3">
+                            <i class="fas fa-tasks me-1"></i> Proses di Menu Persetujuan
+                        </a>
+                    </div>
+                @endif
 
                 <form action="{{ route('pembimbing.evaluasi.store') }}" method="POST">
                     @csrf

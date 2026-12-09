@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LaporanAkhir;
 use App\Models\Siswa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -23,11 +24,14 @@ class PembimbingEvaluasiController extends PembimbingBaseController
         $search = $request->input('search');
 
         $query = Siswa::where('id_pembimbing', $pembimbing->id_pembimbing)
-            ->with(['penilaians' => function ($q) {
-                $q->where('pemberi_nilai', 'Dosen Pembimbing')
-                  ->with('penilaianDetails.kriteria')
-                  ->orderBy('updated_at', 'desc');
-            }]);
+            ->with([
+                'laporanAkhir',
+                'penilaians' => function ($q) {
+                    $q->where('pemberi_nilai', 'Dosen Pembimbing')
+                      ->with('penilaianDetails.kriteria')
+                      ->orderBy('updated_at', 'desc');
+                },
+            ]);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -50,11 +54,105 @@ class PembimbingEvaluasiController extends PembimbingBaseController
 
         $kriteriaKustom = $this->ensureKriteriaExists($pembimbing->id_pembimbing);
         $kriteria = $kriteriaKustom;
-            
+
+        $statusLaporan = $request->input('status_laporan', 'semua');
+        if (!in_array($statusLaporan, ['semua', 'pending', 'approved', 'rejected'], true)) {
+            $statusLaporan = 'semua';
+        }
+
+        $activeTab = $request->input('tab', 'pending');
+        if (!in_array($activeTab, ['pending', 'laporan', 'history', 'kriteria'], true)) {
+            $activeTab = $request->filled('status_laporan') ? 'laporan' : 'pending';
+        }
+
+        $laporanAkhirs = LaporanAkhir::whereHas('siswa', function ($q) use ($pembimbing) {
+                $q->where('id_pembimbing', $pembimbing->id_pembimbing);
+            })
+            ->with(['siswa', 'pemeriksa:id_pembimbing,nama'])
+            ->when($statusLaporan !== 'semua', function ($q) use ($statusLaporan) {
+                $q->where('status', $statusLaporan);
+            })
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'rejected' THEN 1 ELSE 2 END")
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $pendingLaporanCount = LaporanAkhir::where('status', 'pending')
+            ->whereHas('siswa', fn ($q) => $q->where('id_pembimbing', $pembimbing->id_pembimbing))
+            ->count();
+
         return view('pembimbing.penilaianSiswa', compact(
-            'pembimbing', 'siswasPending', 'siswasDone', 
-            'kriteria', 'kriteriaKustom', 'search'
+            'pembimbing', 'siswasPending', 'siswasDone',
+            'kriteria', 'kriteriaKustom', 'search',
+            'laporanAkhirs', 'statusLaporan', 'pendingLaporanCount', 'activeTab'
         ));
+    }
+
+    /**
+     * Pratinjau file Laporan Akhir siswa binaan.
+     */
+    public function previewLaporan($id)
+    {
+        $pembimbing = $this->pastikanPembimbing();
+        $laporan = LaporanAkhir::with('siswa')->findOrFail($id);
+
+        if (! $laporan->siswa || $laporan->siswa->id_pembimbing !== $pembimbing->id_pembimbing) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $path = storage_path('app/public/' . $laporan->file);
+        if (! file_exists($path)) {
+            abort(404, 'File laporan akhir tidak ditemukan.');
+        }
+
+        return response()->file($path);
+    }
+
+    /**
+     * Setujui atau minta revisi Laporan Akhir siswa dari menu Penilaian.
+     */
+    public function verifikasiLaporan(Request $request, $id)
+    {
+        $pembimbing = $this->pastikanPembimbing();
+
+        $data = $request->validate([
+            'action' => 'required|in:approve,reject',
+            'catatan' => 'nullable|string|max:1000',
+        ]);
+
+        $laporan = LaporanAkhir::with('siswa')->findOrFail($id);
+        if (! $laporan->siswa || $laporan->siswa->id_pembimbing !== $pembimbing->id_pembimbing) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+
+        $statusFilter = $request->input('status_laporan', 'semua');
+
+        if ($data['action'] === 'reject') {
+            $catatan = trim((string) ($data['catatan'] ?? ''));
+            if ($catatan === '') {
+                return redirect()->route('pembimbing.evaluasi', ['tab' => 'laporan', 'status_laporan' => $statusFilter])
+                    ->with('error', 'Alasan/catatan revisi wajib diisi saat meminta revisi laporan.');
+            }
+
+            $laporan->update([
+                'status' => 'rejected',
+                'catatan' => $catatan,
+                'diperiksa_oleh' => $pembimbing->id_pembimbing,
+                'diperiksa_pada' => now(),
+            ]);
+
+            return redirect()->route('pembimbing.evaluasi', ['tab' => 'laporan', 'status_laporan' => $statusFilter])
+                ->with('success', "Laporan akhir {$laporan->siswa->nama} ditandai perlu revisi.");
+        }
+
+        $laporan->update([
+            'status' => 'approved',
+            'catatan' => trim((string) ($data['catatan'] ?? '')) !== '' ? trim((string) $data['catatan']) : $laporan->catatan,
+            'diperiksa_oleh' => $pembimbing->id_pembimbing,
+            'diperiksa_pada' => now(),
+        ]);
+
+        return redirect()->route('pembimbing.evaluasi', ['tab' => 'laporan', 'status_laporan' => $statusFilter])
+            ->with('success', "Laporan akhir {$laporan->siswa->nama} disetujui. Siswa kini memenuhi syarat laporan untuk Penilaian Akhir & Sertifikat.");
     }
 
     /**
@@ -67,6 +165,7 @@ class PembimbingEvaluasiController extends PembimbingBaseController
 
         $siswa = Siswa::where('nisn', $nisn)
             ->where('id_pembimbing', $pembimbing->id_pembimbing)
+            ->with('laporanAkhir')
             ->firstOrFail();
 
         $penilaian = Penilaian::where('nisn', $nisn)
@@ -106,10 +205,17 @@ class PembimbingEvaluasiController extends PembimbingBaseController
 
         $siswa = Siswa::where('nisn', $request->nisn)
             ->where('id_pembimbing', $pembimbing->id_pembimbing)
+            ->with('laporanAkhir')
             ->first();
 
         if (!$siswa) {
             return redirect()->back()->with('error', 'Akses ditolak.');
+        }
+
+        if ($request->kategori === Penilaian::KATEGORI_AKHIR && ! $siswa->laporanDisetujui()) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Penilaian Akhir Magang baru dapat disimpan setelah Laporan Akhir Magang siswa disetujui pada menu Persetujuan.');
         }
 
         DB::transaction(function () use ($request, $siswa) {

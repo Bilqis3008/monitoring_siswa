@@ -23,8 +23,11 @@ class SiswaLaporanController extends SiswaBaseController
         $user = Auth::user();
 
 
-        // Laporan Akhir
+        // Laporan Akhir beserta nama pemeriksa & estimasi
         $laporanAkhir = $user->laporanAkhir;
+        if ($laporanAkhir) {
+            $laporanAkhir->load('pemeriksa:id_pembimbing,nama');
+        }
 
         // Rekap Absensi (Keseluruhan - Dari awal magang)
         $absensiData = $this->getFullAttendanceData($user);
@@ -53,6 +56,10 @@ class SiswaLaporanController extends SiswaBaseController
     {
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
+
+        if ($user->laporanDisetujui()) {
+            return back()->with('info', 'Laporan akhir Anda sudah disetujui oleh pembimbing.');
+        }
 
         $request->validate([
             'file_laporan' => 'required|file|mimes:pdf,doc,docx|max:5120', // Max 5MB
@@ -376,7 +383,7 @@ class SiswaLaporanController extends SiswaBaseController
         $user = Auth::user();
         
         if (!$user->bolehSertifikat()) {
-            return back()->with('info', \App\Models\Siswa::PESAN_SERTIFIKAT_BELUM);
+            return back()->with('info', $user->pesanSyaratSertifikat());
         }
 
         $user->load(['pembimbing', 'tahunAjaran']);

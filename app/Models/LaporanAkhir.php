@@ -17,10 +17,29 @@ class LaporanAkhir extends Model
         'file',
         'status',
         'catatan',
+        'estimasi_selesai',
+        'estimasi_catatan',
+        'diperiksa_oleh',
+        'diperiksa_pada',
+    ];
+
+    protected $casts = [
+        'estimasi_selesai' => 'date',
+        'diperiksa_pada' => 'datetime',
     ];
 
     public function siswa()
     {
         return $this->belongsTo(Siswa::class, 'nisn', 'nisn');
+    }
+
+    public function pemeriksa()
+    {
+        return $this->belongsTo(Pembimbing::class, 'diperiksa_oleh', 'id_pembimbing');
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === 'approved';
     }
 }

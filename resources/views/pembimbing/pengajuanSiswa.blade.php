@@ -13,8 +13,8 @@
         
         <div class="page-header animate-fade-in">
             <div class="header-content">
-                <h3 class="header-title">Persetujuan Pengajuan<span class="dot-primary">.</span></h3>
-                <p class="header-subtitle">Kelola pengajuan absensi manual (absensi atau kegiatan yang terlewat) dari siswa binaan Anda.</p>
+                <h3 class="header-title">Persetujuan Pengajuan Siswa<span class="dot-primary">.</span></h3>
+                <p class="header-subtitle">Kelola persetujuan koreksi absensi dan keterlambatan siswa bimbingan Anda.</p>
             </div>
         </div>
 

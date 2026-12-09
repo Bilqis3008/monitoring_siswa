@@ -468,7 +468,12 @@
                                             {{ $ms->kuis_selesai ? 'Kuis Selesai' : 'Dalam Proses' }}
                                         </span>
                                         @if($ms->nilai_kuis !== null)
-                                            <span class="small fw-bold text-dark">Nilai: <span class="text-primary">{{ number_format($ms->nilai_kuis, 0) }}</span></span>
+                                            <span class="small fw-bold text-dark">
+                                                Nilai Akhir: <span class="text-primary">{{ fmod((float) $ms->nilai_kuis, 1) == 0.0 ? number_format((float) $ms->nilai_kuis, 0) : number_format((float) $ms->nilai_kuis, 2) }}</span>
+                                                @if(($ms->jumlah_percobaan ?? 0) > 0)
+                                                    <span class="text-muted fw-normal">({{ $ms->jumlah_percobaan }}x)</span>
+                                                @endif
+                                            </span>
                                         @endif
                                     </div>
                                 </div>

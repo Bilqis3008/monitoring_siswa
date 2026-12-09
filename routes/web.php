@@ -173,8 +173,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/pembimbing/evaluasi', [PembimbingEvaluasiController::class, 'evaluasiSiswa'])->name('pembimbing.evaluasi');
     Route::get('/pembimbing/evaluasi/input/{nisn}', [PembimbingEvaluasiController::class, 'inputEvaluasi'])->name('pembimbing.evaluasi.input');
     Route::post('/pembimbing/evaluasi', [PembimbingEvaluasiController::class, 'storeEvaluasi'])->name('pembimbing.evaluasi.store');
+    Route::get('/pembimbing/laporan/{id}/preview', [PembimbingEvaluasiController::class, 'previewLaporan'])->whereNumber('id')->name('pembimbing.laporanAkhir.preview');
+    Route::post('/pembimbing/laporan/{id}/verifikasi', [PembimbingEvaluasiController::class, 'verifikasiLaporan'])->whereNumber('id')->name('pembimbing.laporanAkhir.verifikasi');
     
-    // Pengajuan Siswa
+    // Pengajuan Siswa (Absensi Manual)
     Route::get('/pembimbing/pengajuan', [PembimbingPengajuanController::class, 'pengajuanSiswa'])->name('pembimbing.pengajuan');
     Route::post('/pembimbing/pengajuan/{id}', [PembimbingPengajuanController::class, 'updatePengajuan'])->name('pembimbing.pengajuan.update');
 

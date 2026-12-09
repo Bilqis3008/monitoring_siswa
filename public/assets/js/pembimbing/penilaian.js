@@ -3,17 +3,23 @@ document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('searchInput');
     const searchForm = document.getElementById('searchForm');
     const pendingRows = document.querySelectorAll('#pending table tbody tr:not(#noResultsPending)');
+    const laporanRows = document.querySelectorAll('#laporan table tbody tr:not(#noResultsLaporan)');
     const historyRows = document.querySelectorAll('#history table tbody tr:not(#noResultsHistory)');
     const noResultsPending = document.getElementById('noResultsPending');
+    const noResultsLaporan = document.getElementById('noResultsLaporan');
     const noResultsHistory = document.getElementById('noResultsHistory');
 
-    // Auto-buka tab riwayat jika ada param ?tab=history atau ada filter periode aktif
+    // Auto-buka tab sesuai parameter query (?tab=laporan / ?tab=history / ?tab=kriteria)
     const urlParams = new URLSearchParams(window.location.search);
     const activeTab = urlParams.get('tab');
-    if (activeTab === 'history' || urlParams.get('periode')) {
+    if (activeTab === 'laporan' || urlParams.get('status_laporan')) {
+        const laporanTabBtn = document.getElementById('laporan-tab');
+        if (laporanTabBtn && typeof bootstrap !== 'undefined') {
+            new bootstrap.Tab(laporanTabBtn).show();
+        }
+    } else if (activeTab === 'history' || urlParams.get('periode')) {
         const historyTabBtn = document.getElementById('history-tab');
         if (historyTabBtn) {
-            // Check if bootstrap is available (it should be)
             if (typeof bootstrap !== 'undefined') {
                 const tab = new bootstrap.Tab(historyTabBtn);
                 tab.show();
@@ -55,6 +61,20 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             if (noResultsPending) {
                 noResultsPending.style.display = (pendingMatchFound || searchTerm === '') ? 'none' : 'table-row';
+            }
+
+            // Filter Laporan Akhir Table
+            let laporanMatchFound = false;
+            laporanRows.forEach(row => {
+                if (row.querySelector('strong') === null) return;
+
+                const text = row.innerText.toLowerCase();
+                const isMatch = text.includes(searchTerm);
+                row.style.display = isMatch ? '' : 'none';
+                if (isMatch) laporanMatchFound = true;
+            });
+            if (noResultsLaporan) {
+                noResultsLaporan.style.display = (laporanMatchFound || searchTerm === '') ? 'none' : 'table-row';
             }
 
             // Filter History Table

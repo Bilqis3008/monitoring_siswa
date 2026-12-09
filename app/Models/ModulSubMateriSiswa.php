@@ -19,6 +19,7 @@ class ModulSubMateriSiswa extends Model
         'video_selesai',
         'kuis_selesai',
         'nilai_kuis',
+        'jumlah_percobaan',
         'kuis_dimulai_pada',
         'kuis_selesai_pada',
     ];
@@ -27,6 +28,7 @@ class ModulSubMateriSiswa extends Model
         'pdf_selesai' => 'boolean',
         'video_selesai' => 'boolean',
         'kuis_selesai' => 'boolean',
+        'jumlah_percobaan' => 'integer',
         'kuis_dimulai_pada' => 'datetime',
         'kuis_selesai_pada' => 'datetime',
     ];

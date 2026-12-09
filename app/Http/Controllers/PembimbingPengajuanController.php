@@ -11,25 +11,26 @@ use Illuminate\Support\Facades\Auth;
 class PembimbingPengajuanController extends PembimbingBaseController
 {
     /**
-     * Menampilkan daftar pengajuan (Absensi Manual: absensi / kegiatan) dari siswa binaan
+     * Menampilkan daftar pengajuan (Absensi Manual) dari siswa binaan.
      */
     public function pengajuanSiswa(Request $request)
     {
         $pembimbing = $this->pastikanPembimbing();
         $status = $request->input('status', 'pending');
 
-        $pengajuans = PengajuanSiswa::whereHas('siswa', function($q) use ($pembimbing) {
+        $pengajuans = PengajuanSiswa::whereHas('siswa', function ($q) use ($pembimbing) {
                 $q->where('id_pembimbing', $pembimbing->id_pembimbing);
             })
             ->with(['siswa', 'admin:id_admin,nama', 'pembimbingPemroses:id_pembimbing,nama'])
-            ->when($status, function($query, $status) {
+            ->when($status, function ($query, $status) {
                 if ($status !== 'semua') {
                     return $query->where('status', $status);
                 }
                 return $query;
             })
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('pembimbing.pengajuanSiswa', compact('pembimbing', 'pengajuans', 'status'));
     }
@@ -60,17 +61,5 @@ class PembimbingPengajuanController extends PembimbingBaseController
             : $layanan->tolak((int) $id, $pemroses, (string) $request->input('catatan', ''));
 
         return redirect()->back()->with($jenis, $pesan);
-    }
-
-    /**
-     * Hanya akun pembimbing. Tanpa ini, peserta (yang juga punya kolom id_pembimbing) bisa membuka
-     * halaman ini dan lolos pengecekan kepemilikan di bawah.
-     */
-    private function pastikanPembimbing(): Pembimbing
-    {
-        $user = Auth::user();
-        abort_unless($user instanceof Pembimbing, 403);
-
-        return $user;
     }
 }
