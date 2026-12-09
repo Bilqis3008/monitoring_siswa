@@ -25,9 +25,10 @@
             @endif
 
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data" id="formEditModul" data-modul-submit-guard="1" data-redirect-on-success="{{ route('pembimbing.modul.show', $modul->id_modul) }}">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="from_edit_page" value="1">
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
@@ -64,3 +65,4 @@
     </div>
 </div>
 @endsection
+@include('pembimbing.modul.partials.submit-guard')

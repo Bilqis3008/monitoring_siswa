@@ -245,7 +245,7 @@
                                 $fileCount = $m->subMateris->sum(fn($sm) => $sm->files->count()) + (!empty($m->file_pdf) ? 1 : 0);
                                 $videoCount = $m->subMateris->sum(fn($sm) => $sm->videos->count()) + (!empty($m->video_url) ? 1 : 0);
                                 $hasAnyKuis = $m->subMateris->where('ada_kuis', true)->count() > 0 || $m->soals->count() > 0;
-                                $soalCount = $m->subMateris->sum(fn($sm) => $sm->soals->count()) + $m->soals()->whereNull('id_sub_materi')->count();
+                                $soalCount = $m->total_soals;
                                 $assignedCount = $m->modulSiswas->count();
                             @endphp
                             <tr>

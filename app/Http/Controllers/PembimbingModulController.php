@@ -13,8 +13,10 @@ use App\Models\Siswa;
 use App\Contracts\HasRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PembimbingModulController extends Controller
 {
@@ -56,8 +58,270 @@ class PembimbingModulController extends Controller
 
         return response()->file($diskPath, [
             'Content-Type' => $mime,
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => 'private, max-age=86400, immutable',
         ]);
+    }
+
+    /**
+     * Unggah media (PDF/Video) secara background & bertahap (chunked) saat pembimbing mengisi form,
+     * sehingga klik Simpan hanya memproses metadata dan langsung selesai.
+     */
+    public function preuploadMedia(Request $request)
+    {
+        $pembimbing = $this->authorizePembimbing();
+
+        $validated = $request->validate([
+            'type' => 'required|in:pdf,video',
+            'upload_id' => ['required', 'regex:/^[A-Za-z0-9_-]{8,64}$/'],
+            'chunk_index' => 'required|integer|min:0|max:500',
+            'total_chunks' => 'required|integer|min:1|max:500',
+            'original_name' => 'required|string|max:255',
+            'file' => 'required|file|max:12288', // maks 12 MB per chunk (client kirim 2 MB)
+        ]);
+
+        $type = $validated['type'];
+        $chunkIndex = (int) $validated['chunk_index'];
+        $totalChunks = (int) $validated['total_chunks'];
+        if ($chunkIndex >= $totalChunks) {
+            return response()->json(['success' => false, 'message' => 'Indeks potongan file tidak valid.'], 422);
+        }
+
+        $ext = strtolower(pathinfo($validated['original_name'], PATHINFO_EXTENSION));
+        $allowedExt = $type === 'pdf' ? ['pdf'] : ['mp4', 'webm', 'ogg', 'mov', 'm4v'];
+        if (! in_array($ext, $allowedExt, true)) {
+            return response()->json(['success' => false, 'message' => 'Format file tidak didukung untuk tipe ' . strtoupper($type) . '.'], 422);
+        }
+
+        $safeOwner = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $pembimbing->id_pembimbing);
+        $tmpRel = "preupload_tmp/{$safeOwner}_{$validated['upload_id']}.part";
+        $tmpDir = dirname(Storage::disk('local')->path($tmpRel));
+        if (! is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0755, true);
+        }
+        $tmpFull = Storage::disk('local')->path($tmpRel);
+
+        $chunkFile = $request->file('file');
+        $in = fopen($chunkFile->getRealPath(), 'rb');
+        $out = fopen($tmpFull, $chunkIndex === 0 ? 'wb' : 'ab');
+        if (! $in || ! $out) {
+            if ($in) fclose($in);
+            if ($out) fclose($out);
+            return response()->json(['success' => false, 'message' => 'Gagal menulis potongan file sementara.'], 500);
+        }
+
+        stream_copy_to_stream($in, $out);
+        fclose($in);
+        fclose($out);
+
+        clearstatcache(true, $tmpFull);
+        $maxTotalBytes = $type === 'pdf' ? 50 * 1024 * 1024 : 256 * 1024 * 1024;
+        if (filesize($tmpFull) > $maxTotalBytes) {
+            @unlink($tmpFull);
+            return response()->json(['success' => false, 'message' => 'Ukuran file melebihi batas maksimal.'], 422);
+        }
+
+        if ($chunkIndex + 1 < $totalChunks) {
+            return response()->json([
+                'success' => true,
+                'completed' => false,
+                'chunk_index' => $chunkIndex,
+            ]);
+        }
+
+        $folder = $type === 'pdf' ? 'modul_pdf' : 'modul_video';
+        $finalFilename = Str::random(40) . '.' . $ext;
+        $finalRel = "{$folder}/{$finalFilename}";
+        $finalFull = Storage::disk('public')->path($finalRel);
+        $finalDir = dirname($finalFull);
+        if (! is_dir($finalDir)) {
+            @mkdir($finalDir, 0755, true);
+        }
+
+        if (! @rename($tmpFull, $finalFull)) {
+            if (! @copy($tmpFull, $finalFull)) {
+                @unlink($tmpFull);
+                return response()->json(['success' => false, 'message' => 'Gagal memindahkan file ke penyimpanan publik.'], 500);
+            }
+            @unlink($tmpFull);
+        }
+
+        $token = Crypt::encryptString(json_encode([
+            'pb' => (string) $pembimbing->id_pembimbing,
+            'type' => $type,
+            'path' => $finalRel,
+        ]));
+
+        return response()->json([
+            'success' => true,
+            'completed' => true,
+            'token' => $token,
+            'path' => $finalRel,
+            'original_name' => $validated['original_name'],
+        ]);
+    }
+
+    public function deletePreuploadMedia(Request $request)
+    {
+        $pembimbing = $this->authorizePembimbing();
+        $token = (string) $request->input('token', '');
+        $path = $this->decryptPreuploadToken($token, $pembimbing);
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    private function decryptPreuploadToken(?string $token, Pembimbing $pembimbing, ?string $expectedType = null): ?string
+    {
+        if (! $token) {
+            return null;
+        }
+
+        try {
+            $payload = json_decode(Crypt::decryptString($token), true);
+            if (! is_array($payload)) {
+                return null;
+            }
+            if (($payload['pb'] ?? null) !== (string) $pembimbing->id_pembimbing) {
+                return null;
+            }
+            if ($expectedType !== null && ($payload['type'] ?? null) !== $expectedType) {
+                return null;
+            }
+            $path = (string) ($payload['path'] ?? '');
+            if (! preg_match('#^modul_(pdf|video)/[A-Za-z0-9._-]+$#', $path)) {
+                return null;
+            }
+            if (! Storage::disk('public')->exists($path)) {
+                return null;
+            }
+
+            return $path;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Kumpulkan row PDF, video, dan soal ke array batch agar hemat query INSERT saat simpan/update modul.
+     *
+     * @param array<int, array<string, mixed>> $fileBatch
+     * @param array<int, array<string, mixed>> $videoBatch
+     * @param array<int, array<string, mixed>> $soalBatch
+     */
+    private function kumpulkanKontenSubMateri(
+        Pembimbing $pembimbing,
+        ModulPembelajaran $modul,
+        ModulSubMateri $subMateri,
+        array $smData,
+        array $smFiles,
+        bool $adaKuis,
+        int $fileOrderOffset,
+        int $videoOrderOffset,
+        $timestamp,
+        array &$fileBatch,
+        array &$videoBatch,
+        array &$soalBatch
+    ): void {
+        $directFiles = is_array($smFiles['files'] ?? null) ? $smFiles['files'] : [];
+        $preuploadFiles = is_array($smData['files_preupload'] ?? null) ? $smData['files_preupload'] : [];
+        $fileIndices = array_unique(array_merge(array_keys($preuploadFiles), array_keys($directFiles)));
+        sort($fileIndices);
+
+        $orderStep = 0;
+        foreach ($fileIndices as $fIdx) {
+            $path = null;
+            $fallbackName = null;
+
+            if (! empty($preuploadFiles[$fIdx])) {
+                $path = $this->decryptPreuploadToken((string) $preuploadFiles[$fIdx], $pembimbing, 'pdf');
+            } elseif (isset($directFiles[$fIdx]) && $directFiles[$fIdx] && $directFiles[$fIdx]->isValid()) {
+                $pdfFile = $directFiles[$fIdx];
+                $path = $pdfFile->store('modul_pdf', 'public');
+                $fallbackName = $pdfFile->getClientOriginalName();
+            }
+
+            if ($path) {
+                $orderStep++;
+                $urutan = $fileOrderOffset + $orderStep;
+                $judulInput = $smData['files_judul'][$fIdx] ?? null;
+                $judulFile = ! empty($judulInput) ? $judulInput : ($fallbackName ?: "Dokumen Materi {$urutan}");
+                $fileBatch[] = [
+                    'id_sub_materi' => $subMateri->id_sub_materi,
+                    'judul_file' => $judulFile,
+                    'file_pdf' => $path,
+                    'urutan' => $urutan,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+            }
+        }
+
+        if (! empty($smData['videos']) && is_array($smData['videos'])) {
+            $videoStep = 0;
+            foreach ($smData['videos'] as $vIdx => $vData) {
+                $tipeVideo = $vData['tipe_video'] ?? 'youtube';
+                $videoUrl = null;
+
+                if ($tipeVideo === 'upload') {
+                    if (! empty($vData['preupload'])) {
+                        $videoUrl = $this->decryptPreuploadToken((string) $vData['preupload'], $pembimbing, 'video');
+                    } elseif (isset($smFiles['videos'][$vIdx]['file']) && $smFiles['videos'][$vIdx]['file']->isValid()) {
+                        $videoUrl = $smFiles['videos'][$vIdx]['file']->store('modul_video', 'public');
+                    }
+                } else {
+                    $videoUrl = $vData['url'] ?? null;
+                }
+
+                if ($videoUrl) {
+                    $videoStep++;
+                    $urutan = $videoOrderOffset + $videoStep;
+                    $judulVideo = ! empty($vData['judul']) ? $vData['judul'] : "Video Materi {$urutan}";
+                    $videoBatch[] = [
+                        'id_sub_materi' => $subMateri->id_sub_materi,
+                        'judul_video' => $judulVideo,
+                        'tipe_video' => $tipeVideo,
+                        'video_url' => $videoUrl,
+                        'urutan' => $urutan,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ];
+                }
+            }
+        }
+
+        if ($adaKuis && ! empty($smData['soals']) && is_array($smData['soals'])) {
+            foreach ($smData['soals'] as $sData) {
+                if (! empty($sData['pertanyaan'])) {
+                    $soalBatch[] = [
+                        'id_modul' => $modul->id_modul,
+                        'id_sub_materi' => $subMateri->id_sub_materi,
+                        'pertanyaan' => $sData['pertanyaan'],
+                        'opsi_a' => $sData['opsi_a'] ?? '-',
+                        'opsi_b' => $sData['opsi_b'] ?? '-',
+                        'opsi_c' => $sData['opsi_c'] ?? '-',
+                        'opsi_d' => $sData['opsi_d'] ?? '-',
+                        'kunci_jawaban' => $sData['kunci'] ?? 'a',
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ];
+                }
+            }
+        }
+    }
+
+    private function flushBatchKonten(array $fileBatch, array $videoBatch, array $soalBatch): void
+    {
+        if ($fileBatch !== []) {
+            ModulSubMateriFile::insert($fileBatch);
+        }
+        if ($videoBatch !== []) {
+            ModulSubMateriVideo::insert($videoBatch);
+        }
+        if ($soalBatch !== []) {
+            ModulSoal::insert($soalBatch);
+        }
     }
 
     public function index()
@@ -68,6 +332,7 @@ class PembimbingModulController extends Controller
             'subMateris.videos',
             'subMateris.soals',
             'modulSiswas.siswa',
+            'soals',
         ])
         ->where('id_pembimbing', $pembimbing->id_pembimbing)
         ->orderBy('created_at', 'desc')
@@ -120,9 +385,13 @@ class PembimbingModulController extends Controller
                 'jam_pelajaran' => $request->filled('jam_pelajaran') ? $request->input('jam_pelajaran') : null,
             ]);
 
-            // 2. Simpan Sub Materi
+            // 2. Simpan Sub Materi + batch insert file, video, dan soal
             $subMateriInputs = $request->input('sub_materi', []);
             $subMateriFiles = $request->file('sub_materi', []);
+            $now = now();
+            $fileBatch = [];
+            $videoBatch = [];
+            $soalBatch = [];
 
             foreach ($subMateriInputs as $index => $smData) {
                 $adaKuis = !empty($smData['ada_kuis']) && $smData['ada_kuis'] == '1';
@@ -137,77 +406,52 @@ class PembimbingModulController extends Controller
                     'durasi_kuis' => $durasiKuis,
                 ]);
 
-                // 2a. Upload Files PDF (Multiple)
-                if (isset($subMateriFiles[$index]['files'])) {
-                    foreach ($subMateriFiles[$index]['files'] as $fIdx => $pdfFile) {
-                        if ($pdfFile && $pdfFile->isValid()) {
-                            $path = $pdfFile->store('modul_pdf', 'public');
-                            $judulFile = $smData['files_judul'][$fIdx] ?? ($pdfFile->getClientOriginalName() ?: 'Dokumen Materi ' . ($fIdx + 1));
-                            ModulSubMateriFile::create([
-                                'id_sub_materi' => $subMateri->id_sub_materi,
-                                'judul_file' => $judulFile,
-                                'file_pdf' => $path,
-                                'urutan' => $fIdx + 1,
-                            ]);
-                        }
-                    }
-                }
-
-                // 2b. Simpan Videos (Multiple)
-                if (!empty($smData['videos']) && is_array($smData['videos'])) {
-                    foreach ($smData['videos'] as $vIdx => $vData) {
-                        $tipeVideo = $vData['tipe_video'] ?? 'youtube';
-                        $videoUrl = null;
-
-                        if ($tipeVideo === 'upload') {
-                            if (isset($subMateriFiles[$index]['videos'][$vIdx]['file'])) {
-                                $vFile = $subMateriFiles[$index]['videos'][$vIdx]['file'];
-                                if ($vFile && $vFile->isValid()) {
-                                    $videoUrl = $vFile->store('modul_video', 'public');
-                                }
-                            }
-                        } else {
-                            $videoUrl = $vData['url'] ?? null;
-                        }
-
-                        if ($videoUrl) {
-                            $judulVideo = !empty($vData['judul']) ? $vData['judul'] : 'Video Materi ' . ($vIdx + 1);
-                            ModulSubMateriVideo::create([
-                                'id_sub_materi' => $subMateri->id_sub_materi,
-                                'judul_video' => $judulVideo,
-                                'tipe_video' => $tipeVideo,
-                                'video_url' => $videoUrl,
-                                'urutan' => $vIdx + 1,
-                            ]);
-                        }
-                    }
-                }
-
-                // 2c. Simpan Butir Soal Kuis (jika ada kuis)
-                if ($adaKuis && !empty($smData['soals']) && is_array($smData['soals'])) {
-                    foreach ($smData['soals'] as $sData) {
-                        if (!empty($sData['pertanyaan'])) {
-                            ModulSoal::create([
-                                'id_modul' => $modul->id_modul,
-                                'id_sub_materi' => $subMateri->id_sub_materi,
-                                'pertanyaan' => $sData['pertanyaan'],
-                                'opsi_a' => $sData['opsi_a'] ?? '-',
-                                'opsi_b' => $sData['opsi_b'] ?? '-',
-                                'opsi_c' => $sData['opsi_c'] ?? '-',
-                                'opsi_d' => $sData['opsi_d'] ?? '-',
-                                'kunci_jawaban' => $sData['kunci'] ?? 'a',
-                            ]);
-                        }
-                    }
-                }
+                $this->kumpulkanKontenSubMateri(
+                    $pembimbing,
+                    $modul,
+                    $subMateri,
+                    $smData,
+                    $subMateriFiles[$index] ?? [],
+                    $adaKuis,
+                    0,
+                    0,
+                    $now,
+                    $fileBatch,
+                    $videoBatch,
+                    $soalBatch
+                );
             }
 
+            $this->flushBatchKonten($fileBatch, $videoBatch, $soalBatch);
+
             DB::commit();
-            return redirect()->route('pembimbing.modul.show', $modul->id_modul)->with('success', 'Folder modul pembelajaran berhasil dibuat!');
+            $successMsg = 'Folder modul pembelajaran berhasil dibuat!';
+            $redirectUrl = route('pembimbing.modul.show', $modul->id_modul);
+
+            if ($request->expectsJson()) {
+                session()->flash('success', $successMsg);
+                return response()->json([
+                    'success' => true,
+                    'message' => $successMsg,
+                    'id_modul' => $modul->id_modul,
+                    'redirect_url' => $redirectUrl,
+                ]);
+            }
+
+            return redirect()->to($redirectUrl)->with('success', $successMsg);
         } catch (\Exception $e) {
             DB::rollBack();
             $this->hapusGambarBanner($uploadedBannerPath ?? null);
-            return back()->withInput()->with('error', 'Gagal menyimpan modul: ' . $e->getMessage());
+            $errMsg = 'Gagal menyimpan modul: ' . $e->getMessage();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errMsg,
+                ], 500);
+            }
+
+            return back()->withInput()->with('error', $errMsg);
         }
     }
 
@@ -292,10 +536,18 @@ class PembimbingModulController extends Controller
                 $modul->update($modulUpdate);
             }
 
-            // 2. Update existing sub materi & upload new files/videos/soals to them
+            $now = now();
+            $fileBatch = [];
+            $videoBatch = [];
+            $soalBatch = [];
+
+            // 2. Update existing sub materi & kumpulkan file/video/soal baru dalam batch
             if ($request->has('existing_sub_materi')) {
+                $existingSubMap = $modul->subMateris()->get()->keyBy('id_sub_materi');
+                $existingFiles = $request->file('existing_sub_materi', []);
+
                 foreach ($request->input('existing_sub_materi', []) as $smId => $smData) {
-                    $subMateri = ModulSubMateri::where('id_modul', $modul->id_modul)->find($smId);
+                    $subMateri = $existingSubMap->get($smId);
                     if ($subMateri) {
                         $adaKuis = !empty($smData['ada_kuis']) && $smData['ada_kuis'] == '1';
                         $subMateri->update([
@@ -305,69 +557,26 @@ class PembimbingModulController extends Controller
                             'durasi_kuis' => !empty($smData['durasi_kuis']) ? (int)$smData['durasi_kuis'] : $subMateri->durasi_kuis,
                         ]);
 
-                        // Upload new PDF files for this existing sub-materi
-                        if ($request->hasFile("existing_sub_materi.{$smId}.files")) {
-                            $titles = $smData['files_judul'] ?? [];
-                            $maxFUrutan = $subMateri->files()->max('urutan') ?? 0;
-                            foreach ($request->file("existing_sub_materi.{$smId}.files") as $fIdx => $pdfFile) {
-                                if ($pdfFile && $pdfFile->isValid()) {
-                                    $path = $pdfFile->store('modul_pdf', 'public');
-                                    $judul = $titles[$fIdx] ?? ($pdfFile->getClientOriginalName() ?: 'Dokumen ' . ($maxFUrutan + $fIdx + 1));
-                                    ModulSubMateriFile::create([
-                                        'id_sub_materi' => $subMateri->id_sub_materi,
-                                        'judul_file' => $judul,
-                                        'file_pdf' => $path,
-                                        'urutan' => $maxFUrutan + $fIdx + 1,
-                                    ]);
-                                }
-                            }
-                        }
+                        $smFiles = $existingFiles[$smId] ?? [];
+                        $hasPdfFiles = ! empty($smFiles['files']) || ! empty($smData['files_preupload']);
+                        $maxFUrutan = $hasPdfFiles ? ($subMateri->files()->max('urutan') ?? 0) : 0;
+                        $hasUploadVideo = ! empty($smData['videos']);
+                        $maxVUrutan = $hasUploadVideo ? ($subMateri->videos()->max('urutan') ?? 0) : 0;
 
-                        // New videos for this existing sub-materi
-                        if (!empty($smData['videos']) && is_array($smData['videos'])) {
-                            $maxVUrutan = $subMateri->videos()->max('urutan') ?? 0;
-                            $videoFiles = $request->file("existing_sub_materi.{$smId}.videos", []);
-                            foreach ($smData['videos'] as $vIdx => $vData) {
-                                $tipeVideo = $vData['tipe_video'] ?? 'youtube';
-                                $videoUrl = null;
-                                if ($tipeVideo === 'upload') {
-                                    if (isset($videoFiles[$vIdx]['file']) && $videoFiles[$vIdx]['file']->isValid()) {
-                                        $videoUrl = $videoFiles[$vIdx]['file']->store('modul_video', 'public');
-                                    }
-                                } else {
-                                    $videoUrl = $vData['url'] ?? null;
-                                }
-
-                                if ($videoUrl) {
-                                    $judulVideo = !empty($vData['judul']) ? $vData['judul'] : 'Video Materi ' . ($maxVUrutan + $vIdx + 1);
-                                    ModulSubMateriVideo::create([
-                                        'id_sub_materi' => $subMateri->id_sub_materi,
-                                        'judul_video' => $judulVideo,
-                                        'tipe_video' => $tipeVideo,
-                                        'video_url' => $videoUrl,
-                                        'urutan' => $maxVUrutan + $vIdx + 1,
-                                    ]);
-                                }
-                            }
-                        }
-
-                        // New quiz questions for this existing sub-materi
-                        if ($adaKuis && !empty($smData['soals']) && is_array($smData['soals'])) {
-                            foreach ($smData['soals'] as $sData) {
-                                if (!empty($sData['pertanyaan'])) {
-                                    ModulSoal::create([
-                                        'id_modul' => $modul->id_modul,
-                                        'id_sub_materi' => $subMateri->id_sub_materi,
-                                        'pertanyaan' => $sData['pertanyaan'],
-                                        'opsi_a' => $sData['opsi_a'] ?? '-',
-                                        'opsi_b' => $sData['opsi_b'] ?? '-',
-                                        'opsi_c' => $sData['opsi_c'] ?? '-',
-                                        'opsi_d' => $sData['opsi_d'] ?? '-',
-                                        'kunci_jawaban' => $sData['kunci'] ?? 'a',
-                                    ]);
-                                }
-                            }
-                        }
+                        $this->kumpulkanKontenSubMateri(
+                            $pembimbing,
+                            $modul,
+                            $subMateri,
+                            $smData,
+                            $smFiles,
+                            $adaKuis,
+                            $maxFUrutan,
+                            $maxVUrutan,
+                            $now,
+                            $fileBatch,
+                            $videoBatch,
+                            $soalBatch
+                        );
                     }
                 }
             }
@@ -392,75 +601,66 @@ class PembimbingModulController extends Controller
                         'durasi_kuis' => $durasiKuis,
                     ]);
 
-                    // Files PDF baru
-                    if (isset($newSubFiles[$nIdx]['files'])) {
-                        foreach ($newSubFiles[$nIdx]['files'] as $fIdx => $pdfFile) {
-                            if ($pdfFile && $pdfFile->isValid()) {
-                                $path = $pdfFile->store('modul_pdf', 'public');
-                                $judul = $nData['files_judul'][$fIdx] ?? ($pdfFile->getClientOriginalName() ?: 'Dokumen Materi ' . ($fIdx + 1));
-                                ModulSubMateriFile::create([
-                                    'id_sub_materi' => $subMateri->id_sub_materi,
-                                    'judul_file' => $judul,
-                                    'file_pdf' => $path,
-                                    'urutan' => $fIdx + 1,
-                                ]);
-                            }
-                        }
-                    }
-
-                    // Videos baru
-                    if (!empty($nData['videos']) && is_array($nData['videos'])) {
-                        foreach ($nData['videos'] as $vIdx => $vData) {
-                            $tipeVideo = $vData['tipe_video'] ?? 'youtube';
-                            $videoUrl = null;
-                            if ($tipeVideo === 'upload') {
-                                if (isset($newSubFiles[$nIdx]['videos'][$vIdx]['file']) && $newSubFiles[$nIdx]['videos'][$vIdx]['file']->isValid()) {
-                                    $videoUrl = $newSubFiles[$nIdx]['videos'][$vIdx]['file']->store('modul_video', 'public');
-                                }
-                            } else {
-                                $videoUrl = $vData['url'] ?? null;
-                            }
-
-                            if ($videoUrl) {
-                                $judulVideo = !empty($vData['judul']) ? $vData['judul'] : 'Video Materi ' . ($vIdx + 1);
-                                ModulSubMateriVideo::create([
-                                    'id_sub_materi' => $subMateri->id_sub_materi,
-                                    'judul_video' => $judulVideo,
-                                    'tipe_video' => $tipeVideo,
-                                    'video_url' => $videoUrl,
-                                    'urutan' => $vIdx + 1,
-                                ]);
-                            }
-                        }
-                    }
-
-                    // Soal kuis baru
-                    if ($adaKuis && !empty($nData['soals']) && is_array($nData['soals'])) {
-                        foreach ($nData['soals'] as $sData) {
-                            if (!empty($sData['pertanyaan'])) {
-                                ModulSoal::create([
-                                    'id_modul' => $modul->id_modul,
-                                    'id_sub_materi' => $subMateri->id_sub_materi,
-                                    'pertanyaan' => $sData['pertanyaan'],
-                                    'opsi_a' => $sData['opsi_a'] ?? '-',
-                                    'opsi_b' => $sData['opsi_b'] ?? '-',
-                                    'opsi_c' => $sData['opsi_c'] ?? '-',
-                                    'opsi_d' => $sData['opsi_d'] ?? '-',
-                                    'kunci_jawaban' => $sData['kunci'] ?? 'a',
-                                ]);
-                            }
-                        }
-                    }
+                    $this->kumpulkanKontenSubMateri(
+                        $pembimbing,
+                        $modul,
+                        $subMateri,
+                        $nData,
+                        $newSubFiles[$nIdx] ?? [],
+                        $adaKuis,
+                        0,
+                        0,
+                        $now,
+                        $fileBatch,
+                        $videoBatch,
+                        $soalBatch
+                    );
                 }
             }
 
+            $hasStructuralChanges = $fileBatch !== [] || $videoBatch !== [] || $soalBatch !== [] || ! empty($request->input('new_sub_materi', []));
+            $this->flushBatchKonten($fileBatch, $videoBatch, $soalBatch);
+
             DB::commit();
             $this->hapusGambarBanner($oldBannerToDelete);
-            return redirect()->route('pembimbing.modul.show', $modul->id_modul)->with('success', 'Seluruh perubahan modul pembelajaran berhasil disimpan!');
+
+            $successMsg = 'Seluruh perubahan modul pembelajaran berhasil disimpan!';
+            $redirectUrl = route('pembimbing.modul.show', $modul->id_modul);
+
+            if ($request->expectsJson()) {
+                $modul->refresh();
+                if ($hasStructuralChanges || $request->boolean('from_edit_page')) {
+                    session()->flash('success', $successMsg);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'reload' => $hasStructuralChanges,
+                    'message' => $successMsg,
+                    'redirect_url' => $redirectUrl,
+                    'modul' => [
+                        'judul' => $modul->judul,
+                        'deskripsi' => $modul->deskripsi,
+                        'jp_formatted' => $modul->jp_formatted,
+                        'banner_url' => $modul->banner_url,
+                    ],
+                ]);
+            }
+
+            return redirect()->to($redirectUrl)->with('success', $successMsg);
         } catch (\Exception $e) {
             DB::rollBack();
             $this->hapusGambarBanner($uploadedBannerPath);
-            return back()->withInput()->with('error', 'Gagal menyimpan perubahan modul: ' . $e->getMessage());
+            $errMsg = 'Gagal menyimpan perubahan modul: ' . $e->getMessage();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errMsg,
+                ], 500);
+            }
+
+            return back()->withInput()->with('error', $errMsg);
         }
     }
 

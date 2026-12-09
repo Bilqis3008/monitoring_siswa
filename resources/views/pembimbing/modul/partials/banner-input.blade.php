@@ -70,6 +70,16 @@
                 var resetCheckbox = document.getElementById(uid + '_reset');
                 var badge = document.getElementById(uid + '_badge');
                 var initialSrc = imgPreview ? imgPreview.getAttribute('src') : '';
+                var currentObjectUrl = null;
+                var maxBytes = 2 * 1024 * 1024;
+                var allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+                function revokeObjectUrl() {
+                    if (currentObjectUrl) {
+                        URL.revokeObjectURL(currentObjectUrl);
+                        currentObjectUrl = null;
+                    }
+                }
 
                 function showDefault() {
                     if (imgPreview) imgPreview.classList.add('d-none');
@@ -102,15 +112,25 @@
                     input.addEventListener('change', function () {
                         var file = this.files && this.files[0];
                         if (file) {
+                            if (allowedTypes.indexOf(file.type) === -1 && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+                                alert('Format gambar harus JPG, JPEG, PNG, atau WEBP.');
+                                this.value = '';
+                                return;
+                            }
+                            if (file.size > maxBytes) {
+                                alert('Ukuran gambar maksimal 2 MB. File Anda ' + (file.size / 1048576).toFixed(2) + ' MB.');
+                                this.value = '';
+                                return;
+                            }
                             if (resetCheckbox) resetCheckbox.checked = false;
-                            var reader = new FileReader();
-                            reader.onload = function (ev) {
-                                showImage(ev.target.result, 'Pratinjau Gambar Baru');
-                            };
-                            reader.readAsDataURL(file);
+                            revokeObjectUrl();
+                            currentObjectUrl = URL.createObjectURL(file);
+                            showImage(currentObjectUrl, 'Pratinjau Gambar Baru');
                         } else if (initialSrc && (!resetCheckbox || !resetCheckbox.checked)) {
+                            revokeObjectUrl();
                             showImage(initialSrc, 'Menggunakan Gambar Kustom');
                         } else {
+                            revokeObjectUrl();
                             showDefault();
                         }
                     });

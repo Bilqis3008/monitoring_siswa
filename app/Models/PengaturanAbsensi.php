@@ -26,9 +26,13 @@ class PengaturanAbsensi extends Model
     public static function aktif(): ?self
     {
         try {
-            return Schema::hasTable('pengaturan_absensi') ? static::query()->latest('id_pengaturan')->first() : null;
+            if (function_exists('app') && ! app()->bound('db')) {
+                return null;
+            }
+
+            return static::query()->latest('id_pengaturan')->first();
         } catch (Throwable) {
-            return null; // database bermasalah: absensi tetap jalan dengan nilai bawaan
+            return null; // database bermasalah / unit test tanpa DB: pakai nilai bawaan
         }
     }
 

@@ -149,6 +149,8 @@ Route::middleware('auth')->group(function () {
     // Modul Pembelajaran Pembimbing
     Route::get('/pembimbing/modul', [\App\Http\Controllers\PembimbingModulController::class, 'index'])->name('pembimbing.modul.index');
     Route::get('/pembimbing/modul/tambah', [\App\Http\Controllers\PembimbingModulController::class, 'create'])->name('pembimbing.modul.create');
+    Route::post('/pembimbing/modul/preupload', [\App\Http\Controllers\PembimbingModulController::class, 'preuploadMedia'])->name('pembimbing.modul.preupload');
+    Route::delete('/pembimbing/modul/preupload', [\App\Http\Controllers\PembimbingModulController::class, 'deletePreuploadMedia'])->name('pembimbing.modul.preupload.delete');
     Route::post('/pembimbing/modul', [\App\Http\Controllers\PembimbingModulController::class, 'store'])->name('pembimbing.modul.store');
     Route::get('/pembimbing/modul/{id}', [\App\Http\Controllers\PembimbingModulController::class, 'show'])->name('pembimbing.modul.show');
     Route::get('/pembimbing/modul/{id}/edit', [\App\Http\Controllers\PembimbingModulController::class, 'edit'])->name('pembimbing.modul.edit');

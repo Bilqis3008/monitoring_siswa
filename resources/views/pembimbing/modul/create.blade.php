@@ -87,7 +87,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('pembimbing.modul.store') }}" method="POST" enctype="multipart/form-data" id="formCreateModul">
+            <form action="{{ route('pembimbing.modul.store') }}" method="POST" enctype="multipart/form-data" id="formCreateModul" data-modul-submit-guard="1">
                 @csrf
                 
                 {{-- 1. INFORMASI MODUL --}}
@@ -691,3 +691,4 @@
     updateSubMateriBadges();
 </script>
 @endpush
+@include('pembimbing.modul.partials.submit-guard')

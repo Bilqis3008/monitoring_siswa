@@ -92,8 +92,12 @@ class ModulPembelajaran extends Model
     // Helper to get total quiz questions across all sub-materis
     public function getTotalSoalsAttribute()
     {
+        $rootCount = $this->relationLoaded('soals')
+            ? $this->soals->whereNull('id_sub_materi')->count()
+            : $this->soals()->whereNull('id_sub_materi')->count();
+
         return $this->subMateris->sum(function ($sm) {
             return $sm->soals->count();
-        }) + $this->soals()->whereNull('id_sub_materi')->count();
+        }) + $rootCount;
     }
 }

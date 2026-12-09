@@ -41,7 +41,7 @@ class AturanAbsensi
         $weekendOff = null;
 
         try {
-            if (function_exists('app') && app()->bound('db') && Schema::hasTable('holidays')) {
+            if (function_exists('app') && app()->bound('db')) {
                 $tz = $config['timezone'] ?? 'Asia/Jakarta';
                 (new NationalHolidayService())->ensureYearSynced((int) now($tz)->year);
 
@@ -51,15 +51,14 @@ class AturanAbsensi
                         'description' => $h->description,
                     ];
                 }
-            }
-            if (function_exists('app') && app()->bound('db') && Schema::hasTable('attendance_settings')) {
+
                 $setting = AttendanceSetting::where('key', 'weekend_off')->first();
                 if ($setting) {
                     $weekendOff = ($setting->value === '1' || $setting->value === 'true');
                 }
             }
         } catch (\Throwable $e) {
-            // Fallback aman untuk environment tanpa koneksi DB (mis. unit test).
+            // Fallback aman untuk environment tanpa koneksi DB/tabel (mis. unit test).
         }
 
         return new self($config, $holidays, $weekendOff);

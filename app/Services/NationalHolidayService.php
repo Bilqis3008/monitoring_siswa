@@ -86,10 +86,6 @@ class NationalHolidayService
         }
 
         try {
-            if (! Schema::hasTable('holidays') || ! Schema::hasTable('attendance_settings')) {
-                return;
-            }
-
             $settingKey = "national_holidays_synced_{$year}";
             if (AttendanceSetting::where('key', $settingKey)->exists()) {
                 return;

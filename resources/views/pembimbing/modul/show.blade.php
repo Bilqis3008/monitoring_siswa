@@ -119,7 +119,7 @@
             @endif
 
             {{-- FORM UTAMA UNTUK UPDATE SELURUH PERUBAHAN MODUL (TANPA MODAL POP-UP) --}}
-            <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data" id="formUpdateModul">
+            <form action="{{ route('pembimbing.modul.update', $modul->id_modul) }}" method="POST" enctype="multipart/form-data" id="formUpdateModul" data-modul-submit-guard="1">
                 @csrf
                 @method('PUT')
 
@@ -127,20 +127,22 @@
                 <div class="folder-header-box mb-4 shadow-sm bg-white">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
                         <div class="d-flex align-items-center gap-3">
-                            @if($modul->banner_url)
-                                <img src="{{ $modul->banner_url }}" alt="{{ $modul->judul }}"
-                                     style="width: 96px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0;">
-                            @else
-                                <div style="width: 50px; height: 50px; border-radius: 14px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #2563eb; flex-shrink: 0;">
-                                    <i class="fas fa-folder-open"></i>
-                                </div>
-                            @endif
+                            <div id="modulHeaderThumb">
+                                @if($modul->banner_url)
+                                    <img src="{{ $modul->banner_url }}" alt="{{ $modul->judul }}"
+                                         style="width: 96px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid #e2e8f0;">
+                                @else
+                                    <div style="width: 50px; height: 50px; border-radius: 14px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #2563eb; flex-shrink: 0;">
+                                        <i class="fas fa-folder-open"></i>
+                                    </div>
+                                @endif
+                            </div>
                             <div>
                                 <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-1 small fw-bold">
                                     Modul Pembelajaran
                                 </span>
-                                <h4 class="fw-bold mb-1 text-dark">{{ $modul->judul }}</h4>
-                                <p class="text-muted small mb-0">{{ $modul->deskripsi ?: 'Tidak ada deskripsi modul pembelajaran.' }}</p>
+                                <h4 class="fw-bold mb-1 text-dark" id="modulHeaderTitle">{{ $modul->judul }}</h4>
+                                <p class="text-muted small mb-0" id="modulHeaderDesc">{{ $modul->deskripsi ?: 'Tidak ada deskripsi modul pembelajaran.' }}</p>
                             </div>
                         </div>
                         <div>
@@ -165,7 +167,7 @@
                             <i class="fas fa-tasks text-success"></i> {{ $totalSoal }} Butir Soal Post Test
                         </span>
                         <span class="stat-badge-soft">
-                            <i class="fas fa-clock text-primary"></i> {{ $modul->jp_formatted ? $modul->jp_formatted . ' JP' : 'JP Belum Diatur' }}
+                            <i class="fas fa-clock text-primary"></i> <span id="modulHeaderJp">{{ $modul->jp_formatted ? $modul->jp_formatted . ' JP' : 'JP Belum Diatur' }}</span>
                         </span>
                         <span class="stat-badge-soft">
                             <i class="fas fa-users text-info"></i> {{ $modul->modulSiswas->count() }} Siswa Ditugaskan
@@ -1022,3 +1024,4 @@
     }
 </script>
 @endpush
+@include('pembimbing.modul.partials.submit-guard')

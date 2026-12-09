@@ -307,4 +307,159 @@ class ModulBannerTest extends TestCase
             ])
             ->assertSessionHasErrors('gambar_banner');
     }
+
+    public function test_simpan_dan_update_modul_via_ajax_json_responsif(): void
+    {
+        Storage::fake('public');
+        $pembimbing = $this->createPembimbing();
+
+        $resStore = $this->actingAs($pembimbing)
+            ->postJson(route('pembimbing.modul.store'), [
+                'judul' => 'Modul Cepat AJAX',
+                'deskripsi' => 'Simpan instan',
+                'jam_pelajaran' => 3,
+                'sub_materi' => [
+                    [
+                        'judul' => 'Sub 1',
+                        'ada_kuis' => '1',
+                        'durasi_kuis' => 10,
+                        'soals' => [
+                            ['pertanyaan' => 'Soal A?', 'opsi_a' => 'Ya', 'opsi_b' => 'Tidak', 'opsi_c' => 'Mungkin', 'opsi_d' => 'Bukan', 'kunci' => 'a'],
+                            ['pertanyaan' => 'Soal B?', 'opsi_a' => '1', 'opsi_b' => '2', 'opsi_c' => '3', 'opsi_d' => '4', 'kunci' => 'b'],
+                        ],
+                    ],
+                ],
+            ]);
+
+        $resStore->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $modul = ModulPembelajaran::where('judul', 'Modul Cepat AJAX')->first();
+        $this->assertNotNull($modul);
+        $this->assertSame(2, $modul->soals()->count());
+
+        $resUpdate = $this->actingAs($pembimbing)
+            ->putJson(route('pembimbing.modul.update', $modul->id_modul), [
+                'judul' => 'Modul Cepat AJAX Diperbarui',
+                'deskripsi' => 'Update tanpa reload',
+                'jam_pelajaran' => 5,
+            ]);
+
+        $resUpdate->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'reload' => false,
+                'modul' => [
+                    'judul' => 'Modul Cepat AJAX Diperbarui',
+                    'jp_formatted' => '5',
+                ],
+            ]);
+    }
+
+    public function test_preupload_chunked_video_dan_pdf_langsung_tersimpan(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $pembimbing = $this->createPembimbing();
+        $otherPembimbing = Pembimbing::create([
+            'id_pembimbing' => 'PB02',
+            'nama' => 'Pembimbing Lain',
+            'email' => 'pb2@example.com',
+            'password' => Hash::make('secret123'),
+        ]);
+
+        // 1. Preupload Video dalam 2 potongan chunk
+        $chunk1 = UploadedFile::fake()->createWithContent('profil.mp4', 'CHUNK1_DATA_');
+        $chunk2 = UploadedFile::fake()->createWithContent('profil.mp4', 'CHUNK2_DATA');
+
+        $r1 = $this->actingAs($pembimbing)->postJson(route('pembimbing.modul.preupload'), [
+            'type' => 'video',
+            'upload_id' => 'vid_test_001',
+            'chunk_index' => 0,
+            'total_chunks' => 2,
+            'original_name' => '1. Profil dan Sejarah BPS.mp4',
+            'file' => $chunk1,
+        ]);
+        $r1->assertStatus(200)->assertJson(['success' => true, 'completed' => false]);
+
+        $r2 = $this->actingAs($pembimbing)->postJson(route('pembimbing.modul.preupload'), [
+            'type' => 'video',
+            'upload_id' => 'vid_test_001',
+            'chunk_index' => 1,
+            'total_chunks' => 2,
+            'original_name' => '1. Profil dan Sejarah BPS.mp4',
+            'file' => $chunk2,
+        ]);
+        $r2->assertStatus(200)->assertJson(['success' => true, 'completed' => true]);
+        $videoToken = $r2->json('token');
+        $videoPath = $r2->json('path');
+        Storage::disk('public')->assertExists($videoPath);
+        $this->assertSame('CHUNK1_DATA_CHUNK2_DATA', Storage::disk('public')->get($videoPath));
+
+        // 2. Preupload PDF dalam 1 potongan
+        $pdfChunk = UploadedFile::fake()->create('panduan.pdf', 50, 'application/pdf');
+        $rPdf = $this->actingAs($pembimbing)->postJson(route('pembimbing.modul.preupload'), [
+            'type' => 'pdf',
+            'upload_id' => 'pdf_test_001',
+            'chunk_index' => 0,
+            'total_chunks' => 1,
+            'original_name' => 'panduan.pdf',
+            'file' => $pdfChunk,
+        ]);
+        $rPdf->assertStatus(200)->assertJson(['success' => true, 'completed' => true]);
+        $pdfToken = $rPdf->json('token');
+        $pdfPath = $rPdf->json('path');
+        Storage::disk('public')->assertExists($pdfPath);
+
+        // 3. Pembimbing lain tidak bisa memakai atau menghapus token milik PB01
+        $this->actingAs($otherPembimbing)
+            ->deleteJson(route('pembimbing.modul.preupload.delete'), ['token' => $videoToken])
+            ->assertStatus(200);
+        Storage::disk('public')->assertExists($videoPath);
+
+        // 4. Simpan modul memakai token preupload (tanpa kirim file ulang!)
+        $resSave = $this->actingAs($pembimbing)->postJson(route('pembimbing.modul.store'), [
+            'judul' => 'Modul Video Preupload',
+            'jam_pelajaran' => 2,
+            'sub_materi' => [
+                [
+                    'judul' => 'Sub Materi 1',
+                    'ada_kuis' => '0',
+                    'files_judul' => ['Panduan BPS'],
+                    'files_preupload' => [$pdfToken],
+                    'videos' => [
+                        [
+                            'judul' => 'Profil BPS',
+                            'tipe_video' => 'upload',
+                            'preupload' => $videoToken,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $resSave->assertStatus(200)->assertJson(['success' => true]);
+
+        $modul = ModulPembelajaran::where('judul', 'Modul Video Preupload')->with(['subMateris.files', 'subMateris.videos'])->first();
+        $this->assertNotNull($modul);
+        $this->assertSame($pdfPath, $modul->subMateris->first()->files->first()->file_pdf);
+        $this->assertSame($videoPath, $modul->subMateris->first()->videos->first()->video_url);
+
+        // 5. Hapus preupload oleh pemiliknya menghapus file dari storage
+        $pdfCancel = $this->actingAs($pembimbing)->postJson(route('pembimbing.modul.preupload'), [
+            'type' => 'pdf',
+            'upload_id' => 'pdf_cancel_001',
+            'chunk_index' => 0,
+            'total_chunks' => 1,
+            'original_name' => 'batal.pdf',
+            'file' => UploadedFile::fake()->create('batal.pdf', 20, 'application/pdf'),
+        ]);
+        $cancelPath = $pdfCancel->json('path');
+        Storage::disk('public')->assertExists($cancelPath);
+
+        $this->actingAs($pembimbing)
+            ->deleteJson(route('pembimbing.modul.preupload.delete'), ['token' => $pdfCancel->json('token')])
+            ->assertStatus(200);
+        Storage::disk('public')->assertMissing($cancelPath);
+    }
 }
