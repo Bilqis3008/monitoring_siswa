@@ -138,10 +138,7 @@
                                         @php
                                             $p = $s->penilaians->where('pemberi_nilai', 'Dosen Pembimbing')->first();
                                             
-                                            // Hitung nilai kumulatif (rata-rata sikap + rata-rata kompetensi) / 2
-                                            $sikapAvg = $p ? ($p->penilaianDetails->where('kriteria.tipe', 'sikap_kerja')->avg('skor') ?? 0) : 0;
-                                            $kompetensiAvg = $p ? ($p->penilaianDetails->where('kriteria.tipe', 'kompetensi_keahlian')->avg('skor') ?? 0) : 0;
-                                            $cumulative = ($sikapAvg + $kompetensiAvg) / 2;
+                                            $cumulative = $p ? \App\Models\Penilaian::hitungKumulatif($p->penilaianDetails) : 0;
                                         @endphp
                                         <tr>
                                             <td><strong>{{ $s->nama }}</strong></td>

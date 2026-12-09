@@ -122,7 +122,7 @@ class PembimbingEvaluasiController extends PembimbingBaseController
                 ?? new Penilaian(['nisn' => $siswa->nisn, 'pemberi_nilai' => Penilaian::PEMBIMBING, 'kategori' => $request->kategori]);
 
             $penilaian->fill([
-                'rata_rata' => collect($request->scores)->avg(),
+                'rata_rata' => collect($request->scores)->avg(), // disempurnakan setelah detail tersimpan
                 'komentar' => $request->komentar,
                 'saran' => $request->saran,
             ]);
@@ -137,6 +137,11 @@ class PembimbingEvaluasiController extends PembimbingBaseController
                     'skor' => $score
                 ]);
             }
+
+            // Angka yang sama dipakai di daftar, lembar PDF, halaman peserta, dan sertifikat.
+            $penilaian->update([
+                'rata_rata' => Penilaian::hitungKumulatif($penilaian->penilaianDetails()->with('kriteria')->get()),
+            ]);
 
             if ($request->kategori === Penilaian::KATEGORI_AKHIR) {
                 $siswa->update(['predikat_nilai' => $request->predikat_nilai]);

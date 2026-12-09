@@ -42,6 +42,19 @@ class Penilaian extends Model
         'kategori',
     ];
 
+    /**
+     * Nilai kumulatif: rata-rata tiap kelompok (sikap kerja, kompetensi keahlian), lalu dirata-ratakan.
+     * Kelompok yang tidak punya kriteria tidak ikut dihitung (bukan dianggap nol).
+     */
+    public static function hitungKumulatif($details): float
+    {
+        return (float) collect($details)
+            ->groupBy(fn ($d) => $d->kriteria?->tipe)
+            ->only(['sikap_kerja', 'kompetensi_keahlian'])
+            ->map(fn ($kelompok) => $kelompok->avg('skor'))
+            ->avg();
+    }
+
     public function siswa()
     {
         return $this->belongsTo(Siswa::class, 'nisn', 'nisn');
