@@ -26,6 +26,34 @@
                 </div>
             @endif
 
+            @error('file_sop')
+                <div class="alert alert-danger mb-4" role="alert">{{ $message }}</div>
+            @enderror
+
+            {{-- SOP PENGGUNAAN APLIKASI --}}
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-1"><i class="fas fa-book me-2 text-primary"></i> SOP Penggunaan Aplikasi</h6>
+                    <p class="text-muted small mb-3">
+                        Satu berkas PDF, maksimal 10 MB. Bisa diunduh Admin dan Pembimbing Lapangan dari halaman Home.
+                        Unggah berkas baru untuk mengganti yang lama.
+                    </p>
+                    <form action="{{ route('admin.sop.unggah') }}" method="POST" enctype="multipart/form-data"
+                        class="d-flex flex-wrap gap-2 align-items-center">
+                        @csrf
+                        <input type="file" name="file_sop" accept="application/pdf,.pdf" class="form-control" style="max-width: 360px;" required>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-upload me-1"></i> Unggah SOP</button>
+                        @if ($informasi->file_sop)
+                            <a href="{{ route('sop.unduh') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-file-download me-1"></i> Unduh SOP saat ini
+                            </a>
+                        @else
+                            <span class="text-muted small">Belum ada SOP.</span>
+                        @endif
+                    </form>
+                </div>
+            </div>
+
             {{-- TABS NAVIGATION --}}
             <div class="tabs-wrapper mb-4">
                 <div class="tabs-nav d-flex w-100 gap-2 p-1"
@@ -121,6 +149,11 @@
                                             <div class="col-md-6">
                                                 <label class="label-premium"><i class="fas fa-info-circle me-1"></i> Keterangan Jam</label>
                                                 <input type="text" name="deskripsi_jam_operasional" class="form-control input-premium" value="{{ $informasi->deskripsi_jam_operasional }}" placeholder="Contoh: Senin - Jumat">
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="label-premium"><i class="fas fa-window-minimize me-1"></i> Jam Singkat (baris atas navbar)</label>
+                                                <input type="text" name="jam_singkat" maxlength="60" class="form-control input-premium" value="{{ $informasi->jam_singkat }}" placeholder="Contoh: 07.00 - 16.00 | Senin - Jumat">
+                                                <small class="text-muted">Teks pendek di bagian paling atas halaman. Email di baris itu mengikuti kolom Email di bawah.</small>
                                             </div>
                                         </div>
 

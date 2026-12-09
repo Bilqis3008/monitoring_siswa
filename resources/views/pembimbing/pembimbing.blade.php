@@ -376,6 +376,7 @@
                     </div>
                 </div>
                 <div class="welcome-status">
+                    @include('partials.tombol-sop')
                     <span class="status-indicator-light">
                         <i class="fas fa-circle"></i> Sesi Aktif
                     </span>

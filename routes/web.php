@@ -16,6 +16,7 @@ use App\Http\Controllers\SiswaDashboardController;
 use App\Http\Controllers\SiswaKegiatanController;
 use App\Http\Controllers\SiswaPengajuanController;
 use App\Http\Controllers\SiswaProfilController;
+use App\Http\Controllers\SopController;
 use App\Http\Controllers\SiswaLaporanController;
 use App\Http\Controllers\PembimbingSiswaController;
 use App\Http\Controllers\PembimbingEvaluasiController;
@@ -46,6 +47,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 // Halaman peran (siswa, guru, pembimbing, admin)
 Route::middleware('auth')->group(function () {
+    // SOP penggunaan aplikasi; hak akses dicek di SopController.
+    Route::get('/sop/unduh', [SopController::class, 'unduh'])->name('sop.unduh');
+    Route::post('/admin/sop', [SopController::class, 'unggah'])->name('admin.sop.unggah');
     // Cari data sekolah dari NPSN, dipakai form akun di halaman admin.
     Route::get('/api/schools/{npsn}', [SchoolApiController::class, 'getSchoolByNpsn'])->name('api.schools.show');
     Route::get('/siswa/siswa', [SiswaDashboardController::class, 'dashboard'])->name('siswa.siswa');
