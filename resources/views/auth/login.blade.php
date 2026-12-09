@@ -46,7 +46,7 @@
 
                     @if ($errors->any())
                         <div class="alert alert-danger">
-                            <i class="fas fa-exclamation-circle"></i> Email atau password salah.
+                            <i class="fas fa-exclamation-circle"></i> {{ $errors->first() }}
                         </div>
                     @endif
 

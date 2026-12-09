@@ -15,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -74,9 +76,27 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
         ]);
 
+        // Batasi tebakan sandi per menit: 5x per email dari satu IP, dan 20x per email dari mana pun
+        // (IP bisa dipalsukan lewat header karena aplikasi mempercayai semua proxy).
+        $email = Str::lower($credentials['email']);
+        $batas = ['login:'.sha1($email.'|'.$request->ip()) => 5, 'login:'.sha1($email) => 20];
+
+        foreach ($batas as $kunci => $maks) {
+            if (RateLimiter::tooManyAttempts($kunci, $maks)) {
+                return back()
+                    ->withErrors(['email' => 'Terlalu banyak percobaan masuk. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.'])
+                    ->onlyInput('email');
+            }
+        }
+
         if (Auth::attempt($credentials)) {
+            array_map([RateLimiter::class, 'clear'], array_keys($batas));
             $user = Auth::user();
             
             // Check if user is verified (aktif)
@@ -101,6 +121,10 @@ class AuthController extends Controller
                 'admin' => redirect()->route('admin.admin'),
                 default => redirect()->route('login'),
             };
+        }
+
+        foreach (array_keys($batas) as $kunci) {
+            RateLimiter::hit($kunci, 60);
         }
 
         return back()
