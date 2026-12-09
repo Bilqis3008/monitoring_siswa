@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Absensi;
 use App\Models\Logbook;
 use App\Models\PengajuanSiswa;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,11 @@ class AbsensiManualService
             $p = PengajuanSiswa::whereKey($idPengajuan)->lockForUpdate()->firstOrFail();
             if (! $p->isPending()) {
                 return ['error', 'Pengajuan ini sudah diproses.'];
+            }
+
+            // Menahan pengajuan lama bertanggal masa depan yang terlanjur masuk sebelum ada pengecekan.
+            if (Carbon::parse($p->tanggal)->toDateString() > Carbon::now(config('absensi.timezone'))->toDateString()) {
+                return ['error', 'Tanggal pengajuan ini belum terjadi. Silakan tolak pengajuan ini.'];
             }
 
             $galat = $p->jenis === 'absensi' ? $this->catatAbsensi($p, $pemroses) : $this->catatLogbook($p, $pemroses);

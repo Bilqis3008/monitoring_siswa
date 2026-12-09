@@ -280,6 +280,39 @@ class AturanAbsensi
         return ['boleh' => true, 'status' => null, 'pesan' => ''];
     }
 
+    /**
+     * Cek tanggal pengajuan Absensi Manual: sudah terjadi, di dalam masa magang, dan hari kerja.
+     * Bentrok dengan pengajuan lain dicek di controller.
+     */
+    public function cekTanggalSusulan(
+        CarbonInterface $tanggal,
+        CarbonInterface $hariIni,
+        ?CarbonInterface $mulaiMagang = null,
+        ?CarbonInterface $selesaiMagang = null
+    ): array {
+        $tgl = $tanggal->toDateString();
+
+        if ($tgl > $hariIni->toDateString()) {
+            return $this->tolak('Tanggal yang belum terjadi tidak bisa diajukan.');
+        }
+
+        if ($mulaiMagang && $tgl < $mulaiMagang->toDateString()) {
+            return $this->tolak('Tanggal itu sebelum masa magang Anda dimulai.');
+        }
+
+        if ($selesaiMagang && $tgl > $selesaiMagang->toDateString()) {
+            return $this->tolak('Tanggal itu sesudah masa magang Anda berakhir.');
+        }
+
+        if (! $this->isHariKerja($tanggal)) {
+            $libur = $this->infoLibur($tanggal);
+
+            return $this->tolak('Tanggal itu bukan hari kerja'.($libur ? " ({$libur['title']})" : '').'.');
+        }
+
+        return ['boleh' => true, 'status' => null, 'pesan' => ''];
+    }
+
     /** Teks jadwal untuk ditampilkan di halaman, mis. "06:30 - 12:00". */
     public function jadwalMasuk(): string
     {
