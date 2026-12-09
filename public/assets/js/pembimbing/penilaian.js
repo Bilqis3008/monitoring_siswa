@@ -240,3 +240,20 @@ function setupEditCriteria(el) {
         document.getElementById('edit_urutan').value = el.dataset.urutan;
     }
 }
+
+// Predikat sertifikat hanya diisi pada Penilaian Akhir Magang.
+document.addEventListener('DOMContentLoaded', function () {
+    const kategori = document.getElementById('kategoriPenilaian');
+    const blok = document.getElementById('blokPredikat');
+    if (!kategori || !blok) return;
+
+    const predikat = document.getElementById('predikatNilai');
+    const atur = () => {
+        const akhir = kategori.value === blok.dataset.kategoriAkhir;
+        blok.style.display = akhir ? '' : 'none';
+        predikat.required = akhir;
+        predikat.disabled = !akhir;
+    };
+    kategori.addEventListener('change', atur);
+    atur();
+});

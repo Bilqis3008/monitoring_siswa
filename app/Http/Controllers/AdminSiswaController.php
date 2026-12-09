@@ -408,7 +408,7 @@ class AdminSiswaController extends Controller
             }, 'penilaians.penilaianDetails.kriteria', 'absensis', 'logbooks', 'tahunAjaran'])
             ->firstOrFail();
 
-        $penilaian = $siswa->penilaians->first();
+        $penilaian = $siswa->penilaianUtama()?->load('penilaianDetails.kriteria');
         if (!$penilaian) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['message' => 'Penilaian belum diinputkan oleh Pembimbing.'], 404);
@@ -421,6 +421,7 @@ class AdminSiswaController extends Controller
         $pdf = Pdf::loadView('pembimbing.cetakPenilaian', [
             'pembimbing' => $pembimbing, 
             'siswa' => $siswa,
+            'penilaian' => $penilaian,
             'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'penilaian_pembimbing')->first()
         ]);
         return $pdf->stream($fileName);
@@ -460,6 +461,13 @@ class AdminSiswaController extends Controller
     {
         $this->authorizeReportViewer();
         $siswa = Siswa::where('nisn', $nisn)->firstOrFail();
+
+        if (!$siswa->bolehSertifikat()) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['message' => Siswa::PESAN_SERTIFIKAT_BELUM], 404);
+            }
+            return back()->with('info', Siswa::PESAN_SERTIFIKAT_BELUM);
+        }
 
         $siswa->load(['pembimbing', 'tahunAjaran']);
         $fileName = "Sertifikat_Magang_{$siswa->nisn}.pdf";

@@ -80,7 +80,7 @@ class PembimbingLaporanController extends PembimbingBaseController
             }, 'penilaians.penilaianDetails.kriteria', 'absensis', 'logbooks', 'tahunAjaran'])
             ->firstOrFail();
 
-        $penilaian = $siswa->penilaians->first();
+        $penilaian = $siswa->penilaianUtama()?->load('penilaianDetails.kriteria');
         if (!$penilaian) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['message' => 'Penilaian belum di inputkan oleh Pembimbing.'], 404);
@@ -93,6 +93,7 @@ class PembimbingLaporanController extends PembimbingBaseController
         $pdf = Pdf::loadView('pembimbing.cetakPenilaian', [
             'pembimbing' => $pembimbing, 
             'siswa' => $siswa,
+            'penilaian' => $penilaian,
             'konfigurasi' => KonfigurasiLaporan::where('tipe_laporan', 'penilaian_pembimbing')->first()
         ]);
 
@@ -175,11 +176,11 @@ class PembimbingLaporanController extends PembimbingBaseController
             ->where('id_pembimbing', $user->id_pembimbing)
             ->firstOrFail();
         
-        if ($siswa->status !== 'selesai' && !($siswa->tgl_selesai_magang && Carbon::parse($siswa->tgl_selesai_magang)->lt(Carbon::now()))) {
+        if (!$siswa->bolehSertifikat()) {
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json(['message' => 'Sertifikat tidak tersedia. Siswa belum menyelesaikan magang.'], 404);
+                return response()->json(['message' => Siswa::PESAN_SERTIFIKAT_BELUM], 404);
             }
-            return back()->with('info', 'Sertifikat tidak tersedia. Siswa belum menyelesaikan magang.');
+            return back()->with('info', Siswa::PESAN_SERTIFIKAT_BELUM);
         }
 
         $siswa->load(['pembimbing', 'tahunAjaran']);

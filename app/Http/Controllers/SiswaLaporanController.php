@@ -375,15 +375,8 @@ class SiswaLaporanController extends SiswaBaseController
         /** @var \App\Models\Siswa $user */
         $user = Auth::user();
         
-        // Sertifikat tersedia jika sudah dinilai pembimbing atau status selesai
-        $hasPembimbingPenilaian = $user->penilaians()->where('pemberi_nilai', 'Dosen Pembimbing')->exists() || !empty($user->predikat_nilai);
-
-        $isEligible = ($user->status === 'selesai' && $hasPembimbingPenilaian)
-            || !empty($user->predikat_nilai)
-            || ($user->tgl_selesai_magang && \Carbon\Carbon::parse($user->tgl_selesai_magang)->isPast() && $hasPembimbingPenilaian);
-
-        if (!$isEligible) {
-            return back()->with('info', 'Sertifikat akan tersedia setelah Anda menyelesaikan magang dan mendapatkan penilaian lengkap dari Pembimbing Lapangan.');
+        if (!$user->bolehSertifikat()) {
+            return back()->with('info', \App\Models\Siswa::PESAN_SERTIFIKAT_BELUM);
         }
 
         $user->load(['pembimbing', 'tahunAjaran']);

@@ -81,11 +81,11 @@ class SertifikatPdf
         ];
     }
 
-    /** Nilai rata-rata dari penilaian pembimbing ("85,50"); kosong kalau belum ada penilaian. */
+    /** Nilai rata-rata pada Penilaian Akhir Magang ("85,50"); kosong kalau belum ada. */
     private function nilaiRata(object $siswa): string
     {
         if ($siswa instanceof Siswa) {
-            $rata = $siswa->penilaians()->where('pemberi_nilai', 'Dosen Pembimbing')->avg('rata_rata');
+            $rata = $siswa->penilaianAkhir()?->rata_rata;
         } else {
             $rata = $siswa->nilai_rata ?? null; // objek contoh (pratinjau)
         }

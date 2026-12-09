@@ -29,7 +29,7 @@ class HakAksesPeranTest extends TestCase
     public static function permintaanTerlarang(): array
     {
         return [
-            'siswa memberi predikat' => ['siswa', 'post', '/pembimbing/siswa/123/nilai-sertifikat'],
+            'siswa mengunggah SOP' => ['siswa', 'post', '/admin/sop'],
             'siswa memvalidasi absensi' => ['siswa', 'post', '/pembimbing/absensi/1/validasi'],
             'siswa menilai evaluasi' => ['siswa', 'post', '/pembimbing/evaluasi'],
             'siswa membuka logbook teman' => ['siswa', 'get', '/pembimbing/siswa/123/logbook'],

@@ -137,7 +137,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/pembimbing/siswa', [PembimbingSiswaController::class, 'daftarSiswa'])->name('pembimbing.siswa');
     Route::post('/pembimbing/siswa/{nisn}/assign-modul', [PembimbingSiswaController::class, 'assignModul'])->name('pembimbing.siswa.assignModul');
     Route::post('/pembimbing/siswa/{nisn}/sync-modul', [PembimbingSiswaController::class, 'syncModulSiswa'])->name('pembimbing.siswa.syncModul');
-    Route::post('/pembimbing/siswa/{nisn}/nilai-sertifikat', [PembimbingSiswaController::class, 'updateNilaiSertifikat'])->name('pembimbing.siswa.nilaiSertifikat');
     Route::put('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'updateModulSiswa'])->name('pembimbing.modulSiswa.update');
     Route::delete('/pembimbing/modul-siswa/{id}', [PembimbingSiswaController::class, 'deleteModulSiswa'])->name('pembimbing.modulSiswa.delete');
     Route::get('/pembimbing/siswa/{nisn}/absensi', [PembimbingSiswaController::class, 'absensiSiswa'])->name('pembimbing.absensi');

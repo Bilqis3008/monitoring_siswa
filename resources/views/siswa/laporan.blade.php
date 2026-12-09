@@ -196,10 +196,7 @@
                         <h5 class="page-title mb-1-5">Rekap Penilaian Siswa</h5>
                         
                         @php
-                            $hasPembimbingPenilaian = $penilaians->contains('pemberi_nilai', 'Dosen Pembimbing') || !empty($user->predikat_nilai);
-                            $canDownloadCert = ($user->status == 'selesai' && $hasPembimbingPenilaian)
-                                || !empty($user->predikat_nilai)
-                                || ($user->tgl_selesai_magang && \Carbon\Carbon::parse($user->tgl_selesai_magang)->isPast() && $hasPembimbingPenilaian);
+                            $canDownloadCert = $user->bolehSertifikat();
                         @endphp
 
                         @if($canDownloadCert)
@@ -211,9 +208,7 @@
                                     <div class="flex-grow-1">
                                         <h5 class="m-0 fw-800">Selamat, Sertifikat Magang Tersedia!</h5>
                                         <p class="m-0 opacity-75">
-                                            @if(!empty($user->predikat_nilai))
-                                                Predikat Nilai Kamu: <strong>{{ $user->predikat_nilai }}</strong>. 
-                                            @endif
+                                            Predikat Nilai Kamu: <strong>{{ $user->predikat_nilai }}</strong>.
                                             Kamu dapat melihat dan mengunduh sertifikat magang resmi kamu di bawah ini.
                                         </p>
                                     </div>
@@ -228,7 +223,7 @@
                                 <i class="fas fa-info-circle text-primary fs-4"></i>
                                 <div>
                                     <div class="fw-bold text-dark">Informasi Sertifikat Magang</div>
-                                    <small class="text-muted">Sertifikat magang akan muncul di sini secara otomatis setelah pembimbing memberikan nilai / predikat kelulusan atau masa magang Anda telah selesai.</small>
+                                    <small class="text-muted">{{ \App\Models\Siswa::PESAN_SERTIFIKAT_BELUM }}</small>
                                 </div>
                             </div>
                         @endif

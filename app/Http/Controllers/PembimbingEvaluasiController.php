@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Siswa;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use App\Models\Penilaian;
 use App\Models\PenilaianDetail;
 use App\Models\KriteriaPenilaian;
@@ -24,7 +26,7 @@ class PembimbingEvaluasiController extends PembimbingBaseController
             ->with(['penilaians' => function ($q) {
                 $q->where('pemberi_nilai', 'Dosen Pembimbing')
                   ->with('penilaianDetails.kriteria')
-                  ->orderBy('created_at', 'desc');
+                  ->orderBy('updated_at', 'desc');
             }]);
 
         if ($search) {
@@ -70,7 +72,8 @@ class PembimbingEvaluasiController extends PembimbingBaseController
         $penilaian = Penilaian::where('nisn', $nisn)
             ->where('pemberi_nilai', 'Dosen Pembimbing')
             ->with('penilaianDetails.kriteria')
-            ->orderBy('created_at', 'desc')
+            ->orderBy('updated_at', 'desc')
+            ->orderBy('id_penilaian', 'desc')
             ->first();
 
         $kriteriaKustom = $this->ensureKriteriaExists($pembimbing->id_pembimbing);
@@ -86,43 +89,59 @@ class PembimbingEvaluasiController extends PembimbingBaseController
     {
         $request->validate([
             'nisn' => 'required|exists:siswa,nisn',
-            'kategori' => 'required|string',
+            'kategori' => ['required', Rule::in(Penilaian::KATEGORI)],
+            // Predikat sertifikat hanya diisi pada penilaian akhir.
+            'predikat_nilai' => ['nullable', 'required_if:kategori,'.Penilaian::KATEGORI_AKHIR, Rule::in(array_keys(Penilaian::PREDIKAT))],
             'komentar' => 'nullable|string',
             'saran' => 'nullable|string',
             'scores' => 'required|array',
             'scores.*' => 'required|numeric|min:0|max:100',
+        ], [
+            'predikat_nilai.required_if' => 'Predikat sertifikat wajib dipilih untuk Penilaian Akhir Magang.',
+            'scores.required' => 'Belum ada nilai. Tambahkan kriteria penilaian terlebih dahulu.',
         ]);
 
         /** @var \App\Models\Pembimbing $pembimbing */
         $pembimbing = Auth::user();
 
-        $isMySiswa = Siswa::where('nisn', $request->nisn)
+        $siswa = Siswa::where('nisn', $request->nisn)
             ->where('id_pembimbing', $pembimbing->id_pembimbing)
-            ->exists();
+            ->first();
 
-        if (!$isMySiswa) {
+        if (!$siswa) {
             return redirect()->back()->with('error', 'Akses ditolak.');
         }
 
-        $allScores = collect($request->scores);
-        $avg = $allScores->avg();
+        DB::transaction(function () use ($request, $siswa) {
+            // Menyimpan ulang kategori yang sama memperbarui data lama, bukan menambah data baru.
+            $penilaian = Penilaian::where('nisn', $siswa->nisn)
+                ->where('pemberi_nilai', Penilaian::PEMBIMBING)
+                ->where('kategori', $request->kategori)
+                ->latest('updated_at')->latest('id_penilaian')
+                ->first()
+                ?? new Penilaian(['nisn' => $siswa->nisn, 'pemberi_nilai' => Penilaian::PEMBIMBING, 'kategori' => $request->kategori]);
 
-        $penilaian = Penilaian::create([
-            'nisn' => $request->nisn,
-            'pemberi_nilai' => 'Dosen Pembimbing',
-            'rata_rata' => $avg,
-            'kategori' => $request->kategori,
-            'komentar' => $request->komentar,
-            'saran' => $request->saran,
-        ]);
-
-        foreach ($request->scores as $kriteriaId => $score) {
-            PenilaianDetail::create([
-                'id_penilaian' => $penilaian->id_penilaian,
-                'id_kriteria' => $kriteriaId,
-                'skor' => $score
+            $penilaian->fill([
+                'rata_rata' => collect($request->scores)->avg(),
+                'komentar' => $request->komentar,
+                'saran' => $request->saran,
             ]);
-        }
+            $penilaian->updated_at = now();
+            $penilaian->save();
+
+            $penilaian->penilaianDetails()->delete();
+            foreach ($request->scores as $kriteriaId => $score) {
+                PenilaianDetail::create([
+                    'id_penilaian' => $penilaian->id_penilaian,
+                    'id_kriteria' => $kriteriaId,
+                    'skor' => $score
+                ]);
+            }
+
+            if ($request->kategori === Penilaian::KATEGORI_AKHIR) {
+                $siswa->update(['predikat_nilai' => $request->predikat_nilai]);
+            }
+        });
 
         return redirect()->route('pembimbing.evaluasi')->with('success', 'Penilaian berhasil disimpan.');
     }

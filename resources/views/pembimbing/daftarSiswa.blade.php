@@ -140,24 +140,16 @@
                                                     <i class="fas fa-award me-1"></i> {{ $siswa->predikat_nilai }}
                                                 </span>
                                                 <div>
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 btn-modal-nilai"
-                                                        data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
-                                                        data-nisn="{{ $siswa->nisn }}"
-                                                        data-nama="{{ $siswa->nama }}"
-                                                        data-nilai="{{ $siswa->predikat_nilai }}"
-                                                        title="Ubah Nilai Sertifikat">
+                                                    <a href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1"
+                                                        title="Ubah di form penilaian">
                                                         <i class="fas fa-edit"></i> Ubah
-                                                    </button>
+                                                    </a>
                                                 </div>
                                             @else
-                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-modal-nilai"
-                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
-                                                    data-nisn="{{ $siswa->nisn }}"
-                                                    data-nama="{{ $siswa->nama }}"
-                                                    data-nilai=""
-                                                    title="Beri Nilai Sertifikat">
-                                                    <i class="fas fa-plus-circle me-1"></i> Beri Nilai
-                                                </button>
+                                                <a href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1"
+                                                        title="Isi penilaian dan predikat">
+                                                        <i class="fas fa-plus-circle me-1"></i> Beri Nilai
+                                                    </a>
                                             @endif
                                         </td>
                                         <td class="text-center align-middle pe-3">
@@ -360,24 +352,16 @@
                                                     <i class="fas fa-award me-1"></i> {{ $siswa->predikat_nilai }}
                                                 </span>
                                                 <div>
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 btn-modal-nilai"
-                                                        data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
-                                                        data-nisn="{{ $siswa->nisn }}"
-                                                        data-nama="{{ $siswa->nama }}"
-                                                        data-nilai="{{ $siswa->predikat_nilai }}"
-                                                        title="Ubah Nilai Sertifikat">
+                                                    <a href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1"
+                                                        title="Ubah di form penilaian">
                                                         <i class="fas fa-edit"></i> Ubah
-                                                    </button>
+                                                    </a>
                                                 </div>
                                             @else
-                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 btn-modal-nilai"
-                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
-                                                    data-nisn="{{ $siswa->nisn }}"
-                                                    data-nama="{{ $siswa->nama }}"
-                                                    data-nilai=""
-                                                    title="Beri Nilai Sertifikat">
-                                                    <i class="fas fa-plus-circle me-1"></i> Beri Nilai
-                                                </button>
+                                                <a href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1"
+                                                        title="Isi penilaian dan predikat">
+                                                        <i class="fas fa-plus-circle me-1"></i> Beri Nilai
+                                                    </a>
                                             @endif
                                         </td>
                                         <td class="text-end pe-4">
@@ -426,14 +410,11 @@
                                                     data-url="{{ route('pembimbing.laporan.cetak', $siswa->nisn) }}">
                                                     <i class="fas fa-user-check"></i>
                                                 </button> --}}
-                                                <button class="btn-small btn-preview-pdf btn-modal-nilai" title="Beri / Ubah Nilai Sertifikat"
-                                                    data-bs-toggle="modal" data-bs-target="#modalBeriNilaiSertifikat"
-                                                    data-nisn="{{ $siswa->nisn }}"
-                                                    data-nama="{{ $siswa->nama }}"
-                                                    data-nilai="{{ $siswa->predikat_nilai }}"
+                                                <a class="btn-small text-decoration-none" title="Penilaian dan Predikat"
+                                                    href="{{ route('pembimbing.evaluasi.input', $siswa->nisn) }}"
                                                     style="background: #fef3c7; color: #b45309;">
                                                     <i class="fas fa-award"></i>
-                                                </button>
+                                                </a>
                                                 <button class="btn-small btn-preview-pdf" title="Laporan Akhir Siswa"
                                                     data-url="{{ route('pembimbing.siswa.cetakLaporan', $siswa->nisn) }}">
                                                     <i class="fas fa-file-pdf"></i>
@@ -939,52 +920,6 @@
         </div>
     </div>
 
-    {{-- Modal Beri / Ubah Nilai Sertifikat Magang --}}
-    <div class="modal fade" id="modalBeriNilaiSertifikat" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-                <div class="modal-header text-white p-3 px-4" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 20px 20px 0 0;">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="fas fa-award fs-5"></i>
-                        <h6 class="modal-title fw-bold mb-0">Nilai & Predikat Sertifikat Magang</h6>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <form id="formNilaiSertifikat" method="POST">
-                    @csrf
-                    <div class="modal-body p-4">
-                        <div class="mb-3 p-3 rounded-4 bg-light border">
-                            <span class="text-muted small d-block">Peserta Magang:</span>
-                            <h6 class="fw-bold text-dark mb-1" id="nilai_siswa_nama">-</h6>
-                            <span class="badge bg-secondary-subtle text-secondary small" id="nilai_siswa_nisn">-</span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-dark">Pilih Nilai / Predikat Sertifikat</label>
-                            <select name="predikat_nilai" id="select_predikat_nilai" class="form-select rounded-3 py-2" required>
-                                <option value="">-- Pilih Nilai --</option>
-                                <option value="A — Sangat Baik">A — Sangat Baik (90 - 100)</option>
-                                <option value="B — Baik">B — Baik (80 - 89)</option>
-                                <option value="C — Cukup">C — Cukup (70 - 79)</option>
-                                <option value="D — Kurang">D — Kurang (< 70)</option>
-                            </select>
-                            <small class="text-muted mt-2 d-block">
-                                <i class="fas fa-info-circle text-primary me-1"></i>
-                                Nilai dan predikat ini akan secara otomatis tercetak pada <strong>sertifikat magang resmi</strong> siswa yang bersangkutan.
-                            </small>
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 p-3 px-4 bg-light" style="border-radius: 0 0 20px 20px;">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4 shadow-sm">
-                            <i class="fas fa-save me-1"></i> Simpan Nilai
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     @push('scripts')
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
         <script src="{{ asset('assets/js/pembimbing/daftarSiswa.js') }}"></script>
@@ -1217,24 +1152,6 @@
                     });
                 });
             }
-
-            // Listener untuk tombol Nilai Sertifikat Siswa
-            document.querySelectorAll('.btn-modal-nilai').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const nisn = this.dataset.nisn;
-                    const nama = this.dataset.nama;
-                    const nilai = this.dataset.nilai;
-
-                    document.getElementById('nilai_siswa_nama').textContent = nama;
-                    document.getElementById('nilai_siswa_nisn').textContent = 'NISN: ' + nisn;
-                    document.getElementById('formNilaiSertifikat').action = '/pembimbing/siswa/' + nisn + '/nilai-sertifikat';
-                    
-                    const selectEl = document.getElementById('select_predikat_nilai');
-                    if (selectEl) {
-                        selectEl.value = nilai || '';
-                    }
-                });
-            });
         </script>
     @endpush
 @endsection
