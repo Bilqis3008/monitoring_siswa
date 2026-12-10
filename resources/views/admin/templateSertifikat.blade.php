@@ -56,7 +56,7 @@
                 Template saat ini: <strong>{{ $template->nama_asli }}</strong> ({{ $template->lebar_px }}×{{ $template->tinggi_px }} px),
                 diperbarui {{ $template->updated_at->translatedFormat('d M Y H:i') }}.
             </div>
-            <img src="{{ route('admin.templateSertifikat.gambar') }}?v={{ $template->updated_at->timestamp }}" alt="Template yang sedang dipakai" class="img-fluid border rounded" style="max-width: 420px;">
+            <img src="{{ route('admin.templateSertifikat.gambar') }}?v={{ $template->updated_at->timestamp }}" alt="Template yang sedang dipakai" class="img-fluid border rounded" style="max-width: min(420px, 100%); height: auto;">
             <form method="POST" action="{{ route('admin.templateSertifikat.hapus') }}" class="mt-2"
                 onsubmit="return confirm('Hapus template? Sertifikat akan kembali memakai latar bawaan.')">
                 @csrf

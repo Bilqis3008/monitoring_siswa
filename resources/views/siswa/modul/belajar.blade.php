@@ -250,7 +250,7 @@
     <div class="content-card-white p-3 mb-4">
         @if($isSubMode)
             <div class="text-center mb-3">
-                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold small">
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold small text-wrap lh-base">
                     Sedang Mempelajari: {{ $activeSubMateri->judul }}
                 </span>
                 @if(!empty($activeSubMateri->deskripsi))

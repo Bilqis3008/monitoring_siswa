@@ -296,11 +296,11 @@
                 </div>
 
                 {{-- ACTION BUTTONS --}}
-                <div class="p-4 bg-white rounded-4 border shadow-sm d-flex justify-content-between align-items-center">
+                <div class="p-4 bg-white rounded-4 border shadow-sm d-flex flex-wrap gap-2 justify-content-between align-items-center">
                     <button type="button" class="btn btn-outline-primary rounded-pill px-4 fw-bold" id="btnTambahSubMateriBawah">
                         <i class="fas fa-folder-plus me-1"></i> Tambah Sub Materi Lainnya
                     </button>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2 ms-auto justify-content-end">
                         <a href="{{ route('pembimbing.modul.index') }}" class="btn btn-light rounded-pill px-4">Batal</a>
                         <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-sm">
                             <i class="fas fa-save me-2"></i> Simpan Folder Modul

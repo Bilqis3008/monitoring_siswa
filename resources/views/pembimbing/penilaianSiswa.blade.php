@@ -4,7 +4,7 @@
 @section('body-class', 'dashboard-page pembimbing-page')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/dosen/penilaianSiswa-dosen.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dosen/penilaianSiswa-dosen.css') }}?v={{ filemtime(public_path('assets/css/dosen/penilaianSiswa-dosen.css')) }}">
 @endpush
 
 @section('body')

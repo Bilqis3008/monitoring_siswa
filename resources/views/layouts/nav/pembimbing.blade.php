@@ -52,10 +52,14 @@
                     @php
                         $pbPendingCount = 0;
                         $pbPendingLaporanCount = 0;
+                        $pbPendingLogbookCount = 0;
                         if (auth()->check() && auth()->user() instanceof \App\Models\Pembimbing) {
                             try {
                                 $pbId = auth()->user()->id_pembimbing;
                                 $pbPendingCount = \App\Models\PengajuanSiswa::where('status', 'pending')
+                                    ->whereHas('siswa', fn ($q) => $q->where('id_pembimbing', $pbId))
+                                    ->count();
+                                $pbPendingLogbookCount = \App\Models\Logbook::where('status', 'pending')
                                     ->whereHas('siswa', fn ($q) => $q->where('id_pembimbing', $pbId))
                                     ->count();
                                 $pbPendingLaporanCount = \App\Models\LaporanAkhir::where('status', 'pending')
@@ -71,8 +75,8 @@
                         <a class="nav-link {{ Route::is('pembimbing.pengajuan') ? 'active' : '' }}"
                             href="{{ route('pembimbing.pengajuan') }}">
                             Persetujuan
-                            @if($pbPendingCount > 0)
-                                <span class="badge bg-danger rounded-pill ms-1" style="font-size: 0.7rem; padding: 0.25em 0.55em; vertical-align: text-top;">{{ $pbPendingCount }}</span>
+                            @if($pbPendingCount + $pbPendingLogbookCount > 0)
+                                <span class="badge bg-danger rounded-pill ms-1" style="font-size: 0.7rem; padding: 0.25em 0.55em; vertical-align: text-top;">{{ $pbPendingCount + $pbPendingLogbookCount }}</span>
                             @endif
                         </a>
                     </li>

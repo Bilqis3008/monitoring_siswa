@@ -332,3 +332,16 @@ body.admin-page {
 }
 
 .btn-remove-misi:hover { color: #dc2626; transform: scale(1.1); }
+
+/* HP: tab boleh turun baris */
+@media (max-width: 575.98px) {
+    .tabs-nav {
+        flex-wrap: wrap;
+    }
+
+    .tabs-nav .tab-button {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 8px 12px;
+    }
+}

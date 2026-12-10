@@ -246,7 +246,8 @@
 .avatar-wrapper {
     width: 3rem;
     height: 3rem;
-    background: var(--primary-gradient);
+    flex-shrink: 0;
+    background: var(--primary-gradient, var(--primary));
     color: white;
     border-radius: 50%;
     display: flex;

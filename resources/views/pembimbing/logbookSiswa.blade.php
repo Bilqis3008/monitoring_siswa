@@ -4,7 +4,7 @@
 @section('body-class', 'dosen-page')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/dosen/logbook.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dosen/logbook.css') }}?v={{ filemtime(public_path('assets/css/dosen/logbook.css')) }}">
 @endpush
 
 @section('body')

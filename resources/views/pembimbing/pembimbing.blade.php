@@ -248,6 +248,12 @@
                 margin: 0 auto 15px auto;
             }
         }
+        @media (max-width: 575.98px) {
+            .student-progress-row { flex-wrap: wrap; gap: 10px; }
+            .student-progress-row > div:first-child { min-width: 0 !important; width: 100%; }
+            .welcome-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+            .welcome-status .status-indicator-light { white-space: nowrap; }
+        }
         /* =============================================
            UNIFIED TYPOGRAPHY & ICON PRESERVATION
            Matches BPS Section & preserves Font Awesome
