@@ -768,3 +768,14 @@ textarea.form-control {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
+
+/* HP: empat tab disusun dua baris */
+@media (max-width: 767px) {
+    .tabs-nav {
+        flex-wrap: wrap;
+    }
+
+    .tab-button {
+        flex: 1 1 45%;
+    }
+}

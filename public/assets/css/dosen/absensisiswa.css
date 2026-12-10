@@ -797,3 +797,11 @@ body.dosen-page {
         flex-direction: column;
     }
 }
+
+/* HP: tombol filter dan "Setujui Semua" turun baris */
+@media (max-width: 575.98px) {
+    .header-actions,
+    .header-actions .filter-group {
+        flex-wrap: wrap;
+    }
+}

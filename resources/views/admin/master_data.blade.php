@@ -4,7 +4,7 @@
 @section('body-class', 'dashboard-page admin-page')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/admin/master-data.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/admin/master-data.css') }}?v={{ filemtime(public_path('assets/css/admin/master-data.css')) }}">
     <link rel="stylesheet" href="{{ asset('assets/css/admin/kelola-modals.css') }}">
 @endpush
 
