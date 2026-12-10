@@ -4,7 +4,7 @@
 @section('body-class', 'pengajuan-page pembimbing-page')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/dosen/pengajuanSiswa.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dosen/pengajuanSiswa.css') }}?v={{ filemtime(public_path('assets/css/dosen/pengajuanSiswa.css')) }}">
 @endpush
 
 @section('body')
@@ -14,7 +14,7 @@
         <div class="page-header animate-fade-in">
             <div class="header-content">
                 <h3 class="header-title">Persetujuan Pengajuan Siswa<span class="dot-primary">.</span></h3>
-                <p class="header-subtitle">Kelola persetujuan koreksi absensi dan keterlambatan siswa bimbingan Anda.</p>
+                <p class="header-subtitle">Setujui absensi manual dan logbook siswa bimbingan Anda di satu tempat.</p>
             </div>
         </div>
 
@@ -33,16 +33,29 @@
             </div>
         @endif
 
+        <div class="d-flex flex-wrap gap-2 mb-3 animate-fade-in">
+            @foreach (['absensi' => 'Absensi Manual', 'logbook' => 'Logbook'] as $kunci => $label)
+                <a class="btn rounded-pill fw-bold px-3 {{ $jenis === $kunci ? 'btn-primary' : 'btn-outline-primary bg-white text-primary' }}"
+                    href="{{ route('pembimbing.pengajuan', ['jenis' => $kunci]) }}">
+                    {{ $label }}
+                    @if ($jumlahPending[$kunci] > 0)
+                        <span class="badge bg-danger rounded-pill ms-1">{{ $jumlahPending[$kunci] }}</span>
+                    @endif
+                </a>
+            @endforeach
+        </div>
+
         <div class="filter-card animate-fade-in">
             <div class="filter-body">
                 <form action="{{ route('pembimbing.pengajuan') }}" method="GET" class="filter-form">
+                    <input type="hidden" name="jenis" value="{{ $jenis }}">
                     <div class="filter-group">
                         <label class="filter-label">Filter Status</label>
                         <select name="status" class="premium-select filter-glow" onchange="this.form.submit()">
                             <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Menunggu Persetujuan</option>
                             <option value="valid" {{ request('status') == 'valid' ? 'selected' : '' }}>Disetujui</option>
                             <option value="ditolak" {{ request('status') == 'ditolak' ? 'selected' : '' }}>Ditolak</option>
-                            <option value="semua" {{ request('status') == 'semua' ? 'selected' : '' }}>Semua Pengajuan</option>
+                            <option value="semua" {{ request('status') == 'semua' ? 'selected' : '' }}>Semua</option>
                         </select>
                     </div>
                 </form>
@@ -55,11 +68,13 @@
                     <div class="icon-circle-premium">
                         <i class="fas fa-tasks"></i>
                     </div>
-                    <h5 class="card-title-premium">Daftar Pengajuan</h5>
+                    <h5 class="card-title-premium">{{ $jenis === 'logbook' ? 'Daftar Logbook' : 'Daftar Pengajuan' }}</h5>
                 </div>
             </div>
             <div class="table-body">
-                @if($pengajuans->isEmpty())
+                @if($jenis === 'logbook')
+                    @include('pembimbing.partials.persetujuanLogbook')
+                @elseif($pengajuans->isEmpty())
                     <div class="empty-state">
                         <div class="empty-icon-wrapper">
                             <i class="fas fa-clipboard-check"></i>
@@ -198,9 +213,7 @@
             </div>
             
             <div class="table-footer">
-                @if(method_exists($pengajuans, 'links'))
-                    {{ $pengajuans->links() }}
-                @endif
+                {{ ($jenis === 'logbook' ? $logbooks : $pengajuans)->links() }}
             </div>
             
         </div>

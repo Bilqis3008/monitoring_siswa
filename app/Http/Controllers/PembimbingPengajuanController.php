@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pembimbing;
+use App\Models\Logbook;
 use App\Models\PengajuanSiswa;
 use App\Services\AbsensiManualService;
 use Illuminate\Http\Request;
@@ -11,12 +11,31 @@ use Illuminate\Support\Facades\Auth;
 class PembimbingPengajuanController extends PembimbingBaseController
 {
     /**
-     * Menampilkan daftar pengajuan (Absensi Manual) dari siswa binaan.
+     * Satu halaman persetujuan untuk siswa binaan: absensi manual dan logbook.
      */
     public function pengajuanSiswa(Request $request)
     {
         $pembimbing = $this->pastikanPembimbing();
         $status = $request->input('status', 'pending');
+        $jenis = $request->input('jenis') === 'logbook' ? 'logbook' : 'absensi';
+        $milikSaya = fn ($q) => $q->where('id_pembimbing', $pembimbing->id_pembimbing);
+
+        $jumlahPending = [
+            'absensi' => PengajuanSiswa::where('status', 'pending')->whereHas('siswa', $milikSaya)->count(),
+            'logbook' => rescue(fn () => Logbook::where('status', 'pending')->whereHas('siswa', $milikSaya)->count(), 0, false),
+        ];
+
+        // Pilihan filter dipakai bersama; logbook memakai nama status yang berbeda.
+        $statusLogbook = ['pending' => 'pending', 'valid' => 'verified', 'ditolak' => 'rejected'][$status] ?? null;
+        $logbooks = $jenis === 'logbook'
+            ? Logbook::whereHas('siswa', $milikSaya)
+                ->with('siswa')
+                ->when($statusLogbook, fn ($q) => $q->where('status', $statusLogbook))
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id_kegiatan')
+                ->paginate(15)
+                ->withQueryString()
+            : null;
 
         $pengajuans = PengajuanSiswa::whereHas('siswa', function ($q) use ($pembimbing) {
                 $q->where('id_pembimbing', $pembimbing->id_pembimbing);
@@ -32,7 +51,7 @@ class PembimbingPengajuanController extends PembimbingBaseController
             ->paginate(15)
             ->withQueryString();
 
-        return view('pembimbing.pengajuanSiswa', compact('pembimbing', 'pengajuans', 'status'));
+        return view('pembimbing.pengajuanSiswa', compact('pembimbing', 'pengajuans', 'logbooks', 'status', 'jenis', 'jumlahPending'));
     }
 
     /**
