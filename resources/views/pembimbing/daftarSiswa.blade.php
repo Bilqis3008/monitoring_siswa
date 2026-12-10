@@ -944,7 +944,7 @@
                     const assigned = JSON.parse(this.dataset.assigned || '[]');
 
                     document.getElementById('assign_siswa_nama').textContent = nama + ' (' + nisn + ')';
-                    document.getElementById('formAssignModul').action = '/pembimbing/siswa/' + nisn + '/assign-modul';
+                    document.getElementById('formAssignModul').action = '{{ url('/pembimbing/siswa') }}/' + nisn + '/assign-modul';
 
                     let availableCount = 0;
                     document.querySelectorAll('.modul-option-label').forEach(label => {
@@ -1076,7 +1076,7 @@
                     const firstSelesai = this.dataset.firstSelesai || '';
 
                     document.getElementById('checklist_siswa_nama').textContent = nama + ' (' + nisn + ')';
-                    document.getElementById('formChecklistModul').action = '/pembimbing/siswa/' + nisn + '/sync-modul';
+                    document.getElementById('formChecklistModul').action = '{{ url('/pembimbing/siswa') }}/' + nisn + '/sync-modul';
 
                     const tglMulaiEl   = document.getElementById('checklist_tgl_mulai');
                     const tglSelesaiEl = document.getElementById('checklist_tgl_selesai');

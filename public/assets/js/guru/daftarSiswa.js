@@ -283,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if(d.surat_balasan && d.surat_balasan !== 'null' && d.surat_balasan !== '') {
             suratBalasanText.classList.add('d-none');
             viewSuratBtn.classList.remove('d-none');
-            viewSuratBtn.setAttribute('data-url', `/storage/${d.surat_balasan}`);
+            viewSuratBtn.setAttribute('data-url', `${window.BASE_URL}/storage/${d.surat_balasan}`);
         } else {
             suratBalasanText.classList.remove('d-none');
             suratBalasanText.innerText = 'Belum diunggah';

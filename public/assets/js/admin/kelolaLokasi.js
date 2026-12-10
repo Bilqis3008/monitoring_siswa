@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     editButtons.forEach(btn => {
         btn.addEventListener('click', function() {
             const id = this.dataset.id;
-            editForm.action = `/admin/lokasi/${id}`;
+            editForm.action = `${window.BASE_URL}/admin/lokasi/${id}`;
             
             document.getElementById('edit_nama').value = this.dataset.nama;
             document.getElementById('edit_lat').value = this.dataset.lat;
