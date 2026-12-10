@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
 use App\Models\LaporanAkhir;
 use App\Models\Siswa;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +100,7 @@ class PembimbingEvaluasiController extends PembimbingBaseController
             abort(403, 'Akses ditolak.');
         }
 
-        $path = storage_path('app/public/' . $laporan->file);
+        $path = Storage::disk('public')->path($laporan->file);
         if (! file_exists($path)) {
             abort(404, 'File laporan akhir tidak ditemukan.');
         }

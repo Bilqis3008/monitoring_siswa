@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
 use App\Models\Siswa;
 use App\Models\KonfigurasiLaporan;
 use Illuminate\Http\Request;
@@ -154,7 +155,7 @@ class PembimbingLaporanController extends PembimbingBaseController
             return back()->with('warning', 'Laporan akhir belum di inputkan oleh siswa.');
         }
 
-        $path = storage_path('app/public/' . $laporanAkhir->file);
+        $path = Storage::disk('public')->path($laporanAkhir->file);
         if (!file_exists($path)) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['message' => 'File laporan tidak ditemukan di server.'], 404);

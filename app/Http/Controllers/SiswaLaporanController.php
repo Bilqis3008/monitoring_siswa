@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
 use App\Models\Absensi;
 use App\Models\KonfigurasiLaporan;
 use App\Models\Siswa;
@@ -93,7 +94,7 @@ class SiswaLaporanController extends SiswaBaseController
             return abort(404, 'Laporan tidak ditemukan.');
         }
 
-        $path = storage_path('app/public/' . $laporanAkhir->file);
+        $path = Storage::disk('public')->path($laporanAkhir->file);
         if (!file_exists($path)) {
             return abort(404, 'File laporan tidak ditemukan.');
         }

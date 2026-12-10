@@ -925,7 +925,7 @@ class PembimbingModulController extends Controller
             ->where('id_file', $id_file)
             ->firstOrFail();
 
-        $path = storage_path('app/public/' . $file->file_pdf);
+        $path = Storage::disk('public')->path($file->file_pdf);
         if (!file_exists($path)) {
             abort(404, 'File PDF tidak ditemukan.');
         }
@@ -943,7 +943,7 @@ class PembimbingModulController extends Controller
             ->where('id_video', $id_video)
             ->firstOrFail();
 
-        $path = storage_path('app/public/' . $video->video_url);
+        $path = Storage::disk('public')->path($video->video_url);
         if (!file_exists($path)) {
             abort(404, 'File video tidak ditemukan.');
         }
@@ -965,7 +965,7 @@ class PembimbingModulController extends Controller
 
         // If modul has file_pdf
         if ($modul->file_pdf) {
-            $path = storage_path('app/public/' . $modul->file_pdf);
+            $path = Storage::disk('public')->path($modul->file_pdf);
             if (file_exists($path)) {
                 return response()->file($path, [
                     'Content-Type' => 'application/pdf',
@@ -977,7 +977,7 @@ class PembimbingModulController extends Controller
         // Or fallback to first sub materi file
         $firstFile = ModulSubMateriFile::whereHas('subMateri', fn($q) => $q->where('id_modul', $modul->id_modul))->first();
         if ($firstFile) {
-            $path = storage_path('app/public/' . $firstFile->file_pdf);
+            $path = Storage::disk('public')->path($firstFile->file_pdf);
             if (file_exists($path)) {
                 return response()->file($path, [
                     'Content-Type' => 'application/pdf',

@@ -15,6 +15,9 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // true di hosting yang tidak bisa menjalankan queue:work terus-menerus
+    'lewat_jadwal' => env('QUEUE_LEWAT_JADWAL', false),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections

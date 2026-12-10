@@ -1,0 +1,5 @@
+# Folder berkas unggahan: jangan tampilkan daftar isi, jangan jalankan skrip
+Options -Indexes
+<FilesMatch "\.(?i:php\d?|phtml|phar)$">
+    Require all denied
+</FilesMatch>
