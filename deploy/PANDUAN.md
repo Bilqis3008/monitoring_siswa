@@ -35,23 +35,23 @@ Hasil di `deploy/hasil/`: `simagangv2_app.zip` dan `simagangv2_public.zip`.
 Di `simagangv2_app`, salin `env.contoh` menjadi `.env`, lalu isi `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`. Biarkan `WA_MODE=log` selama uji coba.
 
 ## 5. Terminal cPanel
-Pastikan dulu PHP 8.3 ada:
+Pakai PHP milik cPanel (`ea-php83`). Yang di `/opt/alt/php83` kekurangan ekstensi di Terminal. Pastikan dulu ada:
 ```text
-/opt/alt/php83/usr/bin/php -v
+/opt/cpanel/ea-php83/root/usr/bin/php -v
 ```
 Lalu, satu per satu:
 ```text
 cd /home/NAMA_AKUN/simagangv2_app
-/opt/alt/php83/usr/bin/php artisan key:generate --force
-/opt/alt/php83/usr/bin/php artisan migrate --force
-/opt/alt/php83/usr/bin/php artisan app:buat-admin
+/opt/cpanel/ea-php83/root/usr/bin/php artisan key:generate --force
+/opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --force
+/opt/cpanel/ea-php83/root/usr/bin/php artisan app:buat-admin
 ```
 `key:generate` cukup **sekali**. Kata sandi admin bisa saja terlihat saat diketik; pastikan tidak ada yang melihat layar.
 
 ## 6. Cron Jobs
 Tambahkan satu baris, setiap menit (`* * * * *`):
 ```text
-cd /home/NAMA_AKUN/simagangv2_app && /opt/alt/php83/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+cd /home/NAMA_AKUN/simagangv2_app && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 Ini menjalankan pengingat dan antrean WA.
 
@@ -69,8 +69,8 @@ Ini menjalankan pengingat dan antrean WA.
 Buat paket baru, unggah dan ekstrak menimpa yang lama (`.env` dan berkas unggahan tidak ikut tertimpa), lalu:
 ```text
 cd /home/NAMA_AKUN/simagangv2_app
-/opt/alt/php83/usr/bin/php artisan migrate --force
-/opt/alt/php83/usr/bin/php artisan view:clear
+/opt/cpanel/ea-php83/root/usr/bin/php artisan migrate --force
+/opt/cpanel/ea-php83/root/usr/bin/php artisan view:clear
 ```
 
 ## Kalau ada masalah
