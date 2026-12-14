@@ -20,6 +20,8 @@ class ReminderAbsensi extends Command
      */
     protected $description = 'Kirim reminder WA untuk siswa yang belum absensi masuk/pulang';
 
+    private const PENUTUP = "Terima kasih.\n\n_SIMAGANG - BPS Kab. Muara Enim_";
+
     /**
      * Execute the console command.
      */
@@ -52,19 +54,33 @@ class ReminderAbsensi extends Command
 
             $shouldSend = false;
             $pesan = "";
+            $sapaan = "Halo *{$siswa->nama}*,\n\n";
+            $tanggal = '📅 Tanggal: '.$now->format('d/m/Y')."\n";
 
             if ($type === 'masuk') {
                 if (!$absensi) {
                     $shouldSend = true;
-                    $pesan = "Halo {$siswa->nama},\n\nAnda belum melakukan *Absensi Masuk* hari ini (" . \Carbon\Carbon::now()->translatedFormat('d F Y') . ") di SIM Magang.\nSilahkan segera check-in agar kehadiran Anda terekap.\n\nJika lupa, silahkan gunakan fitur *Pengajuan Lupa Absensi* di sistem.";
+                    $pesan = $sapaan
+                        ."Anda belum melakukan *absensi masuk* hari ini:\n"
+                        .$tanggal."📝 Keterangan: Belum absen masuk\n\n"
+                        ."Segera absen lewat SIMAGANG. Jika lupa, gunakan fitur Pengajuan Lupa Absensi.\n\n"
+                        .self::PENUTUP;
                 }
             } elseif ($type === 'pulang') {
                 if ($absensi && !$absensi->jam_pulang) {
                     $shouldSend = true;
-                    $pesan = "Halo {$siswa->nama},\n\nAnda sudah melakukan absensi masuk, namun belum melakukan *Absensi Pulang* hari ini (" . \Carbon\Carbon::now()->translatedFormat('d F Y') . ").\nSilakan segera check-out melalui SIM Magang.";
+                    $pesan = $sapaan
+                        ."Anda belum melakukan *absensi pulang* hari ini:\n"
+                        .$tanggal."📝 Keterangan: Belum absen pulang\n\n"
+                        ."Segera absen pulang lewat SIMAGANG.\n\n"
+                        .self::PENUTUP;
                 } elseif (!$absensi) {
                     $shouldSend = true;
-                    $pesan = "Halo {$siswa->nama},\n\nKami mendeteksi Anda belum melakukan absensi masuk dan pulang hari ini (" . \Carbon\Carbon::now()->translatedFormat('d F Y') . ").\nMohon segera melengkapi absensi Anda atau buat pengajuan lupa absensi.";
+                    $pesan = $sapaan
+                        ."Anda belum melakukan *absensi masuk dan pulang* hari ini:\n"
+                        .$tanggal."📝 Keterangan: Belum absen masuk dan pulang\n\n"
+                        ."Segera lengkapi lewat SIMAGANG, atau gunakan fitur Pengajuan Lupa Absensi.\n\n"
+                        .self::PENUTUP;
                 }
             } elseif ($type === 'logbook') { // Added new type for logbook reminder
                 $logbook = \App\Models\Logbook::where('nisn', $siswa->nisn)
@@ -72,7 +88,11 @@ class ReminderAbsensi extends Command
                                               ->first();
                 if (!$logbook) {
                     $shouldSend = true;
-                    $pesan = "Halo {$siswa->nama},\n\nMohon perhatian, Anda belum mengisi *Logbook Kegiatan Harian* untuk hari ini (" . \Carbon\Carbon::now()->translatedFormat('d F Y') . ").\nSilakan lengkapi kegiatan Anda di SIM Magang agar pembimbing dapat melakukan penilaian.";
+                    $pesan = $sapaan
+                        ."Anda belum mengisi *logbook kegiatan* hari ini:\n"
+                        .$tanggal."📝 Keterangan: Belum diisi\n\n"
+                        ."Silakan lengkapi di SIMAGANG agar pembimbing dapat menilai.\n\n"
+                        .self::PENUTUP;
                 }
             }
 
