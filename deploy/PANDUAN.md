@@ -49,11 +49,20 @@ cd /home/NAMA_AKUN/simagangv2_app
 `key:generate` cukup **sekali**. Kata sandi admin bisa saja terlihat saat diketik; pastikan tidak ada yang melihat layar.
 
 ## 6. Cron Jobs
-Tambahkan satu baris, setiap menit (`* * * * *`):
+Server ini melarang `proc_open`, jadi **jangan pasang `schedule:run`** (akan error). Tiap tugas dipanggil langsung. Tambahkan empat baris:
+
+| Tugas | Jadwal (WIB) | Perintah setelah `.../bin/php artisan` |
+|---|---|---|
+| Kirim antrean WA | `* * * * *` | `queue:work --stop-when-empty --max-time=50` |
+| Pengingat absen masuk | `0 7 * * *` | `app:reminder-absensi masuk` |
+| Pengingat kegiatan | `0 15 * * *` | `app:reminder-kegiatan` |
+| Pengingat absen pulang | `0 16 * * *` | `app:reminder-absensi pulang` |
+
+Contoh lengkap (baris lain sama, hanya bagian setelah `artisan` yang diganti):
 ```text
-cd /home/NAMA_AKUN/simagangv2_app && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+cd /home/NAMA_AKUN/simagangv2_app && /opt/cpanel/ea-php83/root/usr/bin/php artisan queue:work --stop-when-empty --max-time=50 >> /dev/null 2>&1
 ```
-Ini menjalankan pengingat dan antrean WA.
+Pengingat melewati hari libur sendiri. Dengan `WA_MODE=live` pesannya benar-benar terkirim ke peserta.
 
 ## 7. Uji
 - [ ] `/simagangv2/` terbuka dengan tampilan lengkap
