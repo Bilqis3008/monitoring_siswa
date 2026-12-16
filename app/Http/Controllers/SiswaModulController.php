@@ -258,8 +258,11 @@ class SiswaModulController extends Controller
             'subMateriProgress',
         ])
         ->where('nisn', $siswa->nisn)
-        ->orderBy('id_modul_siswa', 'desc')
-        ->get();
+        ->get()
+        // Urutan mengikuti kapan modul dibuat, bukan kapan ditugaskan ke siswa,
+        // supaya sama dengan yang dilihat pembimbing (Materi 1 di paling atas).
+        ->sortBy(fn ($ms) => [$ms->modul?->created_at?->timestamp ?? 0, $ms->id_modul])
+        ->values();
 
         return view('siswa.modul.index', compact('siswa', 'modulSiswas'));
     }

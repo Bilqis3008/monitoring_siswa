@@ -361,7 +361,9 @@ class PembimbingModulController extends Controller
             'soals',
         ])
         ->where('id_pembimbing', $pembimbing->id_pembimbing)
-        ->orderBy('created_at', 'desc')
+        // Modul yang dibuat paling awal tampil paling atas (Materi 1).
+        ->orderBy('created_at', 'asc')
+        ->orderBy('id_modul', 'asc')
         ->get();
 
         return view('pembimbing.modul.index', compact('pembimbing', 'moduls'));
