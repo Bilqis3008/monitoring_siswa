@@ -531,9 +531,26 @@ class PembimbingModulController extends Controller
             'hapus_gambar_banner' => 'nullable|boolean',
             'existing_sub_materi.*.ada_kuis' => 'required|in:0,1',
             'new_sub_materi.*.ada_kuis' => 'required|in:0,1',
+            'existing_soal.*.pertanyaan' => 'required|string',
+            'existing_soal.*.opsi_a' => 'required|string|max:255',
+            'existing_soal.*.opsi_b' => 'required|string|max:255',
+            'existing_soal.*.opsi_c' => 'required|string|max:255',
+            'existing_soal.*.opsi_d' => 'required|string|max:255',
+            'existing_soal.*.kunci' => 'required|in:a,b,c,d,A,B,C,D',
         ]
             + $this->aturanBerkas('existing_sub_materi.*.files.*', 'existing_sub_materi.*.videos.*.file')
             + $this->aturanBerkas('new_sub_materi.*.files.*', 'new_sub_materi.*.videos.*.file'), [
+            'existing_soal.*.pertanyaan.required' => 'Pertanyaan soal yang diedit tidak boleh kosong.',
+            'existing_soal.*.opsi_a.required' => 'Pilihan jawaban A pada soal yang diedit tidak boleh kosong.',
+            'existing_soal.*.opsi_b.required' => 'Pilihan jawaban B pada soal yang diedit tidak boleh kosong.',
+            'existing_soal.*.opsi_c.required' => 'Pilihan jawaban C pada soal yang diedit tidak boleh kosong.',
+            'existing_soal.*.opsi_d.required' => 'Pilihan jawaban D pada soal yang diedit tidak boleh kosong.',
+            'existing_soal.*.opsi_a.max' => 'Pilihan jawaban A maksimal 255 karakter.',
+            'existing_soal.*.opsi_b.max' => 'Pilihan jawaban B maksimal 255 karakter.',
+            'existing_soal.*.opsi_c.max' => 'Pilihan jawaban C maksimal 255 karakter.',
+            'existing_soal.*.opsi_d.max' => 'Pilihan jawaban D maksimal 255 karakter.',
+            'existing_soal.*.kunci.required' => 'Kunci jawaban soal yang diedit harus dipilih.',
+            'existing_soal.*.kunci.in' => 'Kunci jawaban harus salah satu dari A, B, C, atau D.',
             'gambar_banner.image' => 'File gambar kartu modul harus berupa gambar yang valid.',
             'gambar_banner.mimes' => 'Format gambar kartu modul harus JPG, JPEG, PNG, atau WEBP.',
             'gambar_banner.max' => 'Ukuran gambar kartu modul maksimal 2 MB.',
@@ -650,7 +667,10 @@ class PembimbingModulController extends Controller
                 }
             }
 
-            $hasStructuralChanges = $fileBatch !== [] || $videoBatch !== [] || $soalBatch !== [] || ! empty($request->input('new_sub_materi', []));
+            // 3. Perbarui soal kuis yang diedit (berdasarkan ID soal, hanya soal milik modul ini).
+            $jumlahSoalDiedit = $this->perbaruiSoalEksisting($modul, (array) $request->input('existing_soal', []));
+
+            $hasStructuralChanges = $fileBatch !== [] || $videoBatch !== [] || $soalBatch !== [] || $jumlahSoalDiedit > 0 || ! empty($request->input('new_sub_materi', []));
             $this->flushBatchKonten($fileBatch, $videoBatch, $soalBatch);
 
             DB::commit();
@@ -694,6 +714,49 @@ class PembimbingModulController extends Controller
 
             return back()->withInput()->with('error', $errMsg);
         }
+    }
+
+    /**
+     * Simpan hasil edit soal kuis yang sudah tersimpan. ID soal tetap sama agar jawaban siswa
+     * yang sudah tercatat tidak kehilangan pasangannya. ID yang bukan milik modul ini diabaikan.
+     *
+     * @param array<int|string, array<string, mixed>> $dataSoal
+     * @return int jumlah soal yang benar-benar berubah
+     */
+    private function perbaruiSoalEksisting(ModulPembelajaran $modul, array $dataSoal): int
+    {
+        if ($dataSoal === []) {
+            return 0;
+        }
+
+        $soalModul = ModulSoal::where('id_modul', $modul->id_modul)
+            ->whereIn('id_soal', array_keys($dataSoal))
+            ->get()
+            ->keyBy('id_soal');
+
+        $berubah = 0;
+        foreach ($dataSoal as $idSoal => $data) {
+            $soal = $soalModul->get($idSoal);
+            if (! $soal) {
+                continue;
+            }
+
+            $soal->fill([
+                'pertanyaan' => $data['pertanyaan'],
+                'opsi_a' => $data['opsi_a'],
+                'opsi_b' => $data['opsi_b'],
+                'opsi_c' => $data['opsi_c'],
+                'opsi_d' => $data['opsi_d'],
+                'kunci_jawaban' => strtolower($data['kunci']),
+            ]);
+
+            if ($soal->isDirty()) {
+                $soal->save();
+                $berubah++;
+            }
+        }
+
+        return $berubah;
     }
 
     public function storeSubMateri(Request $request, $id)
