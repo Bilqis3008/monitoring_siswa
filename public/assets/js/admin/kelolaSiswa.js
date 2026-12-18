@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 schoolInput.value = '';
 
-                fetch(`/api/schools/${npsn}`)
+                fetch(`${window.BASE_URL}/api/schools/${npsn}`)
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const editForm = document.getElementById('formEditSiswa');
     document.querySelectorAll('.btn-edit').forEach(button => {
         button.addEventListener('click', function() {
-            if (editForm) editForm.action = `/admin/siswa/${this.dataset.id}`;
+            if (editForm) editForm.action = `${window.BASE_URL}/admin/siswa/${this.dataset.id}`;
             const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
             setVal('edit_nama', this.dataset.nama || '');
             setVal('edit_email', this.dataset.email || '');
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (btnViewSurat) {
                             btnViewSurat.classList.remove('d-none');
                             btnViewSurat.onclick = function() {
-                                const url = `/storage/${suratPath}`;
+                                const url = `${window.BASE_URL}/storage/${suratPath}`;
                                 currentPdfUrl = url;
                                 const downloadBtn = document.getElementById('downloadPdfBtn');
                                 if (downloadBtn) downloadBtn.href = url + '?download=1';
@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const editLocForm = document.getElementById('formEditLokasi');
     document.querySelectorAll('.btn-edit-loc').forEach(button => {
         button.addEventListener('click', function() {
-            editLocForm.action = `/admin/lokasi/${this.dataset.id}`;
+            editLocForm.action = `${window.BASE_URL}/admin/lokasi/${this.dataset.id}`;
             document.getElementById('edit_loc_nama').value = this.dataset.nama;
             document.getElementById('edit_loc_lat').value = this.dataset.lat;
             document.getElementById('edit_loc_lng').value = this.dataset.lng;

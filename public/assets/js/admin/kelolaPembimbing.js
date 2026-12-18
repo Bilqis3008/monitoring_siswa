@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const instansi = this.getAttribute('data-instansi');
             const telp = this.getAttribute('data-telp');
 
-            if (editForm) editForm.action = `/admin/pembimbing/${id}`;
+            if (editForm) editForm.action = `${window.BASE_URL}/admin/pembimbing/${id}`;
             const idDisplay = document.getElementById('edit_id_display');
             if (idDisplay) idDisplay.value = id;
             const namaInput = document.getElementById('edit_nama');

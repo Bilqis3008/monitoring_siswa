@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
             detSurat.className = 'detail-value text-success fw-bold';
             btnViewSurat.classList.remove('d-none');
             btnViewSurat.onclick = function() {
-                window.openPdfPreview(`/storage/${suratPath}`);
+                window.openPdfPreview(`${window.BASE_URL}/storage/${suratPath}`);
             };
         } else if (detSurat && btnViewSurat) {
             detSurat.textContent = 'Belum diunggah';

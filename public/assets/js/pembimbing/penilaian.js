@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function setupEditCriteria(el) {
     const form = document.getElementById('formEditKriteria');
     if (form) {
-        form.action = `/pembimbing/kriteria/${el.dataset.id}`;
+        form.action = `${window.BASE_URL}/pembimbing/kriteria/${el.dataset.id}`;
         document.getElementById('edit_nama').value = el.dataset.nama;
         document.getElementById('edit_tipe').value = el.dataset.tipe;
         document.getElementById('edit_urutan').value = el.dataset.urutan;

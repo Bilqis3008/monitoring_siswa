@@ -374,13 +374,47 @@
                                 @if($sm->soals->count() > 0)
                                     <div class="d-flex flex-column gap-3 mb-3">
                                         @foreach($sm->soals as $sIdx => $soal)
-                                            <div class="item-box soal-item border-success">
+                                            <div class="item-box soal-item border-success" data-soal-tersimpan="1">
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                                     <span class="badge bg-success-subtle text-success fw-bold">Soal #{{ $sIdx + 1 }}</span>
-                                                    <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;" onclick="confirmHapusSoal('{{ route('pembimbing.modul.soal.destroy', $soal->id_soal) }}')">
-                                                        <i class="fas fa-trash me-1"></i> Hapus Soal
-                                                    </button>
+                                                    <div class="d-flex gap-1">
+                                                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 btn-edit-soal" style="font-size: 0.72rem;">
+                                                            <i class="fas fa-pen me-1"></i> <span class="label-edit">Edit</span>
+                                                        </button>
+                                                        <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;" onclick="confirmHapusSoal('{{ route('pembimbing.modul.soal.destroy', $soal->id_soal) }}')">
+                                                            <i class="fas fa-trash me-1"></i> Hapus Soal
+                                                        </button>
+                                                    </div>
                                                 </div>
+
+                                                {{-- Mode edit: isian dinonaktifkan sampai tombol Edit diklik, supaya soal yang tidak diedit tidak ikut terkirim. --}}
+                                                <div class="soal-edit d-none">
+                                                    <div class="mb-2">
+                                                        <label class="form-label small fw-bold text-dark mb-1">Pertanyaan Soal <span class="text-danger">*</span></label>
+                                                        <textarea name="existing_soal[{{ $soal->id_soal }}][pertanyaan]" class="form-control form-control-sm rounded-3" rows="2" required disabled>{{ $soal->pertanyaan }}</textarea>
+                                                    </div>
+                                                    <div class="row g-2 mb-2">
+                                                        @foreach(['a', 'b', 'c', 'd'] as $huruf)
+                                                            <div class="col-md-6">
+                                                                <div class="input-group input-group-sm">
+                                                                    <span class="input-group-text fw-bold">{{ strtoupper($huruf) }}</span>
+                                                                    <input type="text" name="existing_soal[{{ $soal->id_soal }}][opsi_{{ $huruf }}]" class="form-control" value="{{ $soal->{'opsi_' . $huruf} }}" placeholder="Pilihan Jawaban {{ strtoupper($huruf) }}" required disabled>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <label class="small fw-bold text-muted mb-0"><i class="fas fa-key text-success me-1"></i> Kunci Jawaban Benar:</label>
+                                                        <select name="existing_soal[{{ $soal->id_soal }}][kunci]" class="form-select form-select-sm rounded-3" style="width: 90px;" required disabled>
+                                                            @foreach(['a', 'b', 'c', 'd'] as $huruf)
+                                                                <option value="{{ $huruf }}" {{ strtolower($soal->kunci_jawaban) === $huruf ? 'selected' : '' }}>Opsi {{ strtoupper($huruf) }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div class="small text-muted mt-2"><i class="fas fa-info-circle me-1"></i> Perubahan tersimpan setelah menekan <strong>Simpan Perubahan</strong> di bawah.</div>
+                                                </div>
+
+                                                <div class="soal-view">
                                                 <div class="fw-bold text-dark small mb-2">{{ $soal->pertanyaan }}</div>
                                                 <div class="row g-2 mb-2">
                                                     <div class="col-md-6">
@@ -407,6 +441,7 @@
                                                 <div class="small text-muted">
                                                     <i class="fas fa-key text-success me-1"></i> Kunci Jawaban Benar: <strong class="text-uppercase text-success">Opsi {{ $soal->kunci_jawaban }}</strong>
                                                 </div>
+                                                </div>{{-- /.soal-view --}}
                                             </div>
                                         @endforeach
                                     </div>
@@ -900,15 +935,18 @@
             const container = document.getElementById(`existingSoalContainer_${subId}`);
             if (!container) return;
 
+            // Nomor lanjut dari soal yang sudah tersimpan di sub materi ini (bukan mulai dari 1 lagi).
+            const jumlahTersimpan = document.querySelectorAll(`#existingKuisWrapper_${subId} .soal-item[data-soal-tersimpan]`).length;
             const sIdx = (existingSoalCounters[subId] || 0) + 1;
             existingSoalCounters[subId] = sIdx;
+            const nomorTampil = jumlahTersimpan + sIdx;
 
             const row = document.createElement('div');
             row.className = 'item-box soal-item border-success position-relative';
             row.innerHTML = `
                 <button type="button" class="btn-remove-item" onclick="this.closest('.soal-item').remove()" title="Hapus Butir Soal Ini"><i class="fas fa-times"></i></button>
                 <div class="d-flex justify-content-between align-items-center mb-2 pe-4">
-                    <span class="badge bg-success-subtle text-success fw-bold">Butir Soal Baru #${sIdx}</span>
+                    <span class="badge bg-success-subtle text-success fw-bold">Butir Soal Baru #${nomorTampil}</span>
                 </div>
                 <div class="mb-2">
                     <label class="form-label small fw-bold text-dark mb-1">Pertanyaan Soal <span class="text-danger">*</span></label>
@@ -986,6 +1024,36 @@
             form.submit();
         }
     }
+
+    // 6b. EDIT SOAL KUIS YANG SUDAH TERSIMPAN (isian aktif hanya saat mode Edit, Batal mengembalikan nilai awal)
+    document.querySelectorAll('.btn-edit-soal').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const item = this.closest('.soal-item');
+            const editBox = item.querySelector('.soal-edit');
+            const viewBox = item.querySelector('.soal-view');
+            const sedangEdit = !editBox.classList.contains('d-none');
+            const fields = editBox.querySelectorAll('textarea, input, select');
+
+            if (sedangEdit) {
+                fields.forEach(f => {
+                    if (f.tagName === 'SELECT') {
+                        Array.from(f.options).forEach(o => { o.selected = o.defaultSelected; });
+                    } else {
+                        f.value = f.defaultValue;
+                    }
+                    f.disabled = true;
+                });
+                editBox.classList.add('d-none');
+                viewBox.classList.remove('d-none');
+                this.querySelector('.label-edit').textContent = 'Edit';
+            } else {
+                fields.forEach(f => { f.disabled = false; });
+                editBox.classList.remove('d-none');
+                viewBox.classList.add('d-none');
+                this.querySelector('.label-edit').textContent = 'Batal';
+            }
+        });
+    });
 
     // 7. VIDEO PLAYER MODAL PREVIEW
     document.querySelectorAll('.btn-play-video').forEach(btn => {

@@ -50,8 +50,13 @@ class ReminderKegiatan extends Command
                               ->first();
 
             if (!$logbook) {
-                $pesan = "Halo {$siswa->nama},\n\nMohon perhatian, Anda belum mengisi *Logbook Kegiatan Harian* untuk hari ini (" . \Carbon\Carbon::now()->translatedFormat('d F Y') . ").\nSilakan lengkapi kegiatan Anda di SIM Magang agar pembimbing dapat melakukan penilaian.";
-                
+                $pesan = "Halo *{$siswa->nama}*,\n\n"
+                    ."Anda belum mengisi *logbook kegiatan* hari ini:\n"
+                    .'📅 Tanggal: '.$now->format('d/m/Y')."\n"
+                    ."📝 Keterangan: Belum diisi\n\n"
+                    ."Silakan lengkapi di SIMAGANG agar pembimbing dapat menilai.\n\n"
+                    ."Terima kasih.\n\n_SIMAGANG - BPS Kab. Muara Enim_";
+
                 \App\Jobs\SendWhatsAppNotification::dispatch($siswa->no_hp, $pesan);
                 $count++;
             }

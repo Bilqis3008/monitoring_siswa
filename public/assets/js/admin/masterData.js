@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.btn-edit-sekolah').forEach(btn => {
         btn.addEventListener('click', function() {
             const id = this.getAttribute('data-id');
-            document.getElementById('formEditSekolah').action = `/admin/sekolah/${id}`;
+            document.getElementById('formEditSekolah').action = `${window.BASE_URL}/admin/sekolah/${id}`;
             document.getElementById('edit_sekolah_npsn').value = this.getAttribute('data-npsn');
             document.getElementById('edit_sekolah_nama').value = this.getAttribute('data-nama');
             document.getElementById('edit_sekolah_jenjang').value = this.getAttribute('data-jenjang');
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.btn-edit-periode').forEach(btn => {
             btn.addEventListener('click', function() {
                 const id = this.getAttribute('data-id');
-                formEditPeriode.action = `/admin/periode/${id}`;
+                formEditPeriode.action = `${window.BASE_URL}/admin/periode/${id}`;
                 const elTahun = document.getElementById('edit_ta_tahun');
                 if (elTahun) elTahun.value = this.getAttribute('data-tahun');
                 const elMulai = document.getElementById('edit_ta_mulai');
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.btn-edit-prodi').forEach(btn => {
         btn.addEventListener('click', function() {
             const id = this.getAttribute('data-id');
-            document.getElementById('formEditProdi').action = `/admin/prodi/${id}`;
+            document.getElementById('formEditProdi').action = `${window.BASE_URL}/admin/prodi/${id}`;
             document.getElementById('edit_prodi_nama').value = this.getAttribute('data-nama');
             document.getElementById('edit_prodi_jenjang').value = this.getAttribute('data-jenjang');
             document.getElementById('edit_prodi_warna').value = this.getAttribute('data-warna');

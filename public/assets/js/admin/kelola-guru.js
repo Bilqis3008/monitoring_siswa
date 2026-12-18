@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const jabatan = this.getAttribute('data-jabatan');
             const sekolah = this.getAttribute('data-sekolah');
 
-            editForm.action = `/admin/guru/${id}`;
+            editForm.action = `${window.BASE_URL}/admin/guru/${id}`;
             document.getElementById('edit_nama').value = nama;
             document.getElementById('edit_email').value = email;
             document.getElementById('edit_id_guru').value = id_guru;
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 // Clear school name initially to show it's working
                 schoolInput.value = '';
 
-                fetch(`/api/schools/${npsn}`)
+                fetch(`${window.BASE_URL}/api/schools/${npsn}`)
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {

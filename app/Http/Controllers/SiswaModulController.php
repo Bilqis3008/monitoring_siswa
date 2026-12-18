@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Storage;
 use App\Models\ModulPembelajaran;
 use App\Models\ModulSubMateri;
 use App\Models\ModulSubMateriFile;
@@ -257,8 +258,11 @@ class SiswaModulController extends Controller
             'subMateriProgress',
         ])
         ->where('nisn', $siswa->nisn)
-        ->orderBy('id_modul_siswa', 'desc')
-        ->get();
+        ->get()
+        // Urutan mengikuti kapan modul dibuat, bukan kapan ditugaskan ke siswa,
+        // supaya sama dengan yang dilihat pembimbing (Materi 1 di paling atas).
+        ->sortBy(fn ($ms) => [$ms->modul?->created_at?->timestamp ?? 0, $ms->id_modul])
+        ->values();
 
         return view('siswa.modul.index', compact('siswa', 'modulSiswas'));
     }
@@ -359,7 +363,7 @@ class SiswaModulController extends Controller
         }
 
         if ($modulSiswa->modul->file_pdf) {
-            $path = storage_path('app/public/' . $modulSiswa->modul->file_pdf);
+            $path = Storage::disk('public')->path($modulSiswa->modul->file_pdf);
             if (file_exists($path)) {
                 return response()->file($path, [
                     'Content-Type' => 'application/pdf',
@@ -370,7 +374,7 @@ class SiswaModulController extends Controller
 
         $firstFile = ModulSubMateriFile::whereHas('subMateri', fn($q) => $q->where('id_modul', $modulSiswa->id_modul))->first();
         if ($firstFile) {
-            $path = storage_path('app/public/' . $firstFile->file_pdf);
+            $path = Storage::disk('public')->path($firstFile->file_pdf);
             if (file_exists($path)) {
                 return response()->file($path, [
                     'Content-Type' => 'application/pdf',
@@ -396,7 +400,7 @@ class SiswaModulController extends Controller
             abort(403, $dateError);
         }
 
-        $path = storage_path('app/public/' . $file->file_pdf);
+        $path = Storage::disk('public')->path($file->file_pdf);
         if (!file_exists($path)) {
             abort(404, 'File PDF tidak ditemukan.');
         }
@@ -421,7 +425,7 @@ class SiswaModulController extends Controller
             abort(403, $dateError);
         }
 
-        $path = storage_path('app/public/' . $video->video_url);
+        $path = Storage::disk('public')->path($video->video_url);
         if (!file_exists($path)) {
             abort(404, 'File video tidak ditemukan.');
         }

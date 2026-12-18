@@ -18,3 +18,9 @@ Schedule::command('app:reminder-absensi pulang')->dailyAt('16:30')->timezone('As
 
 // Reminder Kegiatan (Jam 17:00 sore)
 Schedule::command('app:reminder-kegiatan')->dailyAt('17:00')->timezone('Asia/Jakarta');
+
+// Hosting tanpa proses latar: kosongkan antrean (notifikasi WA) setiap menit lewat cron.
+// Ditaruh paling akhir supaya tidak menunda pengingat di atas.
+if (config('queue.lewat_jadwal')) {
+    Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping(5);
+}
